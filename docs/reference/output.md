@@ -94,6 +94,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O valor que está na página | Nos formatos `text` e `jsonl` | Planejado |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Planejado |
+| Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
 
 **O que pode sair mesmo assim,** no resultado ou nas mensagens:
 
@@ -102,7 +103,6 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
 - **O endereço dos dados** de uma página examinada em parte.
-- **Um argumento inválido,** que a mensagem de erro repete. É assim hoje.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 

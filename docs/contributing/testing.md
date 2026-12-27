@@ -22,7 +22,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | Uma regra de `rules/rules.yaml` | Um caso positivo e um negativo para cada uma, e todas as páginas seguras | Planejado |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
-| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` | Três testes: `--version`, `--help` e sem opções |
+| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` | A ajuda e a versão, nas duas formas, o argumento inválido e a execução sem opções |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor

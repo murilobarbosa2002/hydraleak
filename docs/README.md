@@ -68,12 +68,12 @@ todas elas, e as regras para escrever uma nova estão em [`adr/README.md`](adr/R
 ## Bugs corrigidos: `bugs/`
 
 Cada bug já corrigido, com a causa raiz, como foi achado e como saber que não voltou. Leia o índice antes de um trabalho
-que não seja trivial. Nenhum bug foi corrigido aqui ainda, então a pasta só tem o guia. A primeira entrada cria a página
-do assunto dela, e a página entra nesta tabela.
+que não seja trivial. A primeira entrada de um assunto cria a página dele, e a página entra nesta tabela.
 
 | Arquivo | O que é |
 | --- | --- |
 | [`bugs/README.md`](bugs/README.md) | O índice, as severidades, o modelo de entrada e como registrar |
+| [`bugs/command-line.md`](bugs/command-line.md) | **Linha de comando.** Os argumentos, as mensagens e o código de saída |
 
 Os hooks, os scripts e os workflows têm a mesma base do
 [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), do mesmo mantenedor. Antes de mexer neles,

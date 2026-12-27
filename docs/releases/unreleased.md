@@ -9,19 +9,22 @@
 ### O esqueleto do `hydraleak`
 
 O programa responde a `--help` e `--version`. Rodado sem opções, ele diz em stderr que ainda não examina páginas e sai
-com o código 1.
+com o código 1. Com um argumento inválido, ele diz isso em português e sai com o 2.
 
 **Por quê.** Com um programa que compila, os hooks, o CI e o empacotamento têm o que conferir desde o primeiro commit, e
 o primeiro extrator entra numa estrutura já definida.
 
 **Como funciona.** O pacote tem duas partes. A biblioteca só tem regras, e o `clippy` recusa nela disco, tela, ambiente,
-relógio e rede. O programa fica em `src/bin/hydraleak`. A biblioteca ainda está vazia.
+relógio e rede. O programa fica em `src/bin/hydraleak`. A biblioteca ainda está vazia. A mensagem de argumento inválido
+não repete o que foi digitado, porque pode ser uma URL com um token.
 
 **Onde está.** `crates/hydraleak` e `clippy.toml`.
 
-**Limites.** Não há extrator, regra nem leitura de URL, e as pastas `rules/`, `testdata/` e `labs/` não existem.
+**Limites.** Não há extrator, regra nem leitura de URL, e as pastas `rules/`, `testdata/` e `labs/` não existem. A
+mensagem de argumento inválido não diz qual argumento foi recusado.
 
-**Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão e a execução sem opções.
+**Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas, a execução sem opções
+e o argumento inválido, com um token fictício que não pode aparecer.
 
 **Referências.** [ADR-0008](../adr/0008-the-cli-is-in-rust-and-repository-tools-are-in-python.md),
 [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e
@@ -90,9 +93,9 @@ o prazo de cada texto, está na convenção nova.
 **Onde está.** [`docs/reference`](../reference/README.md) e
 [`docs/contributing/documentation.md`](../contributing/documentation.md).
 
-**Limites.** Só o que o programa faz hoje foi rodado, no Windows: a ajuda, a versão, a execução sem opções e o argumento
-inválido. O argumento inválido, o `-h` e o `-V` não têm teste. Os exemplos do que está decidido ou planejado foram
-escritos à mão. Nenhuma ferramenta confere se um texto ficou para trás, se um link existe nem se uma leitura foi feita.
+**Limites.** Só o que o programa faz hoje foi rodado: a ajuda, a versão, a execução sem opções e o argumento inválido.
+Os exemplos do que está decidido ou planejado foram escritos à mão. Nenhuma ferramenta confere se um texto ficou para
+trás, se um link existe nem se uma leitura foi feita.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

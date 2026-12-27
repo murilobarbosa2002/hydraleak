@@ -22,7 +22,7 @@ se um texto precisa mudar.
 
 | Mudou | Confira e atualize |
 | --- | --- |
-| Uma opção, a entrada, uma mensagem ou um código de saída | [`command-line.md`](../reference/command-line.md), o [`README.md`](../../README.md), os códigos de hoje em [estilo](code-style.md#erros) e [arquitetura](architecture.md#quero-mudar-isto-abro-aquilo), que cita os códigos de hoje e o arquivo onde se mexe |
+| Uma opção, a entrada, uma mensagem ou um código de saída | [`command-line.md`](../reference/command-line.md), o [`README.md`](../../README.md), os códigos de hoje em [estilo](code-style.md#erros) e [arquitetura](architecture.md#quero-mudar-isto-abro-aquilo), que cita os códigos de hoje e o arquivo onde se mexe. Se mudou o que `tests/cli.rs` confere, [testes](testing.md#qual-nível) |
 | Um formato de saída, um campo, ou o que aparece de uma página | [`output.md`](../reference/output.md), o `README.md`, e o que [privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo) e [aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados) dizem da saída |
 | Um passo entre a página e o achado, ou o que a ferramenta deixa de ver | [`how-it-works.md`](../reference/how-it-works.md), o fluxo em [arquitetura](architecture.md#o-fluxo-de-dados) e o `README.md` |
 | Um framework: um novo, outra versão ou outro lugar no HTML | As duas listas de frameworks, no [`README.md`](../../README.md#frameworks) e em [extratores e regras](extractors-and-rules.md#o-que-está-planejado-e-em-que-ordem), [`framework-sources.md`](../framework-sources.md), a [descrição no GitHub](#a-descrição-no-github) e as seções de [docs/reference](../reference/README.md) que passam a Existe |

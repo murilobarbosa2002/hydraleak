@@ -12,7 +12,7 @@ Como chamar o `hydraleak` e o que ele responde. O que cada situação quer dizer
 | `hydraleak --help` ou `-h` | A ajuda, em português | Saída padrão | 0 |
 | `hydraleak --version` ou `-V` | O nome e o número da versão | Saída padrão | 0 |
 | `hydraleak`, sem opções | `erro: o hydraleak ainda não examina páginas; por enquanto só existem --help e --version` | Saída de erro | 1 |
-| Qualquer outro argumento, inclusive `--html` e `--format` | A mensagem de argumento inválido, em inglês, que vem da biblioteca `clap` | Saída de erro | 2 |
+| Qualquer outro argumento, inclusive `--html`, `--format` e uma URL solta | `erro: argumento inválido; as opções estão em hydraleak --help`, e uma linha que diz por onde as URLs vão entrar | Saída de erro | 2 |
 
 A ajuda inteira:
 
@@ -28,7 +28,8 @@ Opções:
 
 No Windows, a linha de uso diz `hydraleak.exe`.
 
-**O que não tem teste:** `-h`, `-V` e o argumento inválido. Foram rodados no Windows em 2026-12-27.
+**A mensagem de argumento inválido não diz qual foi.** O que você digitou pode ser uma URL com um token, e a mensagem
+vai para o log de um CI. Num comando longo, confira cada opção com `--help`.
 
 ## Entrada
 
@@ -57,9 +58,9 @@ repositório, junto com os [dados do teste](output.md#como-guardar-o-resultado).
 
 **O que não entra:** uma URL ou um arquivo solto, sem opção, e uma pasta no lugar do arquivo
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-caminhos-descartados)).
-Para uma URL só, use `echo "https://loja.exemplo/conta" | hydraleak`, ou um arquivo, se ela leva um token. Hoje, uma URL
-solta volta inteira na mensagem de erro. Para os arquivos de uma pasta, use
-`hydraleak --html paginas/*.html`: o `bash` troca o `*` pelos nomes deles.
+Para uma URL só, use `echo "https://loja.exemplo/conta" | hydraleak`, ou um arquivo, se ela leva um token: o comando
+fica no histórico do terminal. Para os arquivos de uma pasta, use `hydraleak --html paginas/*.html`: o `bash` troca o
+`*` pelos nomes deles.
 
 **Em aberto:** a mensagem para uma pasta, o que fazer com uma lista que não traz URLs, com a codificação da página e com
 um redirecionamento, e o tamanho máximo de uma página.

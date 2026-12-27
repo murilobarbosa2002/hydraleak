@@ -22,8 +22,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 
 | Data | Categoria | Título | Severidade | Commit | Arquivo |
 | --- | --- | --- | --- | --- | --- |
-
-Nenhum bug foi corrigido neste repositório ainda.
+| 2026-12-27 | Linha de comando | O erro de argumento repetia a URL digitada, com o token dela | Média | `4c11efd5` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
@@ -42,8 +41,10 @@ Um bug desses corrigido aqui entra neste índice.
 
 ## Categorias
 
-Ainda não há nenhuma. Cada categoria é um arquivo nesta pasta, com o nome em inglês, e uma linha nesta lista no mesmo
-commit. Um bug de hooks, do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
+- [`command-line.md`](command-line.md): os argumentos, as mensagens e o código de saída do programa.
+
+Cada categoria é um arquivo nesta pasta, com o nome em inglês, e uma linha nesta lista no mesmo commit. Um bug de hooks,
+do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
 
 ## Severidade
 
