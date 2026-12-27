@@ -40,14 +40,15 @@ request.
 | Quero mudar | Abro |
 | --- | --- |
 | Um argumento, uma opção ou o texto de ajuda | `src/bin/hydraleak/cli.rs`: `Cli`. O `help_template` põe os títulos da ajuda em português |
-| O que o programa faz ao rodar, a mensagem de quando roda sem opções e o código de saída | `src/bin/hydraleak/main.rs`: `main` |
+| O que o programa faz ao rodar, a mensagem de quando roda sem opções, a de um argumento inválido e o código de saída | `src/bin/hydraleak/main.rs`: `main` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
 | O que é conferido no programa inteiro | `tests/cli.rs` |
 | Uma dependência | `Cargo.toml` do pacote, e o `deny.toml`, na raiz, se a licença não estiver na lista ([segurança](security.md#dependências)) |
 | O número da versão | Nada à mão: o `just release` muda o `Cargo.toml` da raiz ([versões](../releases/README.md#fechar-uma-versão)) |
 
-A mensagem de um argumento inválido vem do `clap`, em inglês, com o código de saída 2.
+O `clap` diz que um argumento é inválido, e o programa escreve a mensagem: a do `clap` é em inglês e repete o que foi
+digitado. O código de saída é 2, o mesmo que o `clap` usa.
 
 ## Camadas
 
@@ -136,7 +137,7 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-Hoje nenhum arquivo Rust passa de 50 linhas. O `wlbr`, o CLI do projeto irmão, mostra como um cresce: o
+Hoje nenhum arquivo de `src/` passa de 50 linhas. O `wlbr`, o CLI do projeto irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
 
