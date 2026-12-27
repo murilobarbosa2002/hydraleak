@@ -99,7 +99,7 @@ repos:
         language: python
         entry: python scripts/writing/check_writing.py
         types: [markdown]
-        # A página de uma versão fechada não se edita, então uma frase nova na lista não pode recusá-la.
+        # A página de uma versão fechada não se edita por causa do estilo: uma frase nova na lista não pode recusá-la.
         exclude: ^docs/releases/[0-9]
 
       - id: test-python-scripts

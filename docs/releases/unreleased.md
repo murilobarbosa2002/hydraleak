@@ -40,15 +40,16 @@ dependências, o CodeQL e as regras do pull request. Uma tag assinada publica a 
 **Por quê.** Um dado de cliente ou um segredo que chega a um repositório público não se desfaz, e o `hydraleak` lida com
 os dois. As conferências precisam existir antes do primeiro envio.
 
-**Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`. Cada mudança começa numa issue e
+**Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`, e o `just hooks`, os hooks em todos
+os arquivos. Os dois rodam antes de uma mudança ser dada como pronta. Cada mudança começa numa issue e
 entra na `main` por um pull request que a fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as
 conversas resolvidas, e só o merge commit é aceito.
 
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
 **Limites.** A publicação de versões ainda não rodou neste repositório. A release imutável está desligada, e será ligada
-antes da primeira versão. O bloqueio de nomes de clientes só protege depois que a lista local existe em
-`.git/blocked-clients.txt`.
+antes da primeira versão. O bloqueio de nomes de clientes só protege na máquina em que a lista existe, em
+`.git/blocked-clients.txt`: no CI, o hook passa com um aviso.
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),
@@ -61,7 +62,8 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege depois qu
 
 `docs/` traz as convenções por área, 16 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
-revisão para quem usa o Claude Code.
+revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
+`docs/contributing/setup.md`.
 
 **Por quê.** O fluxo, os commits e as conferências já são usados no
 [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), do mesmo mantenedor. Quem trabalha num
@@ -70,4 +72,4 @@ projeto conhece o outro.
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
 **Limites.** As páginas sobre extratores, regras, `labs/` e `testdata/` descrevem o que foi planejado, e não o que
-existe.
+existe. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.

@@ -8,7 +8,7 @@ Closes #
 
 ## Checklist
 
-- [ ] `just check` passa
+- [ ] `just check` e `just hooks` passam
 - [ ] Para um extrator: a fonte oficial está em `docs/framework-sources.md`, o HTML de `testdata/` veio de um app de `labs/`, sem edição à mão, e a página segura termina sem achado
 - [ ] Para uma regra: há um caso que ela aponta e um parecido que ela deixa passar, e o texto acima diz a severidade e o motivo
 - [ ] Nenhum HTML nem achado de um site real, dado pessoal, dado vazado, URL de sistema real, nome de cliente ou credencial

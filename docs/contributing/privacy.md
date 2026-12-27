@@ -58,7 +58,8 @@ printf 'nome-do-cliente\n' >> "$(git rev-parse --git-common-dir)/blocked-clients
 
 O hook lê o `.git` comum a todas as worktrees, então a lista vale em qualquer uma. Se o arquivo não existe ou não tem
 nenhum nome, o hook **avisa e não bloqueia**: quem clona o repositório não tem a lista, e quem mantém sabe que está sem
-proteção. Não copie o arquivo para a pasta da worktree: ali ele não serve para nada e pode acabar num commit.
+proteção. No CI a lista também não existe: o bloqueio de nomes de clientes não tem garantia no servidor. Não copie o
+arquivo para a pasta da worktree: ali ele não serve para nada e pode acabar num commit.
 
 **Cada repositório tem a lista dele.** A que você já usa em outro projeto não vale aqui: num clone novo, crie a deste.
 

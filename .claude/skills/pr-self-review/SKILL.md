@@ -26,10 +26,10 @@ Leia o diff inteiro, arquivos novos também: `git status` e `git diff $(git merg
    que não pôde ser lida não passa por uma página limpa.
 7. **Testes** (`docs/contributing/testing.md`). Cada um falha sem a mudança, e você o viu falhar. Nenhum usa a rede
    externa.
-8. **Verificações.** Rode `just check` até o fim, `python -m pytest scripts` se mexeu em `scripts/`, e `just audit` se
-   mexeu em dependências. Uma falha que não é sua ainda tem de ser contada, com a causa dela. Com tudo verde, se o diff
-   toca `crates/hydraleak`, `scripts/`, um `Cargo.toml`, o `clippy.toml`, o `justfile` ou `.github/workflows/`, chame o
-   agente `architecture-reviewer`.
+8. **Verificações.** Rode `just check` e `just hooks` até o fim, e `just audit` se mexeu em dependências. O
+   `just hooks` roda os testes de `scripts/`, e só lê um arquivo novo depois do `git add`. Uma falha que não é sua ainda
+   tem de ser contada, com a causa dela. Com tudo verde, se o diff toca `crates/hydraleak`, `scripts/`, um `Cargo.toml`,
+   o `clippy.toml`, o `justfile` ou `.github/workflows/`, chame o agente `architecture-reviewer`.
 9. **Registros.** Entrada em `docs/releases/unreleased.md` (`record-change`, e `just changelog-check` passando), a causa
    em `docs/bugs` se um bug foi corrigido, um ADR se algo foi decidido (`create-adr`), e a página em `docs/` que deixou
    de ser verdade. O texto novo segue `docs/contributing/writing.md`: cada afirmação foi conferida, e o que não foi

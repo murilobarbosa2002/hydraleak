@@ -191,7 +191,8 @@ python -m pytest scripts                 # todos os scripts de scripts/
 just check                               # o job quality do CI: lint, testes e changelog
 ```
 
-O `just check` **não** roda os testes dos scripts: quem mexe em `scripts/` roda o `pytest` à mão. O hook de commit e o
-job `hooks` do CI também os rodam.
+O `just check` **não** roda os testes dos scripts. Quem os roda é o `just hooks`, o hook de commit, se a mudança toca
+`scripts/`, e o job `hooks` do CI.
 
-Rode o que a mudança toca e depois `just check` até o fim. Diga o que você rodou, em que sistema, e o que não rodou.
+Rode o que a mudança toca e depois `just check` e `just hooks` até o fim. Diga o que você rodou, em que sistema, e o que
+não rodou.
