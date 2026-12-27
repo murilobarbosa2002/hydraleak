@@ -41,13 +41,14 @@ dependências, o CodeQL e as regras do pull request. Uma tag assinada publica a 
 os dois. As conferências precisam existir antes do primeiro envio.
 
 **Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`. Cada mudança começa numa issue e
-entra na `main` por um pull request que a fecha.
+entra na `main` por um pull request que a fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as
+conversas resolvidas, e só o merge commit é aceito.
 
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
-**Limites.** Nenhum workflow rodou neste repositório, porque nada foi enviado ainda. No GitHub faltam a proteção da
-`main`, a opção de só aceitar merge commit, a de apagar a branch no merge e o relatório privado de vulnerabilidade. O
-bloqueio de nomes de clientes só protege depois que a lista local existe em `.git/blocked-clients.txt`.
+**Limites.** A publicação de versões ainda não rodou neste repositório. A release imutável está desligada, e será ligada
+antes da primeira versão. O bloqueio de nomes de clientes só protege depois que a lista local existe em
+`.git/blocked-clients.txt`.
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),

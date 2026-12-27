@@ -52,7 +52,7 @@ O que você envia (código, regras, apps de `labs/`, HTML de `testdata/` e docum
 
 ## Commits e PR
 
-A `main` não recebe push direto, nem de quem mantém o repositório. Toda mudança entra por pull request, e o merge só é feito com o CI verde (`just check` em Linux e Windows, hooks, `gitleaks`, `cargo-deny`, `cargo-audit`, CodeQL e a validação dos commits e do PR). O único tipo de merge é o merge commit, que preserva os commits e suas assinaturas. A proteção que garante isso no GitHub será ligada depois do primeiro envio ([ADR-0011](docs/adr/0011-main-is-protected-and-only-accepts-merge-commits.md)).
+A `main` não recebe push direto, nem de quem mantém o repositório. Toda mudança entra por pull request, e o merge só é feito com as conversas resolvidas e o CI verde (`just check` em Linux e Windows, hooks, `gitleaks`, `cargo-deny`, `cargo-audit`, CodeQL e a validação dos commits e do PR). O único tipo de merge é o merge commit, que preserva os commits e suas assinaturas. A proteção da `main` no GitHub garante isso ([ADR-0011](docs/adr/0011-main-is-protected-and-only-accepts-merge-commits.md)).
 
 Cada issue tem a sua branch, numa pasta própria e a partir da `main` atualizada ([uma worktree por issue](docs/contributing/setup.md#uma-worktree-por-issue)). Num fork, sincronize antes a `main` dele com a deste repositório, no botão "Sync fork" do GitHub.
 

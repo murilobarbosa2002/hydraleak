@@ -13,13 +13,9 @@ porquê está no [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reac
 4. **Rode `just check`** e revise o diff.
 5. **Envie a branch:** `git push -u origin fix/42-caminho-da-chave-errado`.
 6. **Abra o pull request** com `gh pr create`. A primeira linha do texto é `Closes #42`.
-7. **Com o CI verde, faça o merge** com "Create a merge commit", o único tipo aceito. O GitHub fecha a issue. Um pull
-   request que mexe em `rules/`, `testdata/` ou `labs/` espera antes o ok de quem mantém
+7. **Com o CI verde e as conversas resolvidas, faça o merge** com "Create a merge commit", o único tipo aceito. O
+   GitHub fecha a issue. Um pull request que mexe em `rules/`, `testdata/` ou `labs/` espera antes o ok de quem mantém
    ([extratores e regras](extractors-and-rules.md#revisão)).
-
-**Parte disto ainda não está ligada no GitHub:** a proteção da `main`, aceitar só merge commit e apagar a branch no
-merge. Até lá, só os hooks recusam um envio para a `main`, e um check vermelho não impede o merge. A lista do que falta
-está em [CI](ci.md#o-que-falta-ligar-no-github).
 
 ## A issue
 
@@ -81,8 +77,6 @@ de nomes de clientes tem os mesmos dois limites para o nome da branch, mas lê o
 
 ## Exceções
 
-- **O primeiro envio** cria a `main` e não tem issue nem pull request. [Os passos](ci.md#o-primeiro-envio) valem uma vez
-  só.
 - **Os pull requests do Dependabot** não têm issue, e o `flow` passa sem conferir nada, mesmo se outra pessoa enviar um
   commit para a branch dele. Ele os reconhece pelo autor, e não pelo nome da branch, que qualquer um pode escolher.
 - **Num pull request vindo de um fork,** o nome da branch errado é só um aviso, porque trocá-lo fecharia o pull request.

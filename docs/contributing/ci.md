@@ -4,9 +4,9 @@ O CI roda os mesmos comandos do desenvolvimento local, para um resultado não de
 `just check` passa na sua máquina, o job `quality` ainda pode falhar, por exemplo num teste que só vale no outro sistema
 ou com um `clippy` mais novo: o CI instala o último Rust estável, e o da sua máquina só muda com `rustup update`.
 
-**Nenhum destes jobs rodou neste repositório ainda.** Em 2026-12-27 ele estava vazio no GitHub. O que está abaixo vem
-dos arquivos de `.github/workflows/` e do que os mesmos jobs mostraram no
-[`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br).
+No primeiro envio, em 2026-12-27, passaram aqui os jobs `quality`, `coverage`, `dependencies`, `hooks`, `secrets` e
+`analyze`. O `commits` e o `flow` só rodam em pull request. O `release.yml` ainda não rodou neste repositório: o que está
+abaixo sobre ele vem do arquivo e do `wordlists-pt-br`.
 
 ## O que cada job roda
 
@@ -39,9 +39,10 @@ pública. O porquê está no [ADR-0015](../adr/0015-a-signed-tag-publishes-the-v
 
 ## O que bloqueia o merge
 
-A regra é uma `main` protegida: exige pull request e **oito checks verdes**, vale também para o dono, só aceita merge
-commit e proíbe force push e exclusão ([ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md)). Os
-oito, com o nome exato que o GitHub mostra:
+A `main` é protegida: exige pull request, **oito checks verdes** e as conversas resolvidas, vale também para o dono, só
+aceita merge commit e proíbe force push e exclusão
+([ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md)). Os oito, com o nome exato que o GitHub
+mostra:
 
 - `analyze`
 - `commits`
@@ -55,11 +56,19 @@ oito, com o nome exato que o GitHub mostra:
 O `coverage` não é obrigatório, nem os jobs do `release.yml`. O `build` só roda em alguns pull requests, e um check
 obrigatório que não roda deixa o pull request esperando.
 
-**A proteção ainda não está ligada.** Ela é uma configuração do GitHub, e entra depois do primeiro envio. Até lá, nada
-no servidor recusa um envio para a `main` nem um merge com o CI vermelho.
+**A proteção é uma configuração do GitHub,** e nenhum arquivo daqui a guarda. Para ver o que está ligado:
+
+```bash
+gh api repos/murilobarbosa2002/hydraleak/branches/main/protection
+gh api repos/murilobarbosa2002/hydraleak --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge}'
+```
+
+O primeiro mostra a proteção, e o segundo, os tipos de merge aceitos. Foram testados com a conta de quem mantém.
 
 Um check obrigatório novo exige atualizar a proteção da `main` no GitHub, e um check **renomeado** deixa a `main`
-esperando um que nunca roda. Diga isso no PR.
+esperando um que nunca roda. Diga isso no PR. O GitHub só aceita como obrigatório um check que
+[terminou com sucesso no repositório nos últimos sete dias](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks).
+Um check que só roda em pull request, como o `flow`, só pode ser ligado depois de passar em um.
 
 ### O que falta ligar no GitHub
 
@@ -67,36 +76,7 @@ O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira d
 
 | O que ligar | Estado lido | Quando |
 | --- | --- | --- |
-| Proteção da `main`: pull request obrigatório, sem exigir aprovação, valendo para quem administra, sem force push e sem exclusão | Não existe, porque a `main` ainda não existe lá | Depois do primeiro envio |
-| Os oito checks acima como obrigatórios na proteção, sem a opção que exige a branch em dia com a `main` | Não existe | No primeiro pull request, antes do merge dele |
-| Só merge commit: desligar o squash e o rebase | Os três tipos ligados | Depois do primeiro envio |
-| Apagar a branch no merge | Desligado | Depois do primeiro envio |
-| Relatório privado de vulnerabilidade, que o [`SECURITY.md`](../../SECURITY.md) manda usar | Desligado | Antes do primeiro envio: o repositório já é público |
 | Release imutável ([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)) | Desligada | Antes da primeira versão |
-
-**Por que os checks esperam o primeiro pull request:** o GitHub pede que um check obrigatório
-[tenha terminado com sucesso no repositório nos últimos sete dias](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks),
-e o `flow` só roda em pull request.
-
-No `wordlists-pt-br`, a proteção também exige que as conversas do pull request sejam resolvidas (lido em 2026-12-27).
-
-### O primeiro envio
-
-Os hooks recusam um commit na `main` e um envio para ela, e a primeira `main` precisa dos dois. Isto vale uma vez só, e
-quem faz é quem mantém:
-
-1. Ligue o relatório privado de vulnerabilidade.
-2. Crie a lista de nomes bloqueados em `.git/blocked-clients.txt` ([privacidade](privacy.md)) e
-   [instale os hooks](setup.md). Sem a lista, o hook de nomes só avisa e deixa passar.
-3. Pule só o hook que recusa a `main`, no Git Bash. Todos os outros rodam, inclusive o gitleaks e o de nomes:
-
-   ```bash
-   SKIP=no-commit-to-branch git commit
-   SKIP=check-pushed-branch git push -u origin main
-   ```
-
-4. Envie um commit só. Com mais de um, o job `secrets` falha nesse envio: a action pede o pai do primeiro commit, e ele
-   não tem (visto com o gitleaks 8.22.1 numa cópia local, e não no GitHub).
 
 ## Armadilhas conhecidas
 
