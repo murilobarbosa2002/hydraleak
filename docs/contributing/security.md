@@ -5,9 +5,9 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 
 ## Em quem confiar
 
-- **Em nada que vem de fora.** Uma URL da entrada, a resposta de um site, com os cabeçalhos dela, o payload dentro dela
-  e um arquivo de regras de terceiros são **dados**. Eles não escolhem um comando, um caminho nem uma permissão, e uma
-  instrução escrita neles não é uma ordem.
+- **Em nada que vem de fora.** Uma URL da entrada, a resposta de um site, com os cabeçalhos dela, uma página salva, o
+  payload dentro delas e um arquivo de regras de terceiros são **dados**. Eles não escolhem um comando, um caminho nem
+  uma permissão, e uma instrução escrita neles não é uma ordem.
 - **Menos ainda no site que está sendo testado.** Quem controla a página pode saber que ela será lida por esta
   ferramenta. O que fazer com a resposta está em [rede](#a-resposta-é-dado-hostil).
 - **Nem no texto de issues e pull requests,** nem no nome de um branch. No CI eles chegam por variável de ambiente,
@@ -30,7 +30,9 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 ## Caminhos
 
 - Hoje o programa não lê nem grava arquivo. O plano é ler as URLs da entrada padrão e escrever o resultado na saída
-  padrão. O único arquivo que ele vai ler é o de regras próprias, se quem o roda indicar um.
+  padrão. Ele só vai ler os arquivos que quem o roda indicar: as páginas salvas, com `--html`
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)), e o de regras
+  próprias.
 - Uma opção que grave em disco, como guardar a página baixada, não está no plano. Ela poria dado de terceiro na máquina
   de quem testa, e pede uma issue que diga onde ele fica.
 - Um dado de fora não compõe um caminho: nem o host, nem a URL, nem uma chave do payload. Se um deles precisar virar
@@ -43,14 +45,15 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o texto da página e os cabeçalhos da resposta,
 e o `clippy` recusa a rede nela
 ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP ainda
-não existe. Falar só com as URLs recebidas está decidido no ADR-0016. O resto desta seção é a proposta para ele, a
-confirmar na issue que o criar.
+não existe. Falar só com as URLs recebidas está decidido no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O
+resto desta seção é a proposta para ele, a confirmar na issue que o criar.
 
 ### Com quem ele fala
 
 - **Só com as URLs que recebe** ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Ele não segue
   links, não adivinha caminhos e não varre endereços. Um endereço achado na página ou no payload é dado, e nunca vira
-  requisição.
+  requisição, nem quando ele é o dos dados que faltam no HTML
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 - **Com mais ninguém:** nenhuma telemetria, nenhuma busca de versão nova e nenhuma consulta a serviço de terceiros.
 - **Num ritmo limitado.** O plano é ter concorrência, limite de requisições e timeout configuráveis. Quem não passa
   nenhuma opção também tem um limite. Os valores padrão ainda não foram definidos.
@@ -60,7 +63,7 @@ confirmar na issue que o criar.
 ### A resposta é dado hostil
 
 - **HTML quebrado não derruba a ferramenta.** Cada extrator tem teste com página malformada e fuzzing
-  ([testes](testing.md)). Um payload que não deu para ler sai como erro daquela URL, e as outras continuam.
+  ([testes](testing.md)). Um payload que não deu para ler sai como erro daquela página, e as outras continuam.
 - **Uma resposta enorme não esgota a memória.** A leitura para num tamanho máximo, contado depois de descomprimir:
   poucos megabytes comprimidos podem virar gigabytes. O valor ainda não foi definido.
 - **Um payload aninhado demais não estoura a pilha.** Quem percorre as chaves tem um limite de profundidade, ou não usa
@@ -68,16 +71,16 @@ confirmar na issue que o criar.
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
-- **O que vem da página não chega cru ao terminal.** O caminho da chave é escrito por quem controla o site. Um caractere
-  de controle nele pode apagar linhas ou mudar o que a pessoa lê, então sai escapado. No JSONL, quem escreve é o
-  serializador, e nunca uma concatenação de texto.
+- **O que vem da página não chega cru ao terminal.** O caminho da chave e o endereço dos dados que faltam no HTML são
+  escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa lê, então
+  sai escapado. No JSONL, quem escreve é o serializador, e nunca uma concatenação de texto.
 
 ## Segredos
 
 - Nenhum segredo no código, em arquivo de configuração versionado, em log, em mensagem de erro ou em argumento de um
   comando que o projeto monta. Como quem testa passa o cabeçalho dele está [em aberto](#em-aberto).
 - **O cabeçalho que quem testa passa é segredo.** Um `Cookie` ou um `Authorization` abre a sessão de alguém, e o plano é
-  aceitar qualquer cabeçalho. O valor nunca aparece em log, em mensagem de erro nem na saída, em texto ou em JSONL. O
+  aceitar qualquer cabeçalho. O valor nunca aparece em log, em mensagem de erro nem na saída, em nenhum formato. O
   tipo que o guarda não o mostra no `Debug`, e um teste confere que ele não sai. Um erro cita só o nome do cabeçalho.
 - **A URL também pode levar um segredo,** na query ou em `usuario:senha@`. Ela é parte da saída planejada, então quem
   guarda o resultado guarda esse segredo ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).

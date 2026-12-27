@@ -26,7 +26,8 @@ Procure:
   Só entra o que os apps de `labs/` geram. Compare cada arquivo de `testdata/` com o lab dele: um domínio, um script de
   terceiros, um código de analytics, um texto ou um campo que o lab não tem é sinal de página real. Um arquivo sem lab
   correspondente é um achado;
-- **a saída da ferramenta,** em texto ou JSONL, ou um arquivo de URLs, fora de um exemplo inventado;
+- **a saída da ferramenta,** em texto, em JSONL ou no formato `wlbr`, ou um arquivo de URLs, fora de um exemplo
+  inventado;
 - CPF, CNPJ, e-mail, telefone, token, cookie, chave de API ou senha que não sejam claramente fictícios, inclusive em
   exemplos e testes, e o segredo de uma máquina de verdade dentro de um lab, como um `.env` ou um `APP_KEY` em uso;
 - o caminho de uma pasta pessoal, o nome da máquina ou o do usuário, que um servidor de desenvolvimento escreve no HTML;

@@ -11,9 +11,11 @@ outra pessoa. Esta página diz o que barra cada dado e o que fazer se vazar.
 ([ADR-0012](../adr/0012-client-and-real-test-data-never-enter-the-repository.md)). Vale para arquivo, teste, issue, pull
 request, commit, captura de tela e gravação do terminal.
 
-- **O achado é dado de terceiro, mesmo sem o valor.** A saída planejada traz a URL, o framework, o caminho da chave, a
-  regra e a severidade, e o valor achado não está nessa lista. A URL já diz de quem é o sistema e onde está a falha. Ela
-  pode levar um token ou um documento, e o caminho da chave também, quando o site usa um e-mail como nome de chave.
+- **O achado é dado de terceiro, mesmo sem o valor.** A saída planejada traz a URL ou o arquivo, o framework, o caminho
+  da chave, a regra e a severidade, e o valor achado não está nessa lista. A URL já diz de quem é o sistema e onde está
+  a falha. Ela pode levar um token ou um documento, e o caminho da chave também, quando o site usa um e-mail como nome
+  de chave. O mesmo vale para as rotas e os nomes de campo do formato `wlbr`
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **O HTML de uma página examinada é pior que o achado:** ele traz todos os valores, inclusive os que nenhuma regra
   apontou.
 - **Guarde os dois com os dados do teste,** fora do repositório. Dentro dele, só `data/` e `findings/` são ignoradas

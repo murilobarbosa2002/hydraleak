@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): o [ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)
+decide o que dizer da página que não traz os dados e aceita uma página salva, sem usar a rede. A decisão é a mesma.
 
 ## Contexto
 
@@ -48,11 +49,12 @@ do escopo do teste e, com um cabeçalho de sessão, entregar o cookie a outro se
 comuns, como a de um domínio que redireciona para o `www`. **Isto não está decidido.** A pergunta vai para uma issue,
 que precisa de resposta antes de o cliente HTTP entrar.
 
-### Em aberto: a página que não traz os dados
+### A página que não traz os dados
 
 Numa rota pré-renderizada, `isr` ou `swr`, o padrão do Nuxt 3.21 e 4.7 grava os dados em `_payload.json`, e o HTML só traz
 o endereço dele, em `data-src` ([fontes](../framework-sources.md)). Pela decisão acima, a ferramenta não busca esse
-arquivo. **Falta decidir o que ela diz ao ver o endereço sem os dados:** sem aviso, a página parece limpa.
+arquivo. O que ela diz nesse caso, e com que código sai, está no
+[ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados).
 
 ## Consequências
 

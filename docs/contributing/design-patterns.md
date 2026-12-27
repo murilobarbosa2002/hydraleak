@@ -83,8 +83,9 @@ Hoje o código não tem nenhum. Este exemplo é só uma sugestão:
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
 
 - **`Plural`, em `variations.rs`, no `wlbr`:** `variations(name, kind, Plural::Add)` diz o que um `true` esconderia.
-- **Exemplo daqui, a saída:** texto ou JSONL é um `OutputFormat::Text` ou `OutputFormat::JsonLines`. Um `is_json` não
-  teria lugar para um terceiro formato.
+- **Exemplo daqui, a saída:** texto, JSONL e `wlbr` são casos de um `OutputFormat`, como `OutputFormat::Text`. Um
+  `is_json` não teria lugar para o terceiro formato
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **Exemplo daqui, a resposta de um extrator:** não é deste framework, o payload saiu, ou não deu para ler. Dois `bool`
   dariam uma quarta combinação, a de um payload que saiu de uma página que não é do framework.
 

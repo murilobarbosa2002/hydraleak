@@ -8,15 +8,16 @@ ainda não examina páginas e sai com código 1. O que está marcado como planej
 
 ## O fluxo de dados
 
-O caminho planejado, para cada URL recebida:
+O caminho planejado, para cada página:
 
 ```text
-ler as URLs        programa     a entrada padrão, uma por linha
-baixar             programa     só as URLs recebidas
+ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
+baixar             programa     só as URLs recebidas. Com --html, nada
 reconhecer         biblioteca   que framework gerou a página, pelo HTML e pelos cabeçalhos
 extrair            biblioteca   o payload, no formato daquele framework
 aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados, com o caminho da chave
-relatar            programa     texto ou JSONL: URL, framework, caminho da chave, regra e severidade
+relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade.
+                                Ou as linhas para o wlbr: rotas e nomes de campo
 ```
 
 - **Cada passo recebe o que o anterior devolveu,** e não sabe como ele foi feito. Um extrator lê do mesmo jeito uma
@@ -26,7 +27,9 @@ relatar            programa     texto ou JSONL: URL, framework, caminho da chave
   para outro host [está em
   aberto](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host).
 - **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página.
-- **Uma URL que falha não é uma página sem achado,** e não para as outras.
+- **Uma página que falha não é uma página sem achado,** e não para as outras. As opções `--html` e `--format`, o código
+  de saída de cada caso e o que sai quando o HTML só traz o endereço dos dados estão no
+  [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
 
 ## Quero mudar isto, abro aquilo
 
@@ -84,7 +87,7 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | Um extrator, que reconhece o framework e extrai o payload | Biblioteca, com **um arquivo por framework**, todos com a mesma interface |
 | Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar o texto das regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
-| Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
+| Ler as URLs da entrada padrão, as páginas salvas e o arquivo de regras próprias | Programa |
 | **A rede:** baixar as páginas, com concorrência, limite de requisições, cabeçalhos, proxy e timeout | Programa |
 | Escrever os achados e escolher o código de saída | Programa |
 
