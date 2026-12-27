@@ -1,0 +1,86 @@
+# Registro de bugs
+
+Todo bug real encontrado e corrigido neste repositório, com a causa e a lição, separado por categoria. O porquê deste
+registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-root-cause.md).
+
+**Leia este índice antes de um trabalho que não seja trivial**, para não repetir um erro que já aconteceu.
+
+## Como ele se relaciona com o resto
+
+- **O changelog técnico** ([`docs/releases`](../releases/README.md)) diz o que mudou em cada versão. Este registro diz
+  por que o bug existiu, como foi achado e como saber que não voltou. Um não substitui o outro.
+- **A lição que vale para outros lugares** vai também para a página da área em
+  [`docs/contributing`](../contributing/README.md), e uma decisão vai para um [ADR](../adr/README.md).
+- **Entra aqui** o bug real que foi corrigido e a falha de processo que deixou uma lição. Uma ideia de melhoria não
+  entra, e um defeito ainda aberto fica numa issue até ser corrigido. O limite de um serviço de fora que virou uma
+  decisão fica só no ADR, como o [macOS fora do CI](../adr/0010-macos-stays-out-of-ci.md).
+- **Uma falha de segurança** segue o [`SECURITY.md`](../../SECURITY.md) e só entra aqui depois de corrigida.
+- **Nenhuma entrada cita um cliente,** nem um nome da lista de bloqueio, nem um dado de um teste real. Vale o que está
+  em [privacidade](../contributing/privacy.md).
+
+## Índice
+
+| Data | Categoria | Título | Severidade | Commit | Arquivo |
+| --- | --- | --- | --- | --- | --- |
+
+Nenhum bug foi corrigido neste repositório ainda.
+
+## Antes de mexer em hooks, no CI ou no fluxo
+
+Leia também o [registro do
+`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/README.md). Os hooks, o CI e
+o fluxo daqui são os mesmos de lá, e o que já deu errado lá pode acontecer aqui:
+
+- [hooks e testes](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/hooks-and-tests.md): os
+  hooks de commit, de mensagem e de push, e os testes que rodam `git`;
+- [CI e GitHub](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/ci-and-github.md): jobs,
+  actions, pull requests e modelos;
+- [fluxo de trabalho](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/workflow-and-process.md):
+  worktrees, branches, commits, envio e versões.
+
+Um bug desses corrigido aqui entra neste índice.
+
+## Categorias
+
+Ainda não há nenhuma. Cada categoria é um arquivo nesta pasta, com o nome em inglês, e uma linha nesta lista no mesmo
+commit. Um bug de hooks, do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
+
+## Severidade
+
+| Severidade | Quando |
+| --- | --- |
+| Crítica | Um dado de cliente, um dado pessoal ou um segredo chega ao repositório, ou trabalho é perdido |
+| Alta | Uma proteção fica desligada sem ninguém perceber, algo age onde não devia, ou o trabalho de todos para |
+| Média | Um resultado sai errado, uma instrução leva ao erro, ou um caminho quebra e há contorno |
+| Baixa | Texto, aviso ou incômodo |
+
+## Registrar um bug
+
+1. A entrada vai no mesmo pull request do conserto, num commit depois dele: assim ela pode citar o commit que corrigiu.
+2. Escreva a seção no arquivo da categoria, no fim, com o modelo abaixo.
+3. Acrescente a linha ao índice, em ordem de data.
+4. Se a lição vale para outros lugares, atualize a página de [`docs/contributing`](../contributing/README.md).
+
+```markdown
+## Título curto, que diz o que a pessoa via
+
+- **Data:** AAAA-MM-DD, a do conserto
+- **Severidade:** baixa | média | alta | crítica
+- **Commit:** `abcdef12`, o do conserto, ou "não há", se a correção não foi um arquivo
+
+### O que aconteceu
+
+### Causa raiz
+
+### Como foi encontrado
+
+### Impacto
+
+### Correção
+
+### Verificação
+```
+
+- **Causa raiz:** se ela não foi encontrada, a entrada diz isso, sem inventar uma.
+- **Como foi encontrado:** se o registro da época não diz, a entrada também diz isso.
+- **Verificação:** o teste que falha sem o conserto, o que foi conferido à mão e o que nada confere.

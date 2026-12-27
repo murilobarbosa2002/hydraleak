@@ -1,0 +1,151 @@
+# Convenções de arquitetura
+
+Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
+[`README.md`](../../README.md).
+
+**Hoje existe um esqueleto:** `hydraleak --help` e `hydraleak --version` funcionam, e sem opções o programa diz que
+ainda não examina páginas e sai com código 1. O que está marcado como planejado não tem código.
+
+## O fluxo de dados
+
+O caminho planejado, para cada URL recebida:
+
+```text
+ler as URLs        programa     a entrada padrão, uma por linha
+baixar             programa     só as URLs recebidas
+reconhecer         biblioteca   que framework gerou a página, pelo HTML e pelos cabeçalhos
+extrair            biblioteca   o payload, no formato daquele framework
+aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados, com o caminho da chave
+relatar            programa     texto ou JSONL: URL, framework, caminho da chave, regra e severidade
+```
+
+- **Cada passo recebe o que o anterior devolveu,** e não sabe como ele foi feito. Um extrator lê do mesmo jeito uma
+  página que veio da rede e uma de `testdata/`.
+- **O caminho é de mão única.** Nada que está na página volta para o passo de baixar: nem link, nem script, nem chamada
+  de API ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). O que fazer com um redirecionamento
+  para outro host [está em
+  aberto](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host).
+- **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página.
+- **Uma URL que falha não é uma página sem achado,** e não para as outras.
+
+## Quero mudar isto, abro aquilo
+
+Os arquivos são os de hoje, em `crates/hydraleak`. Os de `src/bin/hydraleak/` são o programa, e `src/lib.rs` é a
+biblioteca. Quem acrescenta o primeiro extrator, a primeira regra ou a rede acrescenta a linha aqui no mesmo pull
+request.
+
+| Quero mudar | Abro |
+| --- | --- |
+| Um argumento, uma opção ou o texto de ajuda | `src/bin/hydraleak/cli.rs`: `Cli`. O `help_template` põe os títulos da ajuda em português |
+| O que o programa faz ao rodar, a mensagem de quando roda sem opções e o código de saída | `src/bin/hydraleak/main.rs`: `main` |
+| Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
+| Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
+| O que é conferido no programa inteiro | `tests/cli.rs` |
+| Uma dependência | `Cargo.toml` do pacote, e o `deny.toml`, na raiz, se a licença não estiver na lista ([segurança](security.md#dependências)) |
+| O número da versão | Nada à mão: o `just release` muda o `Cargo.toml` da raiz ([versões](../releases/README.md#fechar-uma-versão)) |
+
+A mensagem de um argumento inválido vem do `clap`, em inglês, com o código de saída 2.
+
+## Camadas
+
+A direção é uma só: o programa usa as regras, e uma regra não usa o programa, a rede, o disco nem a tela. O porquê e as
+travas estão no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md).
+
+**A palavra "regra" tem dois sentidos aqui.** A camada de regras é a biblioteca inteira: tudo o que decide a partir de
+valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules/rules.yaml`, como a do nome `password`.
+
+### Hoje
+
+| Camada | Guarda | Pode usar |
+| --- | --- | --- |
+| Regras | A biblioteca, em `src/`: por enquanto, só o `lib.rs`, com as travas | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada e o código de saída) e `cli.rs` (os argumentos) | Tudo |
+
+A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
+tela, a rede, o ambiente e o relógio dentro dela:
+
+- O `lib.rs` liga cinco lints com `forbid`, e nenhum `#[allow]` da biblioteca os desliga. Dois leem a lista do
+  `clippy.toml`, e três recusam `println!`, `eprintln!`, `dbg!` e parecidos.
+- Quem recusa é o `just lint`, o hook de commit e o CI. O `cargo build` aceita.
+- A lista é função por função: uma função nova da biblioteca padrão ou de uma crate passa até entrar nela. **Ao
+  acrescentar uma linha,** use o que ela proíbe num arquivo da biblioteca e veja o `just lint` recusar. Um caminho
+  escrito errado só gera um aviso, e o lint continua verde.
+- **O cliente HTTP não está na lista, porque ainda não foi escolhido.** Os tipos e as funções dele que fazem requisições
+  entram no `clippy.toml` no mesmo pull request que o traz. Sem isso, a biblioteca o alcança: as dependências são do
+  pacote, e não de cada lado.
+- Um `println!` dentro de uma `macro_rules!` da própria biblioteca também passa. Ela não tem nenhuma hoje.
+
+### Para onde vai
+
+O que está planejado já tem lado. O nome dos arquivos sai na issue de cada parte.
+
+| Parte (planejada) | Lado |
+| --- | --- |
+| Um extrator, que reconhece o framework e extrai o payload | Biblioteca, com **um arquivo por framework**, todos com a mesma interface |
+| Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
+| Interpretar o texto das regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
+| Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
+| **A rede:** baixar as páginas, com concorrência, limite de requisições, cabeçalhos, proxy e timeout | Programa |
+| Escrever os achados e escolher o código de saída | Programa |
+
+- **Um extrator não usa outro,** e isso só a revisão confere. O que dois usam fica num módulo próprio, com o nome do
+  assunto.
+- **Um extrator não decide o que é sensível.** Isso é das regras, que valem para todos os frameworks
+  ([extratores e regras](extractors-and-rules.md)).
+- **As regras são dado, e não código.** `rules/rules.yaml` vai embutido no binário, e quem usa a ferramenta pode passar
+  um arquivo próprio, que o programa lê e entrega à biblioteca como texto.
+- **Nada solto em `src/bin/`.** Ali, cada arquivo vira outro binário: o que é do programa fica em `src/bin/hydraleak/`.
+
+## Onde fica uma regra
+
+1. **Uma decisão sem entrada nem saída** (esta página é do Nuxt, esta chave tem nome de senha, este número é um CPF
+   válido) é uma função pura, na biblioteca.
+2. **Um efeito** (rede, disco, tela) fica no programa e chama essa função. Ele recebe como argumento aquilo de que
+   depende, como o endereço ou o limite de tempo, para um teste trocar por um servidor em `127.0.0.1`.
+3. **Um ponto de entrada** valida os argumentos, chama e responde. Uma regra de negócio ali teria de ser escrita de
+   novo para quem usar a biblioteca por outro caminho.
+
+A regra nasce na biblioteca, mesmo que só o programa a chame.
+
+Dado de fora é validado na entrada e vira um tipo: uma linha da entrada padrão vira uma URL já interpretada, e o resto
+do código confia nela ([analise, não valide](design-patterns.md#analise-não-valide)). O HTML continua sendo texto hostil
+até o extrator devolver o payload ([segurança](security.md#a-resposta-é-dado-hostil)).
+
+## Onde fica o estado
+
+É a escolha mais difícil de desfazer.
+
+| O quê | Onde | No Git? |
+| --- | --- | --- |
+| Onde cada framework põe os dados | [`docs/framework-sources.md`](../framework-sources.md), com a fonte e a data | Sim. É a fonte da verdade para quem escreve um extrator |
+| As regras (planejado) | `rules/rules.yaml` | Sim. É a fonte da verdade, e o binário a leva embutida |
+| Os apps que geram o HTML de teste (planejado) | `labs/<framework>/` | Sim, com dados fictícios |
+| O HTML de teste (planejado) | `testdata/<framework>/` | Sim, mas **gerado** pelos apps de `labs/`: ninguém o edita |
+| O que mudou | `docs/releases/` | Sim. O `CHANGELOG.md` é gerado a partir dela |
+| O que a ferramenta achou, e a lista de URLs de um teste | Fora do repositório, com quem testa | **Nunca** ([privacidade](privacy.md)) |
+
+O programa não guarda nada entre uma execução e outra: não há cache, banco nem arquivo de configuração. Um cache ou um
+banco guardaria dado de um alvo na máquina de quem testa, e pede uma issue que diga onde ele fica e por quanto tempo.
+
+O que pode ser calculado a partir de outra coisa não é guardado à mão. Hoje isso vale para o `CHANGELOG.md`, e o CI
+falha se ele não bate com as páginas (`just changelog-check`). Nada vai conferir sozinho se um HTML de `testdata/` ainda
+é o que o app de `labs/` gera, porque isso pede o Docker: quem revisa pergunta.
+
+## Arquivos grandes
+
+Hoje nenhum arquivo Rust passa de 50 linhas. O `wlbr`, o CLI do projeto irmão, mostra como um cresce: o
+[`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
+leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
+
+- Comportamento novo nasce no seu próprio módulo, e quem já existe recebe a chamada.
+- O `main.rs` só despacha: ler as URLs, baixar e relatar ganham cada um o seu arquivo.
+- O extrator de um framework que passa a ter partes, como a leitura dos pedaços do RSC, vira uma pasta com o nome dele.
+- A divisão de um arquivo tem a issue dela. Não adiante um pedaço numa issue de outro assunto.
+- Mova primeiro e mude depois, em commits separados ([testes](testing.md#refatorar-com-segurança)).
+- Não abra uma refatoração de um arquivo grande junto com uma correção.
+
+## Módulo novo
+
+Um módulo novo tem um motivo para mudar, descrito pelo nome. Se o nome precisa de "e", são dois. A biblioteca continua
+sem entrada nem saída: se a regra nova precisa de um arquivo ou de uma página, quem lê ou baixa é o programa, em
+`src/bin/hydraleak/`.

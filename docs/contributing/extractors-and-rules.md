@@ -1,0 +1,196 @@
+# Extratores e regras
+
+Os extratores e as regras são o produto. Um extrator que perde um payload faz a página parecer limpa. Uma regra que
+aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta página diz como cada um entra, o que o prova e o
+que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
+e aponta para cá.
+
+**Hoje não existe nenhum extrator, nenhuma regra, nem as pastas `rules/`, `testdata/` e `labs/`.** O que está abaixo é o
+caminho que o primeiro de cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+
+## O que é escrito à mão e o que é gerado
+
+| Caminho (planejado) | Quem escreve | O que é |
+| --- | --- | --- |
+| `rules/rules.yaml` | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
+| `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
+| `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
+| Um arquivo Rust por framework, na biblioteca | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
+| [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados no HTML, com a fonte oficial e a data. Esta página já existe |
+
+**Nunca edite um HTML de `testdata/` à mão.** Mude o app em `labs/` e salve a página de novo. Um HTML ajustado para o
+teste passar prova só que o extrator lê o que foi escrito para ele. O caso que nenhum app produz, como um HTML cortado
+no meio, fica escrito no próprio teste, ou vem do [fuzzing](testing.md#fuzzing).
+
+## Como entra um framework
+
+A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda, e só então o extrator é escrito.
+
+1. **Abra a issue** com o modelo `.github/ISSUE_TEMPLATE/new-framework.yml`, que serve também para uma regra.
+2. **Ache a fonte oficial.** A documentação do framework ou o código-fonte dele têm de dizer onde os dados ficam no HTML
+   e em que versão. Registre em [`framework-sources.md`](../framework-sources.md) o link e a data da consulta. Se a
+   fonte não diz, escreva "a confirmar" e pare: um extrator feito de memória acha o payload de uma versão que ninguém
+   conferiu.
+3. **Faça o app mínimo em `labs/<framework>/`,** com Docker Compose ouvindo só em `127.0.0.1` e com a versão do
+   framework fixada. Ele tem duas páginas:
+   - **uma que vaza:** passa um objeto de usuário inteiro para a página, com hash de senha e token fictícios;
+   - **uma segura:** a mesma tela, que passa só os campos que usa. Ela não mostra um dado que uma regra aponta, como o
+     e-mail, porque o teste exige zero achados nela.
+4. **Salve o HTML de cada página em `testdata/<framework>/`,** como ele veio na resposta HTTP, com o `curl`. O "salvar
+   como" do navegador não serve: ele grava a página depois que o JavaScript rodou, e o payload pode ter mudado ou
+   sumido. Leia cada arquivo antes do commit: um servidor de desenvolvimento pode escrever nele o caminho de uma pasta
+   sua ou o nome da sua máquina.
+5. **Escreva o extrator** no arquivo dele, com a mesma interface dos outros: reconhecer a página e extrair o payload.
+   Ele recebe o texto da página e os cabeçalhos da resposta, e devolve o payload como dado. Não baixa nada, não lê
+   arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as chaves
+   e guardar o caminho de cada uma é um passo comum a todos. O HTML vem de um servidor em que ninguém confia: há um
+   limite de tamanho e de profundidade, e a mensagem de erro não cita o trecho que falhou, porque ele é dado da página.
+6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
+7. **Atualize os textos:** a tabela de frameworks do `README.md`, `framework-sources.md` e
+   [`docs/releases/unreleased.md`](../releases/unreleased.md).
+
+Um pull request traz um framework só. O lab e o HTML podem ir num commit antes do extrator, para quem revisa ver
+primeiro o que o framework manda.
+
+### Os testes de um extrator
+
+| O caso | O que prova |
+| --- | --- |
+| A página que vaza | O framework é reconhecido, o payload sai inteiro, e a chave aninhada tem o caminho certo, como `props.auth.user.password` |
+| A página segura | O payload sai, e nenhuma regra aponta nada nele. É o teste de falso positivo |
+| A página de outro framework | O extrator não a reconhece como dele |
+| Um payload cortado ou malformado | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
+| Entrada qualquer, por fuzzing | Nenhum HTML derruba a ferramenta |
+
+**Um extrator dá três respostas diferentes:** a página não é deste framework, é e o payload saiu (mesmo vazio), ou é e
+ele não conseguiu ler. A terceira é uma falha, e o programa tem de dizê-la: quem recebe um relatório vazio entende que a
+página está limpa ([estilo](code-style.md#erros)).
+
+### Uma versão nova do framework
+
+Quando uma versão muda o lugar ou o formato dos dados, o HTML da versão antiga **continua** em `testdata/`, porque os
+sites que a usam continuam no ar. Acrescente o da nova ao lado, com a versão no nome, e atualize a fonte e a data. O
+Livewire é um caso: a versão 2 usa o atributo `wire:initial-data`, e a 3 e a 4, o `wire:snapshot`.
+
+Nem sempre a versão decide o lugar. No Inertia, o JSON vai numa tag `<script>` ou no atributo `data-page` da `div` raiz,
+conforme o adaptador do servidor e a configuração dele. O extrator procura os dois, sem deduzir a versão, e `testdata/`
+guarda os dois casos ([fontes](../framework-sources.md)).
+
+### O que está planejado, e em que ordem
+
+| Versão | Frameworks |
+| --- | --- |
+| v0.1 | Inertia, Livewire, Next.js (Pages Router, e o payload RSC como experimental) e Nuxt |
+| v0.2 | SvelteKit, Angular e o RSC estável |
+| v0.3 | SolidStart. Em estudo: Remix e React Router, Astro, Leptos e React on Rails |
+
+## Como entra uma regra
+
+As regras ficam em `rules/rules.yaml` (planejado). O formato do arquivo, com o nome dos campos e os níveis de
+severidade, ainda não está definido: ele nasce com a primeira regra, e a conversa é na issue dela.
+
+1. **Diga o que ela acha e por que aquilo não deveria estar na página.** Uma regra de formato, como a de um token, cita
+   a documentação pública do formato.
+2. **Escolha entre o nome da chave e o valor.** Se os dois servem, são duas regras.
+
+   | A regra olha | Pega | Erra quando | Exemplos |
+   | --- | --- | --- | --- |
+   | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf`, `is_admin` |
+   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, JWT, CPF válido, e-mail |
+
+3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, e escreva isso no pull request. Duas regras que
+   expõem a mesma coisa têm a mesma.
+4. **Escreva um caso positivo e um negativo.** O negativo é o parecido mais provável, e não um texto qualquer:
+
+   | Regra | Positivo | Negativo que vale a pena |
+   | --- | --- | --- |
+   | Nome `password` | `props.auth.user.password` com um hash | `translations.login.password` com o texto "Senha" |
+   | Nome `senha` | `usuario.senha` com um hash | `desenha` e `resenha`, que têm `senha` no meio |
+   | Nome `token` | `user.api_token` com um valor | O token contra CSRF, que a página precisa levar |
+   | Valor com forma de CPF | Um CPF válido numa chave `document` | Um número de pedido com 11 dígitos |
+
+   Diga também o que a regra faz com um valor nulo, vazio ou booleano: `"password": null` não entrega senha nenhuma.
+
+5. **Rode a regra em todas as páginas de `testdata/`.** Um achado novo numa página segura é um defeito da regra, e não
+   da página. A meta da v0.1 é zero falso positivo nas páginas seguras.
+6. **Diga o impacto** em quem usa o arquivo, como está [abaixo](#quem-mais-usa-o-arquivo-de-regras).
+
+**Uma regra de valor é um palpite.** O CPF mostra o tamanho do erro: os dois últimos dígitos são calculados a partir dos
+nove primeiros, então um em cada cem números de 11 dígitos passa na conta. O nome da chave e o caminho ajudam quem lê a
+decidir, e por isso o relatório traz os dois.
+
+**A ferramenta não sabe de quem é o dado.** Numa página de perfil, o e-mail da própria conta é esperado, e o de outra
+pessoa é um vazamento. Uma página só não distingue os dois, e a descrição da regra diz isso.
+
+Uma regra com um nome de chave que só existe num sistema, ou feita para um cliente, não entra. Quem precisa dela vai
+usar a opção de regras próprias (planejada), com o arquivo fora do repositório.
+
+### Quem mais usa o arquivo de regras
+
+O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, que ficam em outros projetos e ainda não
+existem. Quando existirem:
+
+- **Acrescentar uma regra** não quebra nenhum dos dois, se ela usa os campos que já estão no formato.
+- **Mudar o formato,** com um campo novo obrigatório, renomeado ou com outro sentido, quebra quem o lê. A mudança tem a
+  issue dela, e o pull request diz o que cada projeto precisa mudar.
+- **Renomear ou apagar uma regra** muda a saída do `hydraleak`, que traz o nome da regra em cada achado. Quem filtra o
+  JSONL por esse nome para de achar o que procurava. Registre no changelog, na linha "Para quem usa".
+
+Se a regra usa uma expressão regular, ela tem de funcionar nos três. Antes de usar um recurso menos comum, como olhar
+para a frente ou para trás, confira a documentação de cada um: a crate [`regex`](https://docs.rs/regex/latest/regex/) do
+Rust não aceita esses dois.
+
+## O que nunca entra
+
+Nem em `testdata/`, nem em `labs/`, nem em `rules/`, nem num teste, numa issue ou num pull request:
+
+- **O HTML de um site real,** inteiro ou em parte, **nem anonimizado.** O dado que ninguém viu está no payload, e uma
+  chave esquecida basta.
+- **A saída do `hydraleak` contra um site real:** a URL, o caminho da chave ou o valor.
+- Nome de cliente, de empresa ou de pessoa, domínio, IP ou rota de um sistema real, e um nome de chave que só se conhece
+  por causa de um teste.
+- Senha, token, chave ou cookie de verdade, mesmo já trocado.
+- Um app de `labs/` que ouve fora de `127.0.0.1`: ele vaza de propósito.
+- Código que segue links, adivinha caminhos ou varre endereços
+  ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)).
+
+Um bug achado num site real chega aqui como um caso novo em `labs/` que repete o formato com dados inventados. Se o
+formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [privacidade](privacy.md).
+
+### Dados fictícios
+
+- **Nomes e endereços:** `Ana Exemplo`, `ana@loja.exemplo`, `https://loja.exemplo`.
+- **Documentos:** `529.982.247-25`, o CPF de exemplo que
+  [os testes do `wlbr`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/pii.rs) já usam,
+  ou um número montado pelo próprio teste a partir de uma base inventada.
+- **Senhas, hashes e tokens:** gerados pelo app do lab para um usuário fictício, e nunca usados em outro lugar.
+
+O `gitleaks` roda em todo commit local e nos commits de cada pull request, e um token fictício com cara de verdadeiro
+pode fazê-lo recusar. Isso não foi testado aqui. Se acontecer, troque o valor por um que ele aceite e que a regra ainda
+pegue. Não desligue a conferência por conta própria: uma exceção é decisão de quem mantém o repositório.
+
+## Fontes
+
+Toda fonte, com a data em que foi consultada, vai em [`framework-sources.md`](../framework-sources.md). Vale a
+documentação oficial do framework ou o código-fonte dele, num link que não muda, como o de uma tag ou de um commit. Um
+artigo ou um relato ajuda a achar a fonte, e não a substitui.
+
+Da fonte saem fatos: o nome da tag, do atributo e do campo. Nenhum trecho de texto ou de código dela é copiado.
+
+## Licenças
+
+Tudo neste repositório é MIT, inclusive as regras, os apps de `labs/` e o HTML de `testdata/`. Um app criado por um
+gerador, como o `create-next-app`, traz arquivos do modelo dele: confira a licença antes de acrescentá-los e deixe só o
+que a página usa. Uma regra copiada de outra ferramenta traz a licença dela junto: escreva a sua a partir da
+documentação do formato.
+
+## Medição
+
+Nada foi medido. Não há número de frameworks cobertos na prática, de falsos positivos fora das páginas de `labs/` nem de
+tempo por página: não afirme nenhum. Quando houver uma medição, ela sai com a data, a versão e o que foi examinado.
+
+## Revisão
+
+As regras e o HTML de teste são conteúdo público. **Um pull request que mexe em `rules/`, `testdata/` ou `labs/` só é
+mergeado depois do ok de quem mantém o repositório,** mesmo com o CI verde. O texto dele diz o que foi acrescentado, de
+onde veio e o que não foi testado. Use a skill `review-rules` e o agente `privacy-reviewer` antes de abrir.

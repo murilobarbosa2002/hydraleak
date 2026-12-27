@@ -1,0 +1,117 @@
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: &verbatim ^(LICENSES|testdata)/
+      - id: end-of-file-fixer
+        exclude: *verbatim
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: *verbatim
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: no-commit-to-branch
+        name: recusar commit direto na main
+        args: [--branch, main]
+        stages: [pre-commit]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.22.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.1.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt (formatação)
+        language: system
+        entry: cargo fmt --all -- --check
+        types: [rust]
+        pass_filenames: false
+
+      - id: cargo-clippy
+        name: cargo clippy (sem avisos)
+        language: system
+        entry: cargo clippy --workspace --all-targets -- -D warnings
+        types_or: [rust, toml]
+        pass_filenames: false
+
+      - id: cargo-test
+        name: cargo test (nenhum commit com teste quebrado)
+        language: system
+        entry: cargo test --workspace
+        types_or: [rust, toml]
+        pass_filenames: false
+
+      - id: check-pushed-branch
+        name: recusar envio para a main ou de branch fora de tipo/N-descricao
+        language: python
+        entry: python scripts/hooks/check_flow.py --push
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+
+      - id: block-raw-data
+        name: bloquear as pastas data/ e findings/, de uso local
+        description: Arquivos em data/ e findings/ nunca entram no Git (podem conter dado pessoal ou de um teste real).
+        language: fail
+        entry: "data/ e findings/ são de uso local e não podem ser commitadas. Remova do stage: git restore --staged <arquivo>"
+        files: ^(data|findings)/
+
+      - id: block-client-terms
+        name: bloquear nomes de clientes (lista local em .git/blocked-clients.txt)
+        language: python
+        entry: python scripts/hooks/block_client_terms.py --staged
+        always_run: true
+        pass_filenames: false
+        # Sem isto, o pre-commit esconde o aviso de que a lista não existe.
+        verbose: true
+
+      - id: block-client-terms-in-message
+        name: bloquear nomes de clientes na mensagem de commit
+        language: python
+        entry: python scripts/hooks/block_client_terms.py --message
+        stages: [commit-msg]
+
+      - id: block-client-terms-in-push
+        name: bloquear nomes de clientes nos commits que ainda não estão no GitHub
+        language: python
+        entry: python scripts/hooks/block_client_terms.py --push
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+        verbose: true
+
+      - id: check-writing
+        name: frase de estoque, emoji, seta, aspas curvas e travessão nos textos
+        language: python
+        entry: python scripts/writing/check_writing.py
+        types: [markdown]
+        # A página de uma versão fechada não se edita, então uma frase nova na lista não pode recusá-la.
+        exclude: ^docs/releases/[0-9]
+
+      - id: test-python-scripts
+        name: testes dos scripts Python (hooks, changelog, empacotamento, refatoração e escrita)
+        language: python
+        additional_dependencies: [pytest]
+        entry: pytest -q scripts
+        files: ^scripts/
+        pass_filenames: false
+
+      - id: check-commit-message
+        name: verificar mensagem de commit (corpo, sem coautoria, sem atribuição de IA)
+        language: python
+        entry: python scripts/hooks/check_commit.py
+        stages: [commit-msg]

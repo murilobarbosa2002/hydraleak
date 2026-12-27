@@ -1,0 +1,46 @@
+name: Sugerir um framework ou uma regra
+description: Sugerir o suporte a um framework ou uma regra nova, com fonte pública
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Não inclua o HTML nem a saída de um teste num site real, nem anonimizados, dados pessoais, dados vazados, URLs de sistemas reais nem nomes de clientes.
+
+        O título diz o que entra, em português: `feat(solidstart): lê os dados da hidratação` ou `feat(regras): aponta chave de API de pagamento`.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: O que você sugere
+      options: [Framework, Regra]
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Descrição
+      description: Para um framework, o nome, a versão e onde ele põe os dados no HTML. Para uma regra, o nome da chave ou o formato do valor, e o que alguém consegue fazer com aquele dado.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Fonte oficial
+      description: O link da documentação ou do código do framework, ou da documentação de quem define o formato do valor. Para uma regra sobre o nome de uma chave, sem documentação, explique por que ele é comum. Nunca um teste, um cliente ou um sistema real.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Exemplo inventado
+      description: Opcional. Um trecho de HTML ou de JSON escrito por você, com dados inventados. Para uma regra, ponha também um caso parecido que ela não deve apontar.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checagem
+      options:
+        - label: Nada aqui contém dados pessoais nem sensíveis de verdade
+          required: true
+        - label: Nada aqui veio de um teste, de um cliente ou de um sistema real, nem anonimizado
+          required: true

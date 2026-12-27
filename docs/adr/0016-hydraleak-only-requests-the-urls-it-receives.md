@@ -1,0 +1,80 @@
+# ADR-0016: O hydraleak usa a rede só nas URLs recebidas, sem crawling nem varredura em massa
+
+## Status
+
+Aceito (2026-12-27)
+
+## Contexto
+
+O payload de hidratação vem no HTML da página. Para examiná-lo, alguém precisa baixar a página, às vezes com a sessão de
+um usuário de teste.
+
+Cada requisição a um sistema de terceiros precisa de autorização, e a autorização tem escopo: estes endereços, nesta
+janela. Uma ferramenta que descobre endereços sozinha pode sair desse escopo sem que ninguém perceba. Uma que só pede o
+que recebeu deixa a escolha com quem tem o contrato na mão.
+
+Ler só HTML já baixado, sem usar a rede, não basta. É a regra do `wlbr`, do
+[`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), que trabalha com o texto das URLs e nunca
+precisa da página. Aqui, quem testa teria de baixar cada página com outra ferramenta e guardar de que URL ela veio.
+
+Foram descartados dois caminhos:
+
+- **Crawling:** seguir os links de cada página. Descobriria mais páginas, mas também um link de sair da conta, de apagar
+  algo ou de outro domínio. Já há ferramentas que fazem isso e entregam uma lista de URLs.
+- **Varredura em massa:** receber um domínio ou uma faixa de IPs e procurar o que responde. Uma faixa inclui
+  endereços que ninguém autorizou, e quem tem a autorização já sabe o que vai testar.
+
+## Decisão
+
+- **O hydraleak só requisita as URLs que recebe.** Ele as lê da entrada padrão, uma por linha. De onde elas vêm é
+  escolha de quem testa.
+- **Nada do que está na página vira uma requisição:** nem link, nem script, nem imagem, nem chamada de API. O conteúdo
+  baixado é dado, e não escolhe para onde a ferramenta vai.
+- **Não há opção para seguir links, enumerar endereços ou varrer um domínio.** Uma que faça isso exige um ADR novo.
+- **O uso é só em sistema próprio ou com autorização por escrito.** O `README.md` traz o aviso.
+- **A concorrência e o limite de requisições são configuráveis,** para o teste não derrubar o alvo.
+- **A rede fica no programa,** e a biblioteca não a alcança
+  ([ADR-0014](0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)).
+- **Os testes automáticos não usam a rede externa.** Os extratores são testados com o HTML dos labs, e o que
+  precisar de um servidor usa um em `127.0.0.1`.
+
+Nada disso está escrito em código ainda: o programa de hoje só responde a `--help` e `--version` e não faz nenhuma
+requisição.
+
+### Em aberto: redirecionamento para outro host
+
+Uma URL recebida pode responder com um redirecionamento para outro endereço, que ninguém pôs na lista. Seguir pode sair
+do escopo do teste e, com um cabeçalho de sessão, entregar o cookie a outro servidor. Não seguir pode perder páginas
+comuns, como a de um domínio que redireciona para o `www`. **Isto não está decidido.** A pergunta vai para uma issue,
+que precisa de resposta antes de o cliente HTTP entrar.
+
+### Em aberto: a página que não traz os dados
+
+Numa rota pré-renderizada, `isr` ou `swr`, o padrão do Nuxt 3.21 e 4.7 grava os dados em `_payload.json`, e o HTML só traz
+o endereço dele, em `data-src` ([fontes](../framework-sources.md)). Pela decisão acima, a ferramenta não busca esse
+arquivo. **Falta decidir o que ela diz ao ver o endereço sem os dados:** sem aviso, a página parece limpa.
+
+## Consequências
+
+- Quem testa precisa de outra ferramenta, ou do histórico do proxy, para obter as URLs.
+- Uma página que ninguém pôs na lista não é examinada. O resultado fala das URLs recebidas, e não do site.
+- Um dado que a página carrega depois fica de fora, como o de uma chamada de API ou o do `_payload.json` que o Nuxt
+  [grava ao lado do HTML](https://nuxt.com/docs/4.x/getting-started/prerendering). É um limite aceito.
+- O projeto passa a ter superfície de rede: uma dependência de TLS, com o que ela muda na publicação
+  ([ADR-0015](0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)), e respostas hostis, como uma
+  que não termina.
+
+**O que ninguém garante:**
+
+- **A autorização.** A ferramenta não sabe se quem a roda pode testar aquela URL.
+- **O tamanho da lista.** Nada impede alguém de passar milhares de hosts. A ferramenta não os descobre, mas também não
+  os recusa.
+- **O efeito de uma requisição.** Baixar uma página pode mudar algo no servidor, se a rota foi feita assim, como a de
+  sair da conta ou a de confirmar um pedido.
+- **Que o código continue assim.** O `clippy` recusa a rede na biblioteca. No programa, nenhuma ferramenta distingue uma
+  requisição a uma URL recebida de uma a um link da página. Quem revisa confere.
+
+## Rever quando
+
+Um framework da v0.1 passar a tirar o payload do HTML também nas páginas renderizadas a cada pedido, ou a falta de
+descoberta de URLs fizer quem testa preferir outra ferramenta.

@@ -1,0 +1,123 @@
+# ADR-0014: A biblioteca só tem regras, e o programa fica em src/bin/hydraleak, no mesmo pacote
+
+## Status
+
+Aceito (2026-12-27)
+
+## Contexto
+
+O hydraleak vai fazer dois trabalhos. Um é achar o payload num HTML e dizer que campos não deveriam estar ali: entra
+texto, sai dado. O outro é ler as URLs, baixar as páginas e mostrar o resultado. É no primeiro que um HTML quebrado ou
+hostil causa um erro. Se ele estiver misturado com a rede, cada teste de um extrator precisa de um servidor.
+
+O `wlbr`, do [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), começou com os dois misturados.
+Em 2026-12-26, quatro arquivos da biblioteca dele liam ou gravavam no disco, e uma regra do produto morava no `main.rs`,
+onde nenhum teste unitário a alcançava. Separar levou [cinco passos, cada um com uma issue e um pull
+request](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/adr/0019-the-library-only-has-rules-and-the-program-lives-in-src-bin-wlbr.md).
+Aqui ainda não há extrator nem requisição, e nada precisa ser movido.
+
+A saída óbvia é um segundo pacote só com as regras, um `hydraleak-core`. Ela não compensa:
+
+- **A fronteira já existe.** Um pacote com biblioteca e programa
+  [já são duas crates](https://doc.rust-lang.org/book/ch07-01-packages-and-crates.html). O programa importa a
+  biblioteca, e a biblioteca não tem como importar o programa.
+- **O segundo pacote também não barra o disco nem a rede.** A biblioteca padrão
+  [entra em toda crate](https://doc.rust-lang.org/reference/names/preludes.html) sem `no_std`, e `std::fs` e `std::net`
+  continuariam ao alcance das regras.
+- **O que ele daria a mais:** as regras não poderiam usar o `clap` nem o cliente HTTP, quando ele entrar. O `clippy`
+  cobre o cliente com mais linhas na lista dele, como está [abaixo](#as-travas).
+- **O que ele custaria:** um segundo manifesto, uma exceção no `deny.toml` e mais uma versão para o `just release`
+  atualizar, que hoje só muda a do `hydraleak` no `Cargo.lock`. A exceção viria porque o `deny.toml` recusa dependência
+  sem versão definida, e uma por caminho
+  [conta como tal](https://raw.githubusercontent.com/EmbarkStudios/cargo-deny/main/docs/src/checks/bans/cfg.md).
+
+Um pacote só também é a escolha de algumas ferramentas maiores. O `bat` guarda o programa em
+[`src/bin/bat`](https://github.com/sharkdp/bat/tree/master/src/bin/bat), e o `cargo-deny` tem
+[um arquivo por subcomando](https://github.com/EmbarkStudios/cargo-deny/tree/main/src/cargo-deny). O que se copia
+deles é o lugar dos arquivos, e não a biblioteca sem disco.
+
+## Decisão
+
+- **Um pacote, com duas partes.** `crates/hydraleak/src/` é a biblioteca e só tem regras: texto entra, dado sai, sem
+  disco, tela, ambiente, relógio nem rede. `crates/hydraleak/src/bin/hydraleak/` é o programa: argumentos, leitura das
+  URLs, requisições, mensagens e código de saída.
+- **A rede entra no programa.** Ele baixa a página e passa à biblioteca o texto e os cabeçalhos da resposta.
+- **O programa chama as regras, e elas nunca o chamam.** Quando uma regra precisa de um arquivo, como o de regras
+  próprias, planejado, o programa o lê e passa o texto. Nenhuma `trait` é criada só para isso.
+- **Um extrator não usa outro.** Cada framework tem o seu arquivo, com a mesma interface (reconhecer e extrair), e o que
+  dois usam fica num módulo próprio.
+
+O que existe hoje é um esqueleto:
+
+```text
+crates/hydraleak/
+  src/lib.rs                  as travas, e nenhuma regra ainda
+  src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
+  src/bin/hydraleak/cli.rs    os argumentos
+  tests/cli.rs                o programa inteiro, rodado como quem usa o roda
+```
+
+O que está planejado já tem lado:
+
+| Parte | Lado |
+| --- | --- |
+| Reconhecer o framework e extrair o payload | Biblioteca, com um arquivo por framework |
+| Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
+| Interpretar as regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
+| Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
+| Baixar as páginas, com concorrência, limite de requisições, cabeçalhos, proxy e timeout | Programa |
+| Escrever os achados e escolher o código de saída | Programa |
+
+### As travas
+
+Elas estão ligadas desde o esqueleto, antes da primeira regra:
+
+- **`clippy.toml`,** com `disallowed-methods` e `disallowed-types`, recusa disco, rede, ambiente, processo e relógio. A
+  lista inclui `Path` e `PathBuf`, porque `Path::exists`
+  [lê o disco](https://doc.rust-lang.org/std/path/struct.Path.html) sem citar `std::fs`.
+- **`clippy::print_stdout`, `clippy::print_stderr` e `clippy::dbg_macro`** recusam `println!`, `eprintln!`, `dbg!` e
+  parecidos. Uma escrita direta em `std::io::stdout()` escapa delas. Por isso `stdin`, `stdout` e `stderr`, de
+  `std::io`, estão em `disallowed-methods`.
+- **`forbid` no `lib.rs`** liga as cinco, também nos testes que moram na biblioteca, e impede um `#[allow]` ali dentro.
+
+A lista veio do `wlbr`. Em 2026-12-27, cada linha dela foi vista recusar um uso proibido, com o `clippy` 0.1.100, num
+pacote de teste com este `clippy.toml`. Duas linhas tratam da crate `url`, que ainda não é dependência daqui.
+
+Três detalhes desligam ou quebram uma trava:
+
+- O `clippy.toml` vale para o pacote inteiro, com o programa e os testes. As proibições ficam desligadas no
+  `Cargo.toml` da raiz, e só o `lib.rs` as liga,
+  [como no `ruff`](https://raw.githubusercontent.com/astral-sh/ruff/main/clippy.toml).
+- O `forbid` não pode ir para o `Cargo.toml`. O `derive` do `clap` libera o grupo `clippy::style` inteiro
+  [no código que gera](https://raw.githubusercontent.com/clap-rs/clap/master/clap_derive/src/derives/subcommand.rs), e
+  liberar um grupo com um lint em `forbid` é um erro de compilação.
+- Um caminho escrito errado no `clippy.toml`
+  [só gera um aviso](https://raw.githubusercontent.com/rust-lang/rust-clippy/rust-1.100.0/clippy_config/src/types.rs),
+  mesmo com `-D warnings`, e um erro no nome da crate, nem isso. Uma linha nova só vale depois de vista recusar um uso
+  proibido.
+
+**Quando o cliente HTTP entrar,** os tipos e as funções dele que fazem requisições entram no `clippy.toml` no mesmo pull
+request. Sem isso, a biblioteca o alcança, porque o manifesto é um só.
+
+## Consequências
+
+- Uma regra e um extrator são testados com texto, sem servidor nem pasta temporária. O fuzzing planejado chama o
+  extrator direto.
+- O binário [tem o nome da pasta](https://doc.rust-lang.org/cargo/guide/project-layout.html), `hydraleak`, sem
+  configuração no `Cargo.toml`.
+- São mais arquivos do que num programa só, e uma mudança pode tocar os dois lados.
+- O `clippy` recusa no hook de commit, no `just lint` e no CI. O `cargo build` aceita.
+
+**O que nenhuma ferramenta garante.** Quem revisa confere:
+
+- O programa não tem uma regra dentro dele, e um arquivo tem um só motivo para mudar.
+- Dentro da biblioteca, um extrator não usa outro, e nada usa o `clap`.
+- O cliente HTTP está na lista do `clippy.toml`, e por inteiro.
+- A biblioteca não usa uma função da biblioteca padrão que falta na lista. A proibição é
+  [função por função](https://doc.rust-lang.org/clippy/lint_configuration.html#disallowed-methods), e não por módulo.
+- O programa só faz requisições às URLs que recebe ([ADR-0016](0016-hydraleak-only-requests-the-urls-it-receives.md)).
+
+## Rever quando
+
+Alguém de fora precisar das regras como biblioteca, ou o cliente HTTP aparecer na biblioteca apesar das travas. Com as
+regras já separadas, criar o segundo pacote é quase só mover a pasta.

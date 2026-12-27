@@ -1,0 +1,87 @@
+# hydraleak
+
+CLI que acha dado sensível exposto nos payloads de hidratação de aplicações web: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador que foram para o HTML sem aparecer na tela.
+
+> **Status: em desenvolvimento, sem nada para usar ainda.** Hoje o programa só responde a `--help` e `--version`. Ele não baixa páginas, não lê nenhum framework e não tem nenhuma regra. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+
+## Por que existe
+
+Um framework que renderiza a página no servidor manda junto, dentro do HTML, os dados que o JavaScript usa para assumir a página no navegador. Esse bloco é o payload de hidratação. Quem abre o código-fonte da página lê tudo o que está nele, inclusive o que a tela não mostra.
+
+O vazamento acontece quando o código passa um objeto inteiro para a página, e a página usa só uma parte. Aqui a tela mostra o nome, e o HTML leva o resto (dados inventados):
+
+```html
+<script id="__NEXT_DATA__" type="application/json">
+{"props":{"pageProps":{"user":{"name":"Ana Exemplo","email":"ana@loja.exemplo","password":"$2b$10$exemplo","is_admin":false}}}}
+</script>
+```
+
+As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props) e do [Inertia](https://laravel.com/inertia/docs/responses) avisam que esses dados ficam visíveis no navegador. O `hydraleak` vai conferir, nas páginas que você indicar, o que foi junto.
+
+## Como vai funcionar (planejado)
+
+1. **Você passa as URLs,** uma por linha, pela entrada padrão. O programa só requisita essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)).
+2. **Ele reconhece o framework** pela resposta e extrai o payload do HTML.
+3. **Ele percorre todas as chaves,** inclusive as aninhadas, e aplica regras sobre o nome da chave (`password`, `senha`, `remember_token`, `cpf`, `is_admin`) e sobre o valor (hash bcrypt, JWT, CPF válido, e-mail). As regras ficam num arquivo YAML, e você vai poder usar as suas.
+4. **Ele mostra cada achado,** em texto ou JSONL, com a URL, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade.
+
+Também estão planejados cabeçalhos para testar páginas com login, proxy, timeout, limite de requisições e um código de saída diferente de zero quando há achado. Os nomes das opções ainda não foram definidos.
+
+Um achado vai ser um ponto para conferir, e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa.
+
+## Frameworks
+
+Nenhum é lido hoje. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
+
+| Framework | Onde os dados ficam | Como evitar o vazamento | Situação |
+| --- | --- | --- | --- |
+| Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Planejado, v0.1 |
+| Livewire | JSON no atributo `wire:snapshot` de cada componente (`wire:initial-data` na versão 2), com as propriedades públicas | Pôr numa propriedade pública só o que a página pode mostrar. O `#[Locked]` impede que o navegador altere o valor, mas não o esconde | Planejado, v0.1 |
+| Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Planejado, v0.1 |
+| Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado: experimental na v0.1, estável na v0.2 |
+| Nuxt | Tag `<script id="__NUXT_DATA__">`, com o que `useFetch` e `useAsyncData` buscaram no servidor | Escolher os campos com `pick` ou `transform` | Planejado, v0.1 |
+| SvelteKit | No HTML: o retorno do `load` do servidor e a resposta de cada `fetch` feito num `load` universal | Devolver do `load` só os campos usados. A resposta do `fetch` de um `load` universal (`+page.js`) vai inteira: busque no `load` do servidor o que tem campos a mais | Planejado, v0.2 |
+| Angular (com SSR) | JSON numa tag `<script>`, com o `TransferState` e o cache do `HttpClient` | Tirar do cache a requisição com dado sensível, com `transferCache: false`, ou desligá-lo com `withNoHttpTransferCache()` | Planejado, v0.2 |
+| SolidStart | Código JavaScript em tags `<script>`, em `_$HY.r` | Devolver da *server function* só os campos usados | Planejado, v0.3 |
+| Remix e React Router | Tag `<script>` com `window.__remixContext` ou `window.__reactRouterContext`, conforme a versão | Devolver do `loader` só os campos usados | Em estudo para a v0.3 |
+| Astro | JSON no atributo `props` de cada `<astro-island>` | Passar a cada ilha só os campos usados | Em estudo para a v0.3 |
+| Leptos | Tag `<script>` com `__RESOLVED_RESOURCES`. No modo de ilhas, no atributo `data-props` | Devolver da função do servidor um tipo só com os campos usados | Em estudo para a v0.3 |
+| React on Rails | JSON na tag `<script class="js-react-on-rails-component">` de cada componente | Escolher os campos dos `props`, como em `as_json(only: [...])` | Em estudo para a v0.3 |
+
+O que fica de fora:
+
+- **Uma aplicação sem renderização no servidor** não tem payload de hidratação. Os dados vêm de chamadas de API, que o `hydraleak` não examina.
+- **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou.
+
+**O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave ou um token já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.
+
+## Instalar
+
+Não há versão publicada. Para compilar o que existe hoje, que só mostra a ajuda e a versão, use o [Rust](https://rustup.rs):
+
+```bash
+git clone https://github.com/murilobarbosa2002/hydraleak.git
+cd hydraleak
+cargo install --locked --path crates/hydraleak
+hydraleak --version
+```
+
+O repositório usa o formato SHA-256 do Git, que um Git anterior ao 2.29 não lê.
+
+O CI está configurado para testar em Linux e Windows. O macOS não é testado.
+
+## Aviso legal
+
+Use apenas em sistemas seus ou com autorização por escrito de quem os administra. Testar sistemas de terceiros sem permissão pode ser crime. Quem roda o programa responde pelas requisições que ele faz, e os autores não se responsabilizam pelo uso indevido.
+
+O resultado de um teste diz onde há dado sensível num sistema, e às vezes de quem é. Guarde-o com os dados do teste e não o cole numa issue daqui. Os detalhes estão em [`docs/legal.md`](docs/legal.md).
+
+## Contribuir
+
+Leia o [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Falhas de segurança no próprio projeto: [SECURITY.md](SECURITY.md).
+
+Do mesmo mantenedor: [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), listas de palavras em português do Brasil para fuzzing de aplicações web.
+
+## Licença
+
+[MIT](LICENSE), para tudo o que está neste repositório: o código, as regras e a documentação. O `REUSE.toml` a declara num formato que ferramentas leem.

@@ -1,0 +1,25 @@
+# Dados de uso local e achados: nunca versionar
+data/
+findings/
+
+# Permissões do Claude Code só desta máquina
+.claude/settings.local.json
+
+# Rust
+/target/
+
+# Python (só os scripts de apoio)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Ambiente
+.env
+.env.*

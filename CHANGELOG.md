@@ -1,0 +1,12 @@
+# Changelog
+
+Histórico técnico do `hydraleak`, para quem desenvolve e mantém o projeto. Cada versão tem a própria página em
+[`docs/releases`](docs/releases), e esta tabela é só o índice.
+
+| Versão | Data | Situação | Resumo | Mudanças |
+| --- | --- | --- | --- | --- |
+| [Não lançado](docs/releases/unreleased.md) | — | Em desenvolvimento | A base do projeto: o esqueleto do `hydraleak`, que só mostra a ajuda e a versão, com as convenções, os hooks, o CI e a publicação de versões. Ele ainda não examina páginas. | Adicionado: 1<br>Build e publicação: 1<br>Documentação: 1 |
+
+Este arquivo é gerado por `just changelog-index`; não o edite à mão. Como registrar uma mudança e fechar uma versão
+está no [guia das páginas](docs/releases/README.md). O texto para quem usa o projeto está nas linhas `Para quem usa`
+de cada página e na GitHub Release.

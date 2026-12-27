@@ -1,0 +1,28 @@
+name: Reportar problema
+description: Erro no programa, num extrator, numa regra, num script ou na documentação
+title: "fix: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Falha de segurança não vai aqui. Veja o SECURITY.md.
+
+        Não inclua o HTML nem a saída de um teste num site real, dados pessoais, dados vazados, URLs de sistemas reais nem nomes de clientes, nem nos comandos que você colar. Para mostrar um erro de leitura, monte uma página inventada que o repita.
+
+        O título é `fix(escopo): o que está errado`, em português. O escopo é opcional: `fix(livewire): o caminho da chave sai errado`.
+  - type: textarea
+    id: description
+    attributes:
+      label: O que aconteceu
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Como reproduzir
+      description: Os comandos que você rodou, a versão ou o commit do `hydraleak`, o sistema operacional e, se você compilou, a versão do Rust.
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que era esperado
