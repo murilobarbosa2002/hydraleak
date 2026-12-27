@@ -102,8 +102,8 @@ Não os amplie, e diga no PR se uma mudança toca algum deles.
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - **Uma trava de rede só existe na biblioteca.** Que o programa fale só com as URLs recebidas depende de teste e de
   revisão: nenhuma ferramenta recusa uma requisição a mais.
-- **Os hooks são locais** e dá para contorná-los. A garantia no servidor é a proteção da `main`, que
-  [ainda não está ligada](ci.md#o-que-falta-ligar-no-github), e o CI.
+- **Os hooks são locais** e dá para contorná-los. A garantia no servidor é a
+  [proteção da `main`](ci.md#o-que-bloqueia-o-merge) e o CI.
 - **Um pull request pode mudar o próprio check,** porque o CI roda a versão dele dos workflows e dos scripts. Num
   fork o token é só de leitura, e o merge depende de quem tem permissão de escrita. A revisão é que pega.
 

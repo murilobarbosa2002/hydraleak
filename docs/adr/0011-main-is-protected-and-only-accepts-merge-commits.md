@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): a proteção foi ligada e passa a exigir as conversas do pull request
+resolvidas. A decisão é a mesma.
 
 ## Contexto
 
@@ -17,17 +18,15 @@ cria commits novos, sem a assinatura de quem os fez. O merge commit mantém os c
 
 - A `main` exige pull request e oito checks verdes: `analyze`, `commits`, `dependencies`, `flow`, `hooks`,
   `quality (ubuntu-latest)`, `quality (windows-latest)` e `secrets`.
+- As conversas do pull request precisam estar resolvidas.
 - A regra vale também para quem administra o repositório.
 - Só o merge commit está habilitado. Force push e exclusão da `main` são recusados.
 - Nenhum workflow escreve na `main`.
-- **A proteção é ligada logo depois do primeiro envio,** que cria a `main`. Antes dele não há branch para proteger.
 
 ## Consequências
 
-- **Em 2026-12-27, nada disso está ligado.** O repositório está vazio, e o GitHub ainda aceita as três formas de merge.
-  Até a proteção entrar, só os hooks de cada máquina barram um envio direto.
-- Os nomes dos oito checks são os do `wordlists-pt-br`, onde a mesma proteção está ligada. Aqui nenhum deles rodou
-  ainda: confira cada nome no primeiro pull request.
+- Um envio direto para a `main` é recusado pelo GitHub, e não só pelos hooks de cada máquina.
+- Os nomes dos oito checks são os dos jobs em `.github/workflows/`, os mesmos do `wordlists-pt-br`.
 - Um check obrigatório que é renomeado trava todos os pull requests até a proteção ser atualizada no GitHub.
 - O PR não precisa estar em dia com a `main` para entrar. Dois PRs verdes podem, juntos, quebrar algo: o CI da `main`
   depois do merge é que mostra.

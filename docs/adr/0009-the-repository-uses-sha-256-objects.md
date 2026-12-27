@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): o CI e o CodeQL rodaram neste repositório. A decisão é a mesma.
 
 ## Contexto
 
@@ -29,12 +29,12 @@ começo.
 - **Com os hooks instalados, `git push origin --delete` falha:** o `pre-commit` 4.7.0 só reconhece o hash zero de 40
   dígitos, como foi visto no `wordlists-pt-br`, e o
   [relato](https://github.com/pre-commit/pre-commit/issues/3664) continuava aberto em 2026-12-27. O formato fica, porque
-  há saída: o GitHub pode apagar a branch no merge, e para as outras há um comando em
+  há saída: o GitHub apaga a branch no merge, e para as outras há um comando em
   [issues, branches e pull requests](../contributing/issues-branches-and-pull-requests.md#depois-do-merge). Um hook
   próprio que corrigisse o hash seria mais um passo de instalação em cada clone.
 - Em dezembro de 2026, não foi encontrada uma página oficial do GitHub que garanta o suporte a SHA-256. O que há é a
   prova prática do `wordlists-pt-br`: push, pull request, merge, Actions, CodeQL, release imutável e atestado funcionam
-  lá. Aqui, nenhum workflow rodou ainda.
+  lá. Aqui, o CI e o CodeQL rodaram no primeiro envio, em 2026-12-27.
 
 ## Rever quando
 

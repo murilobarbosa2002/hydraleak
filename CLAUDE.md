@@ -158,10 +158,9 @@ uma página sobre o assunto.
 - **Os nomes de clientes bloqueados ficam em `.git/blocked-clients.txt`** (ou no nome antigo,
   `.git/bloqueio-clientes.txt`, que ainda vale), fora do versionamento. O hook `block_client_terms.py` lê o `.git` comum
   a todas as worktrees, então uma worktree nova já está coberta: **não copie o arquivo**. Num clone novo ele não existe,
-  e o hook só avisa e deixa passar. Antes de um commit, veja se o arquivo existe e, se faltar, avise. A lista de outro clone não vale aqui. Nunca escreva esses nomes em um arquivo
-  do repositório, numa issue ou numa mensagem de commit ([privacidade](./docs/contributing/privacy.md)).
-- A `main` só recebe pull request com os checks verdes, inclusive do dono, e só aceita merge commit. A proteção no
-  GitHub será ligada depois do primeiro envio
-  ([ADR-0011](./docs/adr/0011-main-is-protected-and-only-accepts-merge-commits.md)). Antes de contar com ela, confira
-  se já está ligada.
+  e o hook só avisa e deixa passar. Antes de um commit, veja se o arquivo existe e, se faltar, avise. A lista de outro
+  clone não vale aqui. Nunca escreva esses nomes em um arquivo do repositório, numa issue ou numa mensagem de commit
+  ([privacidade](./docs/contributing/privacy.md)).
+- A `main` é protegida no GitHub: exige pull request, os checks verdes e as conversas resolvidas, inclusive do dono, e
+  só aceita merge commit ([ADR-0011](./docs/adr/0011-main-is-protected-and-only-accepts-merge-commits.md)).
 - Um terminal de uma sessão anterior pode ter `GIT_*` ou `GH_TOKEN` no ambiente. Confira antes de rodar `gh`.

@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): a proteção que obriga o pull request foi ligada no GitHub. A decisão é a
+mesma.
 
 ## Contexto
 
@@ -22,8 +23,7 @@ O `wordlists-pt-br` segue este fluxo desde 2026-12-23, e desde 2026-12-25 com os
 - **O que já foi enviado não se reescreve:** nada de rebase, amend ou force push. Para trazer a `main`, faz-se o merge
   dela na branch.
 - **Exceções:**
-  - O primeiro envio, que cria a `main`, não tem pull request: o repositório está vazio, e não há branch que o receba.
-    [Os passos](../contributing/ci.md#o-primeiro-envio) valem uma vez só.
+  - O primeiro envio, que criou a `main`, não teve pull request: não havia branch que o recebesse.
   - Os PRs do Dependabot não têm issue.
   - Num PR vindo de um fork, o nome da branch fora do padrão só gera um aviso, porque trocá-lo fecharia o PR.
   - Uma falha de segurança começa num relatório privado, e a issue dela é aberta junto com o PR, quando o conserto está
@@ -33,10 +33,9 @@ O `wordlists-pt-br` segue este fluxo desde 2026-12-23, e desde 2026-12-25 com os
 
 - Uma correção de uma linha custa uma issue, uma branch e um PR.
 - O histórico guarda o motivo de cada mudança, ligado ao commit que a fez.
-- O check `flow` confere o título, o `Closes #N`, a issue e o nome da branch (`scripts/hooks/check_flow.py`). Ele ainda
-  não rodou neste repositório.
-- Quem obriga o PR é a proteção da `main` ([ADR-0011](0011-main-is-protected-and-only-accepts-merge-commits.md)), que
-  será ligada depois do primeiro envio. Até lá, só os hooks de cada máquina recusam um commit ou um envio direto.
+- O check `flow` confere o título, o `Closes #N`, a issue e o nome da branch (`scripts/hooks/check_flow.py`).
+- Quem obriga o PR é a proteção da `main` ([ADR-0011](0011-main-is-protected-and-only-accepts-merge-commits.md)).
+  Os hooks de cada máquina recusam antes um commit ou um envio direto.
 - O botão "Revert" do GitHub cria uma branch fora do padrão, que o `flow` recusa. Desfazer algo também começa numa
   issue.
 
