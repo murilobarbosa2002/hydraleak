@@ -42,6 +42,10 @@ O formato da linha ainda não foi decidido: pergunte.
   dela na branch.
 - **Leia a página de `docs/contributing` da área antes de mudar o código dela.** Quando uma convenção muda ou surge
   uma armadilha que pode se repetir, atualize a página no mesmo trabalho, nunca "depois".
+- **A documentação muda no mesmo pull request que muda o comportamento.** Ache a sua mudança na tabela de [documentação
+  em dia](./docs/contributing/documentation.md#mudou-isto-atualize-aquilo), que vai do `README.md` à descrição no
+  GitHub, e atualize cada página que ficou errada. Uma seção só passa a Existe com o código dela. A documentação é
+  relida nos prazos que essa página diz: se um deles passou, avise o mantenedor.
 - **Em trabalho dividido em etapas, faça uma por vez e pare para confirmar antes da próxima**, mesmo no modo
   automático. Uma etapa só termina depois de testada e revisada.
 - **Fluxo de toda mudança que não seja trivial: planejar, implementar, rodar `just check` e `just hooks`, revisar o diff
@@ -93,9 +97,10 @@ Este arquivo carrega sozinho. O resto, você lê **antes** de mexer, conforme a 
 | Mover, dividir ou renomear código do `hydraleak`, ou criar um extrator | O [ADR-0014](./docs/adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md), que diz para onde cada parte vai, e a skill `refactor` ou `add-extractor` |
 | Os scripts Python (`scripts/`) | [estilo](./docs/contributing/code-style.md) (seção Python), [testes](./docs/contributing/testing.md) e, para o changelog, [`docs/releases/README.md`](./docs/releases/README.md) |
 | Extratores, regras, `testdata/` ou `labs/` | [extratores e regras](./docs/contributing/extractors-and-rules.md), [privacidade](./docs/contributing/privacy.md), [`docs/legal.md`](./docs/legal.md) e [`docs/framework-sources.md`](./docs/framework-sources.md) |
+| O que alguém de fora percebe: uma opção, uma saída, uma mensagem, um código de saída ou uma regra | [Documentação em dia](./docs/contributing/documentation.md) e a página do assunto em [`docs/reference`](./docs/reference/README.md) |
 | O que faz uma requisição, ou o que a ferramenta mostra de uma página | [segurança](./docs/contributing/security.md), [privacidade](./docs/contributing/privacy.md) e o [ADR-0016](./docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md) |
 | CI, hooks, `justfile` ou dependências | [CI](./docs/contributing/ci.md), [montar a máquina](./docs/contributing/setup.md) e, para dependências, [segurança](./docs/contributing/security.md) |
-| Fechar ou publicar uma versão. Enviar a tag publica, sem volta | [`docs/releases/README.md`](./docs/releases/README.md) e o [ADR-0015](./docs/adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md) |
+| Fechar ou publicar uma versão. Enviar a tag publica, sem volta | [`docs/releases/README.md`](./docs/releases/README.md), [a leitura inteira da documentação](./docs/contributing/documentation.md#a-leitura-inteira) e o [ADR-0015](./docs/adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md) |
 | Um conserto de bug, um hook, um teste que roda `git` ou qualquer trabalho que não seja trivial | O [registro de bugs](./docs/bugs/README.md) e a entrada do assunto |
 | Qualquer texto: uma página, um ADR, uma issue, um commit ou um pull request | [Escrita](./docs/contributing/writing.md) |
 | Uma regra, o fluxo, uma licença ou uma escolha que parece estranha | O [índice das decisões](./docs/adr/README.md) e o ADR do assunto |
@@ -135,6 +140,8 @@ uma página sobre o assunto.
 
 - **O mapa de toda a documentação: [`docs/README.md`](./docs/README.md).** Um arquivo novo, movido ou apagado em `docs`
   muda o mapa no mesmo commit.
+- Como a ferramenta funciona para quem a usa, integra ou audita, e o que já existe:
+  [`docs/reference/`](./docs/reference/README.md).
 - Como o código e as regras são escritos, por área: [`docs/contributing/`](./docs/contributing/README.md), com o índice
   no `README.md` da pasta. Página nova entra no índice no mesmo commit.
 - Por que o projeto é como é: as decisões em [`docs/adr/`](./docs/adr/README.md).

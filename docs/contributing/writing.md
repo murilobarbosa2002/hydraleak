@@ -3,6 +3,7 @@
 Como se escreve o texto deste repositório: as páginas de `docs/`, o `README.md` e os outros arquivos da raiz, os ADRs, o
 registro de bugs, o changelog, o que está em `.claude`, as issues, os pull requests e os commits. Vale para quem escreve
 à mão e para quem usa IA. As mensagens que o programa mostra seguem também o [estilo de código](code-style.md#erros).
+Que texto acompanha cada mudança, e quando cada um é relido, está em [documentação em dia](documentation.md).
 
 O leitor chega com uma pergunta e quer agir: usar a ferramenta, mudar o código, entender uma decisão. Um texto vago não
 responde, e um modelo de IA tende a ele: troca o fato por uma frase genérica, positiva e solene. Trocar palavras não
@@ -59,9 +60,9 @@ sai é o contraste em que ninguém pensaria na primeira metade.
   para ela. Uma página pode abrir com uma frase que diz do que trata.
 - **Sem emoji, seta, aspas curvas nem travessão.** Vírgula, dois-pontos, parênteses ou outra frase fazem o mesmo.
 - **Linha de cerca de 120 colunas,** sem contar tabela e link, no `CLAUDE.md`, em `.claude`, no `docs/README.md` e nas
-  pastas `adr`, `bugs`, `contributing` e `releases` de `docs/`. O `README.md`, o `CONTRIBUTING.md`, o `SECURITY.md`, o
-  `CODE_OF_CONDUCT.md`, `docs/legal.md` e `docs/framework-sources.md` têm um parágrafo por linha. Siga o arquivo que
-  você abriu.
+  pastas `adr`, `bugs`, `contributing`, `reference` e `releases` de `docs/`. O `README.md`, o `CONTRIBUTING.md`, o
+  `SECURITY.md`, o `CODE_OF_CONDUCT.md`, `docs/legal.md` e `docs/framework-sources.md` têm um parágrafo por linha. Siga
+  o arquivo que você abriu.
 - **Os exemplos são inventados:** `loja.exemplo`, `alvo.exemplo`. Nada vem de um cliente nem de um teste real
   ([privacidade](privacy.md)). Documento, e-mail e token de exemplo seguem os
   [dados fictícios](extractors-and-rules.md#dados-fictícios).
@@ -71,6 +72,7 @@ sai é o contraste em que ninguém pensaria na primeira metade.
 | Texto | Quem lê | O que não pode faltar | Regra completa |
 | --- | --- | --- | --- |
 | `README.md` | Quem nunca viu o projeto | O que é, como usar, o que ainda não foi medido e o aviso legal | Esta página |
+| Página de `docs/reference` | Quem usa, integra ou audita a ferramenta | A situação de cada seção, um exemplo e os limites | [Documentação em dia](documentation.md#a-situação-de-uma-seção) |
 | Página de `docs/contributing` | Quem vai mudar algo | A regra, o motivo e o que a confere, ou que nada a confere | Esta página |
 | ADR | Quem quer saber por quê | O problema, a decisão, o que se perde e quando rever | [ADRs](../adr/README.md) |
 | Registro de bug | Quem vai mexer no mesmo lugar | A causa raiz, como foi achado e como saber que não voltou | [Bugs](../bugs/README.md) |

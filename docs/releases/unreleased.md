@@ -74,6 +74,29 @@ projeto conhece o outro.
 **Limites.** As páginas sobre extratores, regras, `labs/` e `testdata/` descrevem o que foi planejado, e não o que
 existe. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
 
+### A documentação técnica, e a regra de mantê-la em dia
+
+`docs/reference` descreve a ferramenta para quem a usa, lê a saída dela com outro programa ou audita o que ela faz: a
+linha de comando, a saída, o caminho da página até o achado e as regras. Antes, isso só aparecia resumido no `README.md`
+e nas convenções de código. Uma convenção nova diz que texto acompanha cada mudança e quando cada um é relido.
+
+**Por quê.** O projeto está no começo, e quase tudo o que os textos descrevem ainda não existe. Sem uma marca em cada
+seção, quem lê toma o plano por pronto. Sem uma regra, o texto fica para trás quando o código entra.
+
+**Como funciona.** Cada seção de `docs/reference` diz se está em Existe, Decidido ou Planejado. A documentação muda no
+mesmo pull request que muda o comportamento, e um item do modelo de pull request lembra disso. A leitura periódica, com
+o prazo de cada texto, está na convenção nova.
+
+**Onde está.** [`docs/reference`](../reference/README.md) e
+[`docs/contributing/documentation.md`](../contributing/documentation.md).
+
+**Limites.** Só o que o programa faz hoje foi rodado, no Windows: a ajuda, a versão, a execução sem opções e o argumento
+inválido. O argumento inválido, o `-h` e o `-V` não têm teste. Os exemplos do que está decidido ou planejado foram
+escritos à mão. Nenhuma ferramenta confere se um texto ficou para trás, se um link existe nem se uma leitura foi feita.
+
+**Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
+
 ### A página salva, os formatos e os códigos de saída estão decididos
 
 O ADR-0017 define a opção `--html`, que examina uma página salva sem usar a rede; a opção `--format`, com `text`,

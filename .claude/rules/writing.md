@@ -17,4 +17,6 @@ Convenções completas em `docs/contributing/writing.md`. Valem também para iss
   ("não é apenas X, é Y"), três itens por hábito e fecho que resume.
 - Negrito no começo do item ou do parágrafo. Sem emoji, seta, aspas curvas nem travessão: o hook `check-writing` recusa.
 - Ao reescrever, nenhum fato, número, nome ou limite some ou muda.
+- A documentação muda no mesmo pull request que muda o comportamento. Que texto acompanha cada mudança, e a linha
+  "Situação" de cada seção de `docs/reference`, estão em `docs/contributing/documentation.md`.
 - Uma regra mora numa página só: um resumo em outro lugar aponta para ela. Nenhum texto narra a conversa que o gerou.
