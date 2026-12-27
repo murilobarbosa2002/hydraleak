@@ -60,7 +60,7 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege na máqui
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 16 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 17 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`.
@@ -73,3 +73,24 @@ projeto conhece o outro.
 
 **Limites.** As páginas sobre extratores, regras, `labs/` e `testdata/` descrevem o que foi planejado, e não o que
 existe. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
+
+### A página salva, os formatos e os códigos de saída estão decididos
+
+O ADR-0017 define a opção `--html`, que examina uma página salva sem usar a rede; a opção `--format`, com `text`,
+`jsonl` e `wlbr`; e os códigos `0`, `1` e `2`. Ele também responde o que o ADR-0016 deixava em aberto: uma página que só
+traz o endereço dos dados, como a do Nuxt com `_payload.json`, sai como "examinada em parte", e esse endereço nunca é
+buscado.
+
+**Por quê.** Quem usa o programa num script depende dos três, e mudar depois quebra esse uso. Sem a regra dos códigos,
+uma página que ninguém examinou passaria por limpa.
+
+**Onde está.** O ADR novo, a emenda no ADR-0016, o `README.md` e as páginas de arquitetura, segurança, estilo, design
+patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
+`add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
+
+**Limites.** Nada disso está em código. O esqueleto ainda sai com `1` quando roda sem opções, e esse código muda com a
+primeira leitura de página. Continuam em aberto os campos do JSONL, o formato da linha para o `wlbr`, o formato de
+quando ninguém passa `--format` e o redirecionamento.
+
+**Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

@@ -66,6 +66,10 @@ primeiro o que o framework manda.
 ele não conseguiu ler. A terceira é uma falha, e o programa tem de dizê-la: quem recebe um relatório vazio entende que a
 página está limpa ([estilo](code-style.md#erros)).
 
+**O payload que saiu pode não ter tudo.** Se o HTML só traz o endereço de uma parte dos dados, como no Nuxt, o extrator
+devolve esse endereço junto com o payload, para o programa dizer que a página foi examinada em parte
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+
 ### Uma versão nova do framework
 
 Quando uma versão muda o lugar ou o formato dos dados, o HTML da versão antiga **continua** em `testdata/`, porque os

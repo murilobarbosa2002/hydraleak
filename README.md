@@ -20,12 +20,14 @@ As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-appl
 
 ## Como vai funcionar (planejado)
 
-1. **Você passa as URLs,** uma por linha, pela entrada padrão. O programa só requisita essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)).
+1. **Você passa as URLs,** uma por linha, pela entrada padrão. O programa só requisita essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma página que você já salvou entra com `--html pagina.html`, e aí ele não usa a rede.
 2. **Ele reconhece o framework** pela resposta e extrai o payload do HTML.
 3. **Ele percorre todas as chaves,** inclusive as aninhadas, e aplica regras sobre o nome da chave (`password`, `senha`, `remember_token`, `cpf`, `is_admin`) e sobre o valor (hash bcrypt, JWT, CPF válido, e-mail). As regras ficam num arquivo YAML, e você vai poder usar as suas.
-4. **Ele mostra cada achado,** em texto ou JSONL, com a URL, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade.
+4. **Ele mostra cada achado,** em texto ou JSONL, com a URL ou o arquivo, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade. Um terceiro formato, `--format wlbr`, escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br).
 
-Também estão planejados cabeçalhos para testar páginas com login, proxy, timeout, limite de requisições e um código de saída diferente de zero quando há achado. Os nomes das opções ainda não foram definidos.
+O código de saída vai ser `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Com `--format wlbr`, um achado não muda o código. Os casos estão no [ADR-0017](docs/adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída).
+
+Também estão planejados cabeçalhos para testar páginas com login, proxy, timeout e limite de requisições. Os nomes dessas opções ainda não foram definidos.
 
 Um achado vai ser um ponto para conferir, e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa.
 
@@ -51,7 +53,7 @@ Nenhum é lido hoje. A tabela diz onde cada um põe os dados, como evitar o vaza
 O que fica de fora:
 
 - **Uma aplicação sem renderização no servidor** não tem payload de hidratação. Os dados vêm de chamadas de API, que o `hydraleak` não examina.
-- **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou.
+- **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou. Ele vai dizer que ela foi examinada em parte e mostrar o endereço, sem buscá-lo.
 
 **O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave ou um token já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.
 

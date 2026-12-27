@@ -8,16 +8,19 @@ trabalha aqui está neste arquivo.
 ## O projeto
 
 `hydraleak`: um CLI em Rust que acha dado sensível exposto nos payloads de hidratação de aplicações web. Ele recebe
-URLs, baixa as páginas, reconhece o framework, extrai o payload e aponta os campos que não deveriam estar ali. O
-repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma página
-real chegar a ele.
+URLs, que baixa, ou páginas já salvas, reconhece o framework, extrai o payload e aponta os campos que não deveriam estar
+ali. O repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma
+página real chegar a ele.
 
 **Hoje só existe o esqueleto,** com `--help` e `--version`. A leitura de URL, os extratores, as regras e as pastas
 `rules/`, `testdata/` e `labs/` são planejados, e nenhuma versão foi publicada. Uma página que descreve essas partes diz
 como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com
-o mesmo fluxo e os mesmos hooks. Como os dois trabalham juntos ainda não foi decidido: não presuma uma integração.
+o mesmo fluxo e os mesmos hooks. Os dois só se ligam por texto: com `--format wlbr`, o `hydraleak` vai escrever rotas e
+nomes de campo para o `wlbr target`, e nenhum programa chama o outro
+([ADR-0017](./docs/adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
+O formato da linha ainda não foi decidido: pergunte.
 
 ## Regras de comportamento
 

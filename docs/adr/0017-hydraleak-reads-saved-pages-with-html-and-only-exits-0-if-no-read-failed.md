@@ -1,0 +1,135 @@
+# ADR-0017: O hydraleak lê páginas salvas com --html e só sai com 0 se nenhuma leitura falhou
+
+## Status
+
+Aceito (2026-12-27)
+
+## Contexto
+
+Quem usa o `hydraleak` num script ou no CI depende de como a página entra, do formato do resultado e do código de saída.
+Mudar um deles depois quebra esse uso, e o primeiro extrator precisa dos três para mostrar um resultado.
+
+Pelo [ADR-0016](0016-hydraleak-only-requests-the-urls-it-receives.md), o programa lê uma lista de URLs e baixa cada
+página. Isso não atende quem já tem o HTML, como o que o `curl` gravou.
+
+O erro mais caro é uma página que ninguém examinou passar por limpa. Três casos levam a ele:
+
+- **A página não foi lida.** O arquivo não abre, o servidor não responde ou o payload está cortado.
+- **Nenhum framework foi reconhecido.** Não há achado porque não houve o que examinar.
+- **O HTML só traz o endereço dos dados.** Numa rota pré-renderizada, `isr` ou `swr`, o padrão do Nuxt 3.21 e 4.7 grava
+  o resultado das buscas em `_payload.json`, e a página só traz o endereço dele, em `data-src`
+  ([fontes](../framework-sources.md#nuxt)).
+
+### Os caminhos descartados
+
+**Para a página salva:**
+
+- **Um argumento solto,** como `hydraleak pagina.html`. É mais curto, mas alguém digitaria uma URL ali, e o comando não
+  mostraria se vai haver uso da rede.
+- **Uma pasta.** Poupa listar os arquivos, e exige decidir o que fazer com subpastas, links e o que não é página.
+
+**Para o código de saída:**
+
+- **`1` para erro, `2` para uso errado e `3` para achado.** Separa mais casos. Quem conhece o
+  [Ruff](https://docs.astral.sh/ruff/linter/#exit-codes) ou o
+  [ESLint](https://eslint.org/docs/latest/use/command-line-interface#exit-codes) espera o contrário: neles, `1` é o
+  problema achado, e `2`, a execução que falhou (consultados em 2026-12-27).
+- **A falha na frente do achado.** Nunca esconderia uma página não lida. Mas bastaria uma URL falhar, numa lista grande,
+  para quem só trata o `1` perder o vazamento.
+- **`0` quando nada foi reconhecido.** O CI ficaria verde sem ter lido nada.
+
+**Para os dados que ficaram fora do HTML:**
+
+- **Buscar o endereço.** Traria os dados, e o conteúdo da página passaria a escolher para onde a ferramenta vai. O
+  ADR-0016 proíbe isso.
+- **Avisar e sair com `0`.** Não incomoda quem testa sites pré-renderizados, e dá verde a dados que ninguém viu.
+
+**Para o formato:**
+
+- **Um JSONL só com achados.** É mais simples de ler. Mas quem guarda só o arquivo perde as mensagens e o código de
+  saída, e um arquivo vazio não diz se a página estava limpa ou não foi lida.
+- **O nome `urls` no lugar de `wlbr`.** É neutro, e prometeria servir a outras ferramentas, o que ninguém testou.
+
+## Decisão
+
+**Nada disto está em código ainda.** O programa de hoje só responde a `--help` e `--version`.
+
+### A página salva
+
+- **`hydraleak --html pagina.html` examina uma página salva.** A opção aceita um ou mais arquivos, e `-` é a entrada
+  padrão.
+- **Sem `--html`, a entrada padrão é a lista de URLs,** uma por linha.
+- **Com `--html`, o programa não usa a rede.**
+
+### Os formatos
+
+A opção `--format` escolhe um:
+
+| Formato | O que sai |
+| --- | --- |
+| `text` | Os achados, para uma pessoa ler |
+| `jsonl` | Os achados e as páginas que não foram lidas, com um objeto JSON por linha |
+| `wlbr` | Rotas e nomes de campo, nunca valores, para o `wlbr target`, do [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br). Os dois só se ligam por texto: nenhum programa chama o outro |
+
+- **No `wlbr`, na dúvida, o nome não sai.** Se um trecho do payload parece usar um dado como nome de chave, como um
+  e-mail, nenhum nome daquele trecho sai. Como reconhecer esse trecho está em aberto.
+- **Ao reconhecer um framework,** o programa indica a lista que serve a ele em
+  [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do
+  `wordlists-pt-br`. É só uma mensagem, e o texto dela está em aberto.
+
+### Os códigos de saída
+
+| Código | Quando |
+| --- | --- |
+| `0` | Pelo menos uma página foi lida, nenhuma leitura falhou e não há achado |
+| `1` | Há achado, mesmo que outra página tenha falhado |
+| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, uma página foi [examinada em parte](#a-página-que-só-traz-o-endereço-dos-dados) ou nenhuma foi reconhecida |
+
+- **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
+  com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
+- **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
+- **`--help` e `--version` continuam com `0`.**
+
+### A página que só traz o endereço dos dados
+
+- **Ela sai como "examinada em parte",** com o endereço. O que veio no HTML é examinado como em qualquer página.
+- **O código é `2` se não houver achado.**
+- **O programa nunca busca esse endereço.** Quem escolhe o que é requisitado é quem testa.
+- **Se o HTML traz os dados e também o endereço,** como no Nuxt 4 com `payloadExtraction` em `'client'`, nada falta, e a
+  página conta como lida.
+
+### Em aberto
+
+Cada ponto é decidido na issue da parte dele: os campos do JSONL, e como ele mostra a página examinada em parte e a não
+reconhecida; o formato da linha para o `wlbr`; e o formato de quando ninguém passa `--format`. O redirecionamento
+[continua em aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host) no
+ADR-0016.
+
+## Consequências
+
+- Uma página que já foi salva é examinada sem outra requisição ao sistema testado.
+- Quem salva a página precisa anotar de que URL ela veio: o programa recebe só o arquivo.
+- O HTML salvo traz todos os dados da página. Onde guardá-lo está em
+  [privacidade](../contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo).
+- **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o JSONL.
+- **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
+  vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
+- O esqueleto sai com `1` quando roda sem opções, e aqui `1` é só para achado. Quem escrever a primeira leitura de
+  página troca esse código.
+
+**O que ninguém garante:**
+
+- **Que a página está limpa.** O `0` diz que nenhuma regra apontou nada no que foi lido, menos com `--format wlbr`: ali
+  pode haver achado, e nem o código nem a saída o mostram. Uma regra só acha o que alguém escreveu nela, e uma página
+  não reconhecida pode estar na mesma lista.
+- **Que o arquivo é o que o servidor mandou.** O "salvar como" do navegador grava a página depois que o JavaScript
+  rodou, e o payload pode ter mudado ou sumido. O programa não percebe a diferença. O `curl` grava a resposta como veio.
+- **Que o `--html` continue sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem confere é um teste,
+  que ainda não existe, e a revisão.
+- **Que todo dado fora do HTML seja notado.** O aviso depende de o extrator conhecer a marca do framework. Nas fontes
+  lidas até agora, só a do Nuxt foi registrada.
+
+## Rever quando
+
+Quem usa a ferramenta num script precisar saber, só pelo código, que houve achado e falha na mesma execução, ou a maior
+parte dos `2` vier de páginas examinadas em parte, e não de falhas.
