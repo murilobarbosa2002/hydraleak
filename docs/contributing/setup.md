@@ -33,7 +33,39 @@ Se o `pre-commit` não estiver no `PATH`, o que é comum no Windows com `--user`
 mesmo vale para `just hooks`: o equivalente é `python -m pre_commit run --all-files`, que na `main` acusa o hook que
 recusa commit nela.
 
-`just check` é o que o CI roda, em Linux e Windows. O que passa aqui ainda pode falhar no outro sistema ([CI](ci.md)).
+`just check` é o que o job `quality` do CI roda, em Linux e Windows. Rode também o `just hooks`: um pull request só de
+texto passa no primeiro e pode falhar no segundo. O `just hooks` só lê o que o Git já conhece: dê `git add` num arquivo
+novo antes. O que passa aqui ainda pode falhar no outro sistema, e o CI tem outros
+jobs ([CI](ci.md)).
+
+## A partir de um fork
+
+Quem não tem permissão de escrita neste repositório envia a mudança por um fork. O `gh` cria o fork e o clone, com o
+fork em `origin` e este repositório em `upstream`:
+
+```bash
+gh repo fork murilobarbosa2002/hydraleak --clone
+cd hydraleak
+pre-commit install
+git fetch upstream
+git worktree add --no-track -b fix/42-descricao-curta ../hydraleak-42 upstream/main
+cd ../hydraleak-42
+```
+
+Faça a mudança e os commits nessa pasta, rode `just check` e `just hooks`, e envie:
+
+```bash
+git push -u origin fix/42-descricao-curta
+gh pr create --repo murilobarbosa2002/hydraleak
+```
+
+- Onde estas páginas dizem `git fetch origin` e `origin/main`, use `git fetch upstream` e `upstream/main`.
+- Até você ter um commit ou um pull request mergeado aqui, o CI só roda depois que quem mantém
+  [aprova a execução](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks).
+- O merge é de quem mantém.
+- O nome da branch segue o padrão, com o número da issue: o hook de push recusa outro. No GitHub, num fork, isso é só um
+  aviso.
+- Um fork deste repositório, que usa hashes SHA-256, ainda não foi testado. Se algo falhar, conte na issue.
 
 ## Os comandos do dia a dia
 

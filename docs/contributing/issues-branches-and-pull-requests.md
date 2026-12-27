@@ -7,14 +7,16 @@ porquê está no [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reac
 
 1. **Abra a issue** com o modelo que couber e o título no padrão. Antes de uma mudança grande, espere a resposta.
 2. **Crie a branch da issue** a partir da `main` atualizada, numa pasta própria:
-   [uma worktree por issue](setup.md#uma-worktree-por-issue).
+   [uma worktree por issue](setup.md#uma-worktree-por-issue). Sem permissão de escrita, comece por um
+   [fork](setup.md#a-partir-de-um-fork).
 3. **Faça os commits** como diz a página de [commits](commits.md), com os testes e a entrada em
    [`unreleased.md`](../releases/README.md#registrar-uma-mudança).
-4. **Rode `just check`** e revise o diff.
+4. **Rode `just check` e `just hooks`,** e revise o diff.
 5. **Envie a branch:** `git push -u origin fix/42-caminho-da-chave-errado`.
 6. **Abra o pull request** com `gh pr create`. A primeira linha do texto é `Closes #42`.
-7. **Com o CI verde e as conversas resolvidas, faça o merge** com "Create a merge commit", o único tipo aceito. O
-   GitHub fecha a issue. Um pull request que mexe em `rules/`, `testdata/` ou `labs/` espera antes o ok de quem mantém
+7. **Com o CI verde e as conversas resolvidas, quem abriu faz o merge,** se tem permissão de escrita, com "Create a
+   merge commit", o único tipo aceito. O de um fork é feito por quem mantém. O GitHub fecha a issue. Um pull request que
+   mexe em `rules/`, `testdata/` ou `labs/` espera antes o ok de quem mantém
    ([extratores e regras](extractors-and-rules.md#revisão)).
 
 ## A issue

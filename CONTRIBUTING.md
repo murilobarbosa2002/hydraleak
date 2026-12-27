@@ -39,7 +39,7 @@ Requisitos: Git 2.36 ou mais novo, [Rust](https://rustup.rs) (o `rust-toolchain.
 
 ```bash
 pre-commit install   # hooks de commit (fmt, clippy, testes), de mensagem e de push
-just check           # formatação, clippy, testes e changelog: o mesmo que o CI roda
+just check           # formatação, clippy, testes e changelog: o mesmo que o job quality do CI
 just hooks           # todos os hooks do pre-commit em todos os arquivos
 just audit           # cargo-deny e cargo-audit (opcional, se instalados)
 ```
@@ -54,7 +54,7 @@ O que você envia (código, regras, apps de `labs/`, HTML de `testdata/` e docum
 
 A `main` não recebe push direto, nem de quem mantém o repositório. Toda mudança entra por pull request, e o merge só é feito com as conversas resolvidas e o CI verde (`just check` em Linux e Windows, hooks, `gitleaks`, `cargo-deny`, `cargo-audit`, CodeQL e a validação dos commits e do PR). O único tipo de merge é o merge commit, que preserva os commits e suas assinaturas. A proteção da `main` no GitHub garante isso ([ADR-0011](docs/adr/0011-main-is-protected-and-only-accepts-merge-commits.md)).
 
-Cada issue tem a sua branch, numa pasta própria e a partir da `main` atualizada ([uma worktree por issue](docs/contributing/setup.md#uma-worktree-por-issue)). Num fork, sincronize antes a `main` dele com a deste repositório, no botão "Sync fork" do GitHub.
+Cada issue tem a sua branch, numa pasta própria e a partir da `main` atualizada ([uma worktree por issue](docs/contributing/setup.md#uma-worktree-por-issue)). **Sem permissão de escrita aqui,** trabalhe num fork: o caminho muda um pouco e está em [a partir de um fork](docs/contributing/setup.md#a-partir-de-um-fork).
 
 ```bash
 git fetch origin

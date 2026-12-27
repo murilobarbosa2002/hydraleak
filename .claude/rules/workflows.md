@@ -11,7 +11,8 @@ paths:
 
 Convenções completas em `docs/contributing/ci.md` e `docs/contributing/setup.md`.
 
-- O CI roda os mesmos comandos do desenvolvimento local: `just check`. Mude o `justfile` e o CI junto.
+- O CI roda os mesmos comandos do desenvolvimento local: `just check`, no job `quality`, e os hooks do `just hooks`, no
+  job `hooks`. Mude o `justfile` e o CI junto.
 - O repositório usa o formato de objetos SHA-256: `actions/checkout` na v7 ou mais nova. Confira a versão de uma
   action antes de escrever: o Dependabot mostra as atuais.
 - O macOS não está na matriz: no `wordlists-pt-br`, os runners Apple Silicon ficaram até 20 minutos na fila sem receber

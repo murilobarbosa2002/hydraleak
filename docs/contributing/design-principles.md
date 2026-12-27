@@ -172,7 +172,7 @@ De *The Clean Coder* e dos textos de Martin sobre o mesmo tema, o que já tem re
 
 | O que o autor diz | A regra daqui | O que confere |
 | --- | --- | --- |
-| Dizer que terminou sabendo que não terminou é talvez o pior comportamento. "Pronto" precisa de uma definição que não dependa de quem fez | `just check` verde até o fim, e o relato diz o que não foi rodado ([testes](testing.md#rodando)) | O CI confere o `just check`. O relato, a revisão |
+| Dizer que terminou sabendo que não terminou é talvez o pior comportamento. "Pronto" precisa de uma definição que não dependa de quem fez | `just check` e `just hooks` verdes até o fim, e o relato diz o que não foi rodado ([testes](testing.md#rodando)) | O CI confere os dois. O relato, a revisão |
 | Um profissional sabe que o próprio código funciona | O teste de um bug falha sem o conserto, e você o viu falhar ([testes](testing.md)) | A revisão |
 | Não deixar defeito se acumular de caso pensado, no comportamento nem na estrutura | Um problema achado no meio de outra tarefa vira outra issue ([fluxo](issues-branches-and-pull-requests.md#a-issue)) | Nada. Uma issue parada só registra o defeito: a fila precisa andar |
 | Entregar em partes pequenas e frequentes | Uma issue e um assunto por pull request. Mover e mudar em commits separados ([arquitetura](architecture.md#arquivos-grandes)) | O `flow` confere a issue. O assunto, a revisão |

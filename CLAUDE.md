@@ -41,9 +41,9 @@ o mesmo fluxo e os mesmos hooks. Como os dois trabalham juntos ainda não foi de
   uma armadilha que pode se repetir, atualize a página no mesmo trabalho, nunca "depois".
 - **Em trabalho dividido em etapas, faça uma por vez e pare para confirmar antes da próxima**, mesmo no modo
   automático. Uma etapa só termina depois de testada e revisada.
-- **Fluxo de toda mudança que não seja trivial: planejar, implementar, rodar `just check`, revisar o diff e a saída
-  dele com a skill `pr-self-review` e só então dizer que terminou.** Se algo falhar ou ficar pela metade, corrija e
-  confira de novo antes de seguir.
+- **Fluxo de toda mudança que não seja trivial: planejar, implementar, rodar `just check` e `just hooks`, revisar o diff
+  e a saída deles com a skill `pr-self-review` e só então dizer que terminou.** Se algo falhar ou ficar pela metade,
+  corrija e confira de novo antes de seguir.
 - **O teste de um bug tem de falhar sem o conserto.** Antes de confiar nele, desfaça o conserto, veja o teste falhar e
   volte o conserto. Nunca enfraqueça um teste para ele passar: primeiro descubra se quem está errado é o código.
 - **Leia o índice de [`docs/bugs`](./docs/bugs/README.md) antes de um trabalho que não seja trivial,** e registre nele
@@ -144,7 +144,7 @@ uma página sobre o assunto.
   `CHANGELOG.md` é só a tabela de índice, gerada por `just changelog-index`: nunca o edite à mão.
 - Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados
   no HTML, com a fonte oficial e a data da consulta: [`docs/framework-sources.md`](./docs/framework-sources.md).
-- O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check`.
+- O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check` e `just hooks`.
 - Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/` e `scripts/writing/`.
 - O plano de longo prazo (roadmap) fica fora do repositório, no espaço pessoal do mantenedor.
 

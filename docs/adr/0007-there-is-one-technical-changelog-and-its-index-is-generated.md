@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): a página de uma versão fechada pode ser editada num caso. A decisão é a
+mesma.
 
 ## Contexto
 
@@ -18,7 +19,8 @@ contradizendo o outro.
   ([ADR-0015](0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)).
 - O `CHANGELOG.md` da raiz é só a tabela de índice, gerada por `just changelog-index`. Ninguém o edita à mão.
 - `just changelog-check`, dentro do `just check`, recusa uma página fora do formato ou um índice velho.
-- Uma versão fechada nunca é editada.
+- Uma versão fechada não é editada, a não ser para tirar da página [um dado que não devia estar
+  nela](../contributing/privacy.md#numa-versão-publicada).
 
 O guia está em [`docs/releases/README.md`](../releases/README.md).
 
