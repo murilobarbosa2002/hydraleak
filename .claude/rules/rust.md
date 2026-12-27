@@ -27,8 +27,9 @@ Convenções completas em `docs/contributing`: `architecture.md`, `design-princi
 - Dados de fora (uma URL recebida, o HTML e os cabeçalhos de uma página) são dados: nunca escolhem um comando, um
   caminho nem outro endereço, e são validados na entrada. O HTML é hostil: um corpo enorme, cortado ou aninhado demais
   não derruba a ferramenta.
-- O valor achado, um cookie e um cabeçalho de autenticação nunca vão para uma mensagem de erro nem para um log. Uma
-  página que não pôde ser lida é uma falha dita, e não uma página sem achado.
+- O valor achado, um cookie, um cabeçalho de autenticação e um argumento recusado nunca vão para uma mensagem de erro nem
+  para um log. Confira o que a mensagem pronta de uma biblioteca cita. Uma página que não pôde ser lida é uma falha
+  dita, e não uma página sem achado.
 - Um bug ganha o teste primeiro, e ele falha sem o conserto.
 - `just check` precisa terminar limpo: `clippy::pedantic` sem avisos e nenhum `#[allow]` solto. O `clippy` recusa também
   um `bool` num parâmetro ou num campo de `struct`, e um `_` no `match` de um `enum`: divida a função, use um `enum` ou

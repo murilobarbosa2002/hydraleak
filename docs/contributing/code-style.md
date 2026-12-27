@@ -155,11 +155,14 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
   página sem achado: o programa diz qual falhou. No disco, `Path::exists` e `Path::is_dir` respondem "não" nos dois
   casos. Use `try_exists` ou `fs::metadata`, que devolvem o erro.
 - A mensagem que uma pessoa lê diz o que aconteceu e o que fazer, em português. O detalhe técnico vem do contexto do
-  erro, sem dado pessoal nem segredo: nem o valor achado, nem um cookie, nem um cabeçalho de autenticação.
+  erro, sem dado pessoal nem segredo: nem o valor achado, nem um cookie, nem um cabeçalho de autenticação, nem o
+  argumento recusado, que pode ser uma URL com um token. O arquivo de `--html` que não abriu não é um argumento
+  recusado: a mensagem diz qual foi. A mensagem pronta de uma biblioteca pode trazer um segredo
+  ([já aconteceu](../bugs/command-line.md)).
 - Em stdout vai só o resultado que alguém redireciona, como os achados em JSONL (planejado). O resto vai para stderr.
 - Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Os códigos de hoje:
   `0` para `--help` e `--version`, `1` quando roda sem opções, porque ainda não examina páginas, e `2` para argumentos
-  inválidos (o `clap` usa esse código). Os de quando ele examinar páginas (decididos, sem código) estão
+  inválidos, como no `clap`. Os de quando ele examinar páginas (decididos, sem código) estão
   em [códigos de saída](../reference/command-line.md#códigos-de-saída). Neles, `1` é só para achado: quem
   escrever a primeira leitura de página troca o `1` de hoje.
 
