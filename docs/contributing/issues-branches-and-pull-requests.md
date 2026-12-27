@@ -9,8 +9,9 @@ porquê está no [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reac
 2. **Crie a branch da issue** a partir da `main` atualizada, numa pasta própria:
    [uma worktree por issue](setup.md#uma-worktree-por-issue). Sem permissão de escrita, comece por um
    [fork](setup.md#a-partir-de-um-fork).
-3. **Faça os commits** como diz a página de [commits](commits.md), com os testes e a entrada em
-   [`unreleased.md`](../releases/README.md#registrar-uma-mudança).
+3. **Faça os commits** como diz a página de [commits](commits.md), com os testes, a entrada em
+   [`unreleased.md`](../releases/README.md#registrar-uma-mudança) e a documentação que a mudança deixou errada. Que
+   texto acompanha cada mudança está em [documentação em dia](documentation.md).
 4. **Rode `just check` e `just hooks`,** e revise o diff.
 5. **Envie a branch:** `git push -u origin fix/42-caminho-da-chave-errado`.
 6. **Abra o pull request** com `gh pr create`. A primeira linha do texto é `Closes #42`.

@@ -25,9 +25,11 @@ As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-appl
 3. **Ele percorre todas as chaves,** inclusive as aninhadas, e aplica regras sobre o nome da chave (`password`, `senha`, `remember_token`, `cpf`, `is_admin`) e sobre o valor (hash bcrypt, JWT, CPF válido, e-mail). As regras ficam num arquivo YAML, e você vai poder usar as suas.
 4. **Ele mostra cada achado,** em texto ou JSONL, com a URL ou o arquivo, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade. Um terceiro formato, `--format wlbr`, escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br).
 
-O código de saída vai ser `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Com `--format wlbr`, um achado não muda o código. Os casos estão no [ADR-0017](docs/adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída).
+O código de saída vai ser `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Com `--format wlbr`, um achado não muda o código. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
 Também estão planejados cabeçalhos para testar páginas com login, proxy, timeout e limite de requisições. Os nomes dessas opções ainda não foram definidos.
+
+A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
 
 Um achado vai ser um ponto para conferir, e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa.
 

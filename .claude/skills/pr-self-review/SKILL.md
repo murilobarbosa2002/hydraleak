@@ -31,9 +31,11 @@ Leia o diff inteiro, arquivos novos também: `git status` e `git diff $(git merg
    tem de ser contada, com a causa dela. Com tudo verde, se o diff toca `crates/hydraleak`, `scripts/`, um `Cargo.toml`,
    o `clippy.toml`, o `justfile` ou `.github/workflows/`, chame o agente `architecture-reviewer`.
 9. **Registros.** Entrada em `docs/releases/unreleased.md` (`record-change`, e `just changelog-check` passando), a causa
-   em `docs/bugs` se um bug foi corrigido, um ADR se algo foi decidido (`create-adr`), e a página em `docs/` que deixou
-   de ser verdade. O texto novo segue `docs/contributing/writing.md`: cada afirmação foi conferida, e o que não foi
-   verificado está dito. Se a página é nova, ou se muda uma regra ou o `README.md`, chame o agente `writing-reviewer`.
+   em `docs/bugs` se um bug foi corrigido e um ADR se algo foi decidido (`create-adr`). Ache a mudança na tabela de
+   `docs/contributing/documentation.md` e atualize cada texto que ficou errado, neste mesmo pull request. Uma seção de
+   `docs/reference` só diz Existe se o código está no diff ou na `main`, com um teste ou com o aviso de que falta um. O
+   texto novo segue `docs/contributing/writing.md`: cada afirmação foi conferida, e o que não foi verificado está dito.
+   Se a página é nova, ou se muda uma regra ou o `README.md`, chame o agente `writing-reviewer`.
 10. **Commit e PR.** Cabeçalho `tipo(escopo): descrição` em português, com até 72 caracteres, e corpo de pelo menos 100,
     sem assinatura de IA; o PR começa por `Closes #N` e tem o título no mesmo padrão, com até 110. Mostre a mensagem e
     espere o ok antes de qualquer `git commit`.

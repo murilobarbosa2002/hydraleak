@@ -7,9 +7,11 @@ pasta são em inglês; o texto da documentação é em português.**
 
 ## Por onde começar
 
+- Para usar a ferramenta, ler a saída dela ou auditar o que ela faz: [documentação técnica](reference/README.md).
 - Para montar a máquina e rodar o projeto: [setup](contributing/setup.md).
 - Antes de abrir uma issue ou um pull request: [o fluxo](contributing/issues-branches-and-pull-requests.md).
 - Antes de mudar código: a página da área em [convenções](contributing/README.md).
+- Para saber que textos acompanham uma mudança: [documentação em dia](contributing/documentation.md).
 - Antes de mexer num extrator, numa regra ou em HTML de teste: [extratores e
   regras](contributing/extractors-and-rules.md) e [privacidade](contributing/privacy.md).
 - Antes de mexer no que usa a rede: [segurança](contributing/security.md#rede) e o
@@ -20,6 +22,19 @@ pasta são em inglês; o texto da documentação é em português.**
 - Para registrar uma mudança ou saber o que mudou: [versões](releases/README.md).
 - Para saber em que condições a ferramenta pode ser usada: [aspectos legais](legal.md).
 - Para saber onde cada framework põe os dados no HTML: [fontes dos frameworks](framework-sources.md).
+
+## Documentação técnica: `reference/`
+
+Para quem usa a ferramenta, lê a saída dela com outro programa ou audita o que ela faz. Cada seção diz se o que descreve
+existe, está decidido ou está planejado.
+
+| Arquivo | O que é |
+| --- | --- |
+| [`reference/README.md`](reference/README.md) | Índice da pasta, para quem é cada página e o que cada situação quer dizer |
+| [`reference/command-line.md`](reference/command-line.md) | **Linha de comando.** O que funciona hoje, entrada, opções, códigos de saída, mensagens e exemplos |
+| [`reference/output.md`](reference/output.md) | **Saída.** Os três formatos, o que não deve sair e como guardar o resultado |
+| [`reference/how-it-works.md`](reference/how-it-works.md) | **Como funciona.** O caminho da página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer |
+| [`reference/rules.md`](reference/rules.md) | **Regras.** O que uma regra olha, como conferir um achado, severidade e o arquivo de regras |
 
 ## Convenções de código: `contributing/`
 
@@ -34,6 +49,7 @@ da pasta.
 | [`contributing/issues-branches-and-pull-requests.md`](contributing/issues-branches-and-pull-requests.md) | **Fluxo.** Issue, branch e pull request, as exceções e o que confere cada regra |
 | [`contributing/commits.md`](contributing/commits.md) | **Commits.** Cabeçalho, corpo, tipos e o que recusa uma mensagem |
 | [`contributing/writing.md`](contributing/writing.md) | **Escrita.** Como escrever páginas, ADRs, issues e commits, o que cortar e como revisar um texto |
+| [`contributing/documentation.md`](contributing/documentation.md) | **Documentação em dia.** Que texto acompanha cada mudança, como uma seção muda de situação e quando cada texto é relido |
 | [`contributing/architecture.md`](contributing/architecture.md) | **Arquitetura.** Que arquivo abrir para cada mudança, núcleo puro e efeitos, fluxo de dados |
 | [`contributing/code-style.md`](contributing/code-style.md) | **Estilo de código.** Nomes, quando usar `enum` ou constante, tipos, funções, erros, sem comentários |
 | [`contributing/design-principles.md`](contributing/design-principles.md) | **Princípios.** Regra da dependência, núcleo puro, SOLID, código limpo e quando não aplicar |

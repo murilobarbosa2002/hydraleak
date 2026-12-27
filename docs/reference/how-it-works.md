@@ -1,0 +1,131 @@
+# Como funciona
+
+O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Nenhum dos passos
+abaixo tem código ainda. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+
+## O caminho de uma página
+
+**Situação:** Planejado. Já estão decididos a página salva, os formatos e os códigos de saída
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)), e que o
+programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)).
+
+| Passo | Recebe | Devolve |
+| --- | --- | --- |
+| 1. Ler a entrada | Os arquivos de `--html`, ou a lista de URLs | As páginas a examinar |
+| 2. Baixar, só quando a entrada é uma lista de URLs | Uma URL da lista | O HTML e os cabeçalhos da resposta |
+| 3. Reconhecer | O HTML e, se houver, os cabeçalhos | O framework, ou nenhum conhecido |
+| 4. Extrair | O HTML de um framework reconhecido | O payload de hidratação como dado, com o endereço dos dados que faltam no HTML, ou a falha de leitura |
+| 5. Percorrer | O payload | Cada chave, com o valor e o caminho dela |
+| 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra e a severidade |
+| 7. Relatar | Os achados, os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
+
+- **Nada volta ao passo 2.** Um endereço achado na página é dado, e nunca vira requisição.
+- **O JavaScript da página não é executado.** O payload é lido como texto.
+- **Os passos 3 a 6 ficam na biblioteca,** em que o `clippy` recusa rede e disco. Quem audita acha as travas e os
+  limites delas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md).
+
+## Um exemplo
+
+**Situação:** Planejado. A página é inventada, e o resultado foi escrito à mão, porque o programa ainda não a examina. A
+notação do caminho da chave está em aberto.
+
+O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela mostra só o nome:
+
+```html
+<!doctype html>
+<html>
+  <body>
+    <div id="app"></div>
+    <script data-page="app" type="application/json">
+      {
+        "component": "Conta",
+        "props": {
+          "user": {"name": "Ana Exemplo", "email": "ana@loja.exemplo", "password": "$2b$10$exemplo"},
+          "orders": [{"id": 7, "document": "529.982.247-25"}]
+        },
+        "url": "/conta",
+        "version": "1"
+      }
+    </script>
+  </body>
+</html>
+```
+
+1. **Ler a entrada.** O comando é `hydraleak --html conta.html`: uma página.
+2. **Baixar.** Não acontece, porque a página já está salva.
+3. **Reconhecer.** A tag `<script data-page="app" type="application/json">` é a do Inertia
+   ([fontes](../framework-sources.md#inertia)).
+4. **Extrair.** O payload é o JSON dentro dela. Os dados da aplicação estão em `props`.
+5. **Percorrer.** Cada campo de `props` ganha um caminho, inclusive o que está dentro de uma lista:
+
+   | Caminho da chave | Valor na página |
+   | --- | --- |
+   | `props.user.name` | `Ana Exemplo` |
+   | `props.user.email` | `ana@loja.exemplo` |
+   | `props.user.password` | `$2b$10$exemplo` |
+   | `props.orders[0].id` | `7` |
+   | `props.orders[0].document` | `529.982.247-25` |
+
+6. **Aplicar as regras.** São três achados:
+
+   | Caminho da chave | O que a regra viu |
+   | --- | --- |
+   | `props.user.email` | O valor tem a forma de um e-mail |
+   | `props.user.password` | A chave tem nome de senha. O hash do exemplo é curto demais para uma regra de valor |
+   | `props.orders[0].document` | O valor é um CPF válido, e o nome da chave não diz isso |
+
+7. **Relatar.** Os três saem sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
+   [saída](output.md).
+
+O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada framework está no
+[`README.md`](../../README.md#frameworks).
+
+## Uma página examinada em parte
+
+**Situação:** Decidido, sem código
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+
+O HTML pode trazer só o endereço dos dados. Isso acontece no padrão do Nuxt 3.21 e 4.7, numa rota pré-renderizada, `isr`
+ou `swr`, que grava os dados em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Nesse caso, o programa:
+
+- diz que a página foi "examinada em parte" e mostra o endereço;
+- aplica as regras ao que veio no HTML;
+- sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
+- nunca busca o endereço.
+
+Uma página do Nuxt sem os dados nunca sai com 0, mesmo sem vazamento. Para ver o resto, leia o `_payload.json` à mão, se
+a sua autorização inclui esse endereço.
+
+Se o HTML traz os dados e também o endereço, como no Nuxt 4 com `payloadExtraction` em `'client'`, a página conta como
+lida.
+
+## O que a ferramenta não vê
+
+**Situação:** Planejado, menos as duas primeiras linhas, que o
+[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide.
+
+| Fica de fora | Por quê | O que fazer |
+| --- | --- | --- |
+| Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
+| O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
+| O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
+| A página de um framework que a ferramenta não lê | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
+| Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
+| De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
+
+## O que um resultado vazio quer dizer
+
+**Situação:** Decidido, sem código
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
+
+**Olhe o [código de saída](command-line.md#códigos-de-saída) antes.** Sem nenhum achado, ele é 0 ou 2:
+
+- **O 0 não prova que a página é segura.** Vale para o que foi lido, com as regras daquela versão, e tudo o que está na
+  tabela anterior continua de fora.
+- **O 0 numa lista não diz que todas as páginas foram lidas.** Uma página sem framework conhecido não muda o código,
+  se outra foi lida. Como ter certeza de cada uma está em [saída](output.md#o-formato-jsonl).
+- **O 0 não diz que a página era a que você queria.** Se a sessão venceu e o servidor mandou a tela de login, o 0 é
+  dela.
+- **Com `--format wlbr`, o 0 não diz que não há achado.** Esse formato não mostra os achados, e um achado não muda o
+  código. Para saber se há achado, use `text` ou `jsonl`.
+- **O 2 nunca é uma página limpa.** Trate-o como um teste que não terminou.

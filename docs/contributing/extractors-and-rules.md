@@ -46,8 +46,9 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    e guardar o caminho de cada uma é um passo comum a todos. O HTML vem de um servidor em que ninguém confia: há um
    limite de tamanho e de profundidade, e a mensagem de erro não cita o trecho que falhou, porque ele é dado da página.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
-7. **Atualize os textos:** a tabela de frameworks do `README.md`, `framework-sources.md` e
-   [`docs/releases/unreleased.md`](../releases/unreleased.md).
+7. **Atualize os textos** que a linha "Um framework" da tabela de
+   [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
+   [`unreleased.md`](../releases/unreleased.md).
 
 Um pull request traz um framework só. O lab e o HTML podem ir num commit antes do extrator, para quem revisa ver
 primeiro o que o framework manda.
@@ -99,8 +100,10 @@ severidade, ainda não está definido: ele nasce com a primeira regra, e a conve
 
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
-   | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf`, `is_admin` |
-   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, JWT, CPF válido, e-mail |
+   | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro
+   sentido ali | `password`, `senha`, `remember_token`, `cpf`, `is_admin` |
+   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt,
+   JWT, CPF válido, e-mail |
 
 3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, e escreva isso no pull request. Duas regras que
    expõem a mesma coisa têm a mesma.

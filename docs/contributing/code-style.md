@@ -159,9 +159,9 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
 - Em stdout vai só o resultado que alguém redireciona, como os achados em JSONL (planejado). O resto vai para stderr.
 - Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Os códigos de hoje:
   `0` para `--help` e `--version`, `1` quando roda sem opções, porque ainda não examina páginas, e `2` para argumentos
-  inválidos (o `clap` usa esse código). Os de quando ele examinar páginas (planejado) estão no
-  [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída).
-  Neles, `1` é só para achado: quem escrever a primeira leitura de página troca o `1` de hoje.
+  inválidos (o `clap` usa esse código). Os de quando ele examinar páginas (decididos, sem código) estão
+  em [códigos de saída](../reference/command-line.md#códigos-de-saída). Neles, `1` é só para achado: quem
+  escrever a primeira leitura de página troca o `1` de hoje.
 
 [read-error-bug]: https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/lists.md#o-verify-e-o-generate-não-diziam-qual-arquivo-falhou
 

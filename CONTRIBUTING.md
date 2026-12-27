@@ -68,6 +68,7 @@ gh pr create                          # o texto começa por "Closes #N"
 
 - Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português: `feat(nuxt): lê o payload do Nuxt`. As regras estão em [commits](docs/contributing/commits.md).
 - Uma issue e um assunto por PR. O título segue o mesmo padrão, e o texto começa por `Closes #N` e diz o que muda e por quê. O passo a passo e as exceções estão em [issues, branches e pull requests](docs/contributing/issues-branches-and-pull-requests.md).
+- A documentação muda no mesmo PR que muda o comportamento, nunca depois. Que texto acompanha cada mudança está em [documentação em dia](docs/contributing/documentation.md).
 - Se o PR vem de um fork, o nome da branch fora do padrão é só um aviso.
 - O porquê das regras do projeto está nos [ADRs](docs/adr/README.md).
 - Mensagem de commit: cabeçalho de até 72 caracteres, corpo explicativo de pelo menos 100, sem `Co-Authored-By` e sem atribuição a ferramentas de IA. Os hooks e o CI conferem os tamanhos, o `Co-Authored-By` e as marcas do Claude. Qualquer outra atribuição, só quem revisa vê.
