@@ -345,3 +345,21 @@ faz o workflow falhar, e o perfil fica como estava. Se o arquivo some ou muda de
 lá, se ainda houver um, ou mantém o que já mostra, sem aviso.
 
 **Referências.** [ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md).
+
+### Os tópicos no GitHub
+
+Os tópicos do repositório no GitHub passam a seguir a regra das tags do card do perfil: um framework ganha o seu quando
+o programa passa a lê-lo. A descrição de lá diz que frameworks o programa já lê e quais vêm depois.
+
+**Por quê.** A descrição citava o Livewire, o Next.js e o Nuxt como se fossem lidos, e os três estavam nos tópicos. O
+programa só lê o Inertia.
+
+**Como funciona.** A seção da descrição no GitHub, na convenção de documentação em dia, ganhou os comandos para ler e
+trocar os tópicos, e as leituras periódicas passam a conferi-los. Os tópicos e a descrição mudam depois do merge do pull
+request que os revisa. A skill `add-extractor` lembra de acrescentar o tópico de um framework novo.
+
+**Onde está.** [`docs/contributing/documentation.md`](../contributing/documentation.md#a-descrição-no-github) e
+`.claude/skills/add-extractor/SKILL.md`.
+
+**Limites.** Nada aqui guarda os tópicos nem a descrição, e nenhuma ferramenta confere se eles dizem o mesmo que o
+`README.md`.

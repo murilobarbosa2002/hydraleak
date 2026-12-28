@@ -1,9 +1,9 @@
 # Documentação em dia
 
 **A documentação muda no mesmo pull request que muda o comportamento, nunca depois.** Vale para o repositório inteiro. A
-[descrição no GitHub](#a-descrição-no-github), que nenhum arquivo guarda, é revisada no pull request e trocada logo
-depois do merge. Esta página diz que texto acompanha cada mudança, como a situação de uma seção muda e quando cada texto
-é relido. Como escrever o texto está em [escrita](writing.md).
+[descrição e os tópicos no GitHub](#a-descrição-no-github), que nenhum arquivo guarda, são revisados no pull request e
+trocados logo depois do merge. Esta página diz que texto acompanha cada mudança, como a situação de uma seção muda e
+quando cada texto é relido. Como escrever o texto está em [escrita](writing.md).
 
 Quem confia num código de saída que a página descreve errado deixa passar um vazamento, e nada avisa.
 
@@ -25,7 +25,7 @@ se um texto precisa mudar.
 | Uma opção, a entrada, uma mensagem ou um código de saída | [`command-line.md`](../reference/command-line.md), o [`README.md`](../../README.md), o [card do perfil](#o-card-do-perfil), os códigos de hoje em [estilo](code-style.md#erros) e [arquitetura](architecture.md#quero-mudar-isto-abro-aquilo), que cita os códigos de hoje e o arquivo onde se mexe. Se mudou o que `tests/cli.rs` confere, [testes](testing.md#qual-nível) |
 | Um formato de saída, um campo, ou o que aparece de uma página | [`output.md`](../reference/output.md), o `README.md`, o [card do perfil](#o-card-do-perfil), e o que [privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo) e [aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados) dizem da saída |
 | Um passo entre a página e o achado, ou o que a ferramenta deixa de ver | [`how-it-works.md`](../reference/how-it-works.md), o fluxo em [arquitetura](architecture.md#o-fluxo-de-dados) e o `README.md` |
-| Um framework: um novo, outra versão ou outro lugar no HTML. | As duas listas de frameworks, no [`README.md`](../../README.md#frameworks) e em [extratores e regras](extractors-and-rules.md#o-que-está-planejado-e-em-que-ordem), [`framework-sources.md`](../framework-sources.md), a [descrição no GitHub](#a-descrição-no-github), o [card do perfil](#o-card-do-perfil) e as seções de [docs/reference](../reference/README.md) que passam a Existe. Um teste confere que `framework-sources.md` e o código têm os mesmos nomes |
+| Um framework: um novo, outra versão ou outro lugar no HTML. | As duas listas de frameworks, no [`README.md`](../../README.md#frameworks) e em [extratores e regras](extractors-and-rules.md#o-que-está-planejado-e-em-que-ordem), [`framework-sources.md`](../framework-sources.md), a [descrição e os tópicos no GitHub](#a-descrição-no-github), o [card do perfil](#o-card-do-perfil) e as seções de [docs/reference](../reference/README.md) que passam a Existe. Um teste confere que `framework-sources.md` e o código têm os mesmos nomes |
 | Uma regra, uma severidade ou o formato do arquivo de regras | [`rules.md`](../reference/rules.md), [extratores e regras](extractors-and-rules.md#como-entra-uma-regra), os exemplos do `README.md` e o [card do perfil](#o-card-do-perfil) |
 | O que o programa requisita, um cabeçalho, um redirecionamento ou um limite | [Segurança](security.md#rede), [`command-line.md`](../reference/command-line.md), o [card do perfil](#o-card-do-perfil), [aspectos legais](../legal.md#uso-permitido) e os exemplos de falha do [`SECURITY.md`](../../SECURITY.md) |
 | Uma dependência ou uma licença aceita | [Aspectos legais](../legal.md#código-de-terceiros-no-programa), que cita as licenças do `deny.toml`, e [segurança](security.md#dependências) |
@@ -37,7 +37,7 @@ se um texto precisa mudar.
 | Um hook, um job ou uma configuração do GitHub | [CI](ci.md), a tabela do que confere cada regra no [fluxo](issues-branches-and-pull-requests.md#o-que-confere-cada-regra) e o ADR que a cita, como o [0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md) |
 | Uma skill, uma regra, um agente ou uma permissão de `.claude/` | O `CLAUDE.md`, que lista cada um |
 | Que dado pode entrar no repositório, ou o que fazer se um vazar | [Privacidade](privacy.md), `SECURITY.md`, `CONTRIBUTING.md`, `CLAUDE.md` e o aviso dos modelos de issue |
-| O que o projeto é, ou a situação dele, como a primeira versão publicada | O começo do `README.md`, o `CLAUDE.md`, o `CONTRIBUTING.md`, "Versões com suporte" no `SECURITY.md`, o índice da [documentação técnica](../reference/README.md), o começo de [arquitetura](architecture.md), o [exemplo no CI](../reference/command-line.md#exemplo-no-ci), [aspectos legais](../legal.md), no começo e em "Código de terceiros no programa", a `description` em `crates/hydraleak/Cargo.toml`, o `about` em `cli.rs`, a [descrição no GitHub](#a-descrição-no-github) e o [card do perfil](#o-card-do-perfil) |
+| O que o projeto é, ou a situação dele, como a primeira versão publicada | O começo do `README.md`, o `CLAUDE.md`, o `CONTRIBUTING.md`, "Versões com suporte" no `SECURITY.md`, o índice da [documentação técnica](../reference/README.md), o começo de [arquitetura](architecture.md), o [exemplo no CI](../reference/command-line.md#exemplo-no-ci), [aspectos legais](../legal.md), no começo e em "Código de terceiros no programa", a `description` em `crates/hydraleak/Cargo.toml`, o `about` em `cli.rs`, a [descrição e os tópicos no GitHub](#a-descrição-no-github) e o [card do perfil](#o-card-do-perfil) |
 | Uma decisão, nova ou diferente | O [ADR](../adr/README.md) e toda página que dizia "em aberto" ou o contrário |
 | Um arquivo de `docs/`, criado, movido ou apagado | O mapa em [`docs/README.md`](../README.md), o índice da pasta e os links para ele |
 | Um bug corrigido | O [registro de bugs](../bugs/README.md) e a página que descrevia o comportamento errado |
@@ -45,15 +45,24 @@ se um texto precisa mudar.
 ### A descrição no GitHub
 
 A descrição é a frase que aparece na página do repositório e na busca do GitHub. Nenhum arquivo daqui a guarda. Ela diz
-o que o projeto é, os frameworks e a situação dele. Para ler e para trocar:
+o que o projeto é, que frameworks ele já lê e quais vêm depois, e a situação dele. Para ler e para trocar:
 
 ```bash
 gh repo view murilobarbosa2002/hydraleak --json description --jq .description
 gh repo edit murilobarbosa2002/hydraleak --description "<texto novo>"
 ```
 
-O segundo comando muda a página pública na hora, e só quem mantém o projeto o roda. Ponha o texto novo no pull request,
-para ele ser revisado junto, e troque a descrição logo depois do merge. É o único texto que muda fora do pull request.
+Os tópicos do repositório seguem a regra das tags do [card do perfil](#o-card-do-perfil): um framework ganha o seu
+quando o programa passa a lê-lo. Para ler e para trocar:
+
+```bash
+gh repo view murilobarbosa2002/hydraleak --json repositoryTopics --jq '[.repositoryTopics[].name]'
+gh repo edit murilobarbosa2002/hydraleak --add-topic <tópico> --remove-topic <tópico>
+```
+
+Os comandos de troca mudam a página pública na hora, e só quem mantém o projeto os roda. Ponha a descrição nova e os
+tópicos no pull request, para serem revisados junto, e troque-os logo depois do merge. São os únicos textos que mudam
+fora do pull request.
 
 ### O card do perfil
 
@@ -117,7 +126,7 @@ ficou sem resposta é marcado como "em aberto", e uma opção descartada sai da 
 | Quando | O que ler | Quem | Onde fica registrado |
 | --- | --- | --- | --- |
 | Em todo pull request | As páginas que a tabela liga à mudança | Quem abre, e quem revisa confere | O item do modelo de pull request |
-| Uma vez por mês | O que fala do programa: `README.md`, `SECURITY.md`, `docs/reference`, `docs/legal.md`, `docs/framework-sources.md`, `.github/profile-card.md` e a descrição no GitHub | Quem mantém | Uma issue |
+| Uma vez por mês | O que fala do programa: `README.md`, `SECURITY.md`, `docs/reference`, `docs/legal.md`, `docs/framework-sources.md`, `.github/profile-card.md` e a descrição e os tópicos no GitHub | Quem mantém | Uma issue |
 | Antes de [fechar uma versão](../releases/README.md#fechar-uma-versão) | A documentação inteira, menos o corpo dos ADRs | Quem mantém | Uma issue |
 
 A leitura feita antes de uma versão conta como a do mês. Para saber quando foi a última das duas:
@@ -147,7 +156,7 @@ gh issue list --state all --search "confere a documentação in:title sort:creat
 
    O comando não acha o [card do perfil](#o-card-do-perfil), que é em inglês: leia-o à mão.
 
-5. **Leia o que está no GitHub:** a descrição, com o comando acima, e a proteção da `main`, com os de
+5. **Leia o que está no GitHub:** a descrição e os tópicos, com os comandos acima, e a proteção da `main`, com os de
    [CI](ci.md#o-que-bloqueia-o-merge).
 6. **Veja as datas** de [`framework-sources.md`](../framework-sources.md). Se um framework lançou uma versão maior que
    as lidas, abra uma issue para ele.
@@ -166,7 +175,7 @@ Os passos são os mesmos, com outro título, `docs: confere a documentação do 
 git ls-files README.md SECURITY.md docs/reference docs/legal.md docs/framework-sources.md .github/profile-card.md
 ```
 
-No GitHub, leia só a descrição: a proteção da `main` fica para a leitura inteira.
+No GitHub, leia só a descrição e os tópicos: a proteção da `main` fica para a leitura inteira.
 
 ## O que nenhuma ferramenta confere
 
@@ -177,7 +186,7 @@ quem abre e de quem revisa:
 - se o pull request mudou as páginas que devia: o check `flow` não lê a lista de itens do modelo;
 - se um link ou uma âncora ainda existe;
 - se um arquivo novo entrou no mapa e no índice da pasta;
-- se a descrição e a proteção no GitHub são as que os textos dizem;
+- se a descrição, os tópicos e a proteção no GitHub são os que os textos dizem;
 - se o card do perfil diz o mesmo que o `README.md`;
 - se as duas leituras foram feitas no prazo: nenhum job avisa.
 
