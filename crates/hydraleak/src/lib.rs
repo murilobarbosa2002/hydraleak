@@ -11,6 +11,7 @@ pub mod examination;
 pub mod extraction;
 pub mod findings;
 pub mod framework;
+mod html_pieces;
 mod inertia;
 mod key_words;
 pub mod places;
