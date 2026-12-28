@@ -128,8 +128,10 @@ resto é de cada um. Aqui, uma candidata é a função que acha o texto de uma t
   constante, não estado, e pode ficar. O lint `unsafe_code` barra o uso de um `static mut`, mas não um `static` com
   `Mutex`: quem pega é a revisão.
 - **Um cache:** só com uma medição, e com a regra que o esvazia no mesmo lugar.
-- **`async` onde não há espera:** a biblioteca recebe a página pronta, e nenhuma função dela é `async`. No programa, que
-  vai esperar a rede, a escolha entre `async` e threads ainda não foi feita.
+- **`async` onde não há espera:** a biblioteca recebe a página pronta, e nenhuma função dela é `async`. O
+  programa vai baixar uma página por vez
+  ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)), e a escolha entre um cliente HTTP
+  `async` e um bloqueante ainda não foi feita.
 - **Uma opção de linha de comando para cada detalhe:** um limite que ninguém pediu para mudar é uma constante com nome.
 
 Um padrão que não está aqui e que vai limitar o código seguinte, ou um segundo para um problema desta página, precisa de

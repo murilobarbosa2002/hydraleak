@@ -109,6 +109,7 @@ lida.
 | Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
+| Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta não lê | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
