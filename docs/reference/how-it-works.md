@@ -1,7 +1,8 @@
 # Como funciona
 
-O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Nenhum dos passos
-abaixo tem código ainda. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Só os passos de
+reconhecer e extrair têm código, para o Inertia, e o programa ainda não os usa. O que cada situação quer dizer está no
+[índice](README.md#o-que-cada-situação-quer-dizer).
 
 ## O caminho de uma página
 
@@ -13,8 +14,8 @@ programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only
 | --- | --- | --- |
 | 1. Ler a entrada | Os arquivos de `--html`, ou a lista de URLs | As páginas a examinar |
 | 2. Baixar, só quando a entrada é uma lista de URLs | Uma URL da lista | O HTML e os cabeçalhos da resposta |
-| 3. Reconhecer | O HTML e, se houver, os cabeçalhos | O framework, ou nenhum conhecido |
-| 4. Extrair | O HTML de um framework reconhecido | O payload de hidratação como dado, com o endereço dos dados que faltam no HTML, ou a falha de leitura |
+| 3. Reconhecer | O HTML | O framework, ou nenhum conhecido |
+| 4. Extrair | O HTML de um framework reconhecido | Cada payload de hidratação como dado, com a rota, se a página a diz, e o endereço dos dados que faltam no HTML, ou a falha de leitura dele |
 | 5. Percorrer | O payload | Cada chave, com o valor e o caminho dela |
 | 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra e a severidade |
 | 7. Relatar | Os achados, os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
@@ -102,7 +103,8 @@ lida.
 ## O que a ferramenta não vê
 
 **Situação:** Planejado, menos as duas primeiras linhas, que o
-[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide.
+[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide, e as do App Router e do framework que
+ainda não é lido, que o ADR-0017 decide.
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
@@ -110,7 +112,8 @@ lida.
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
-| A página de um framework que a ferramenta não lê | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
+| A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
+| A página de um framework que a ferramenta não conhece | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 

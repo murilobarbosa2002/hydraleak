@@ -1,0 +1,78 @@
+# ADR-0018: Um extrator devolve cada payload que achou, e uma leitura que falhou nunca some
+
+## Status
+
+Aceito (2026-12-27)
+
+## Contexto
+
+O extrator do Inertia é o primeiro, e os próximos vão ter a mesma interface. Mudá-la depois custa uma mudança em cada
+um.
+
+Ela precisa responder a três pontos:
+
+- **Uma página pode ter vários payloads.** No Livewire, cada componente tem o seu
+  ([fontes](../framework-sources.md#livewire)).
+- **Uma falha não pode passar por página limpa.** O
+  [ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) dá códigos diferentes às
+  duas.
+- **Nem tudo no payload é dado da aplicação.** Ao lado de `props`, o Inertia grava `component` e `version`. Sem saber
+  onde os dados começam, o formato `wlbr` levaria esses nomes para a lista do alvo.
+
+### Os caminhos descartados
+
+- **Um payload por página.** É mais simples para o Inertia, e no Livewire obriga a escolher entre perder os componentes
+  que foram lidos e esconder o que falhou.
+- **Uma `trait` para os extratores.** Permitiria acrescentar um framework de fora do projeto, o que não é um objetivo.
+  Com um extrator só, ela também não cumpre o [critério para criar uma
+  `trait`](../contributing/design-patterns.md#antes-de-criar-uma-trait).
+- **O `html5ever` para ler o HTML.** Ele monta a árvore da página. Aqui basta achar uma tag e um atributo, e com ele são
+  19 pacotes, ou 26 com os de compilação (versão 0.40.1, no Windows, em 2026-12-27).
+- **Uma regex no HTML.** Não traz pacote de HTML nenhum, e confunde um texto dentro de um comentário ou de um `<script>`
+  com uma tag.
+
+## Decisão
+
+- **`extract` recebe o texto da página e devolve uma `Extraction`,** de `extraction.rs`: `AnotherFramework`, ou
+  `Recognized` com uma lista. Cada item da lista é um `Payload` ou o motivo da falha, em `Unreadable`.
+- **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
+  começam. No Inertia são dois, `props` e `flash`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o
+  conteúdo inteiro, para nada ficar de fora.
+- **O `enum` `Framework`, em `framework.rs`, lista os frameworks,** e um `match` chama o extrator de cada um. Sem a
+  chamada, o código não compila. A lista `Framework::ALL` é escrita à mão: `tests/extractors.rs` falha se ela e as
+  pastas de `testdata/` não batem.
+- **Uma página cortada entre a marca e o fim do payload é uma falha,** e não uma página de outro framework. Cortada
+  antes da marca, ela não é reconhecida. Um teste corta cada página salva em todas as posições.
+- **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
+- **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
+  a `serde_json`,** que recusa 128 níveis ou mais.
+- **Os payloads de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os outros são lidos.
+- **O `Debug` de um `Payload` não mostra o conteúdo nem a rota.** Uma mensagem de depuração levaria a senha da página
+  para a tela.
+
+Os cabeçalhos da resposta não entram: nenhum framework lido até agora precisa deles, e uma página salva não os tem. O
+primeiro que precisar muda a interface.
+
+## Consequências
+
+- Um payload que não deu para ler não esconde os outros, e a falha dele aparece ao lado do que foi lido.
+- No Inertia, a lista costuma ter um item só.
+- Ninguém acrescenta um framework sem mudar o projeto.
+- **A `html5gum` não monta a árvore da página.** Uma marca dentro de uma `<template>`, por exemplo, conta como as
+  outras. O extrator cuida de um caso: dentro de `<svg>` e `<math>`, uma tag como `<title/>` fecha em si mesma. Sem
+  isso, um logo antes do payload escondia a página.
+- **Um JSON com 128 níveis ou mais sai como `InvalidJson`,** embora possa ser válido: a categoria do erro da
+  `serde_json` é a mesma nos dois casos.
+- **No atributo, um payload estragado pode passar por página de outro framework.** `data-page` é um nome comum, e um
+  valor que não começa por `{` ou não tem `"component"` não conta como do Inertia.
+- **Dois casos do ADR-0017 ainda não cabem na interface:** o endereço dos dados que ficam fora do HTML, que o Nuxt pede,
+  e o framework conhecido que ainda não é lido. A issue de cada um diz como eles entram.
+- **O limite de 10 MiB é uma escolha,** e nenhuma página real foi medida para chegar a ele. Um JSON feito para isso
+  ocupa na memória cerca de 100 vezes o texto: perto de 1 GiB no limite, medido em 2026-12-27.
+- Um texto com metade de um emoji, como `\ud83d` sozinho, sai como `InvalidJson`, e o navegador o aceita.
+- Na tag `<script>`, um JSON de outro uso com `data-page` sai como falha, e não como página de outro framework.
+
+## Rever quando
+
+Um framework precisar dos cabeçalhos ou da árvore da página para ser reconhecido, ou uma página legítima passar do
+limite.

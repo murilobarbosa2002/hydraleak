@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido.
 
 ## Contexto
 
@@ -88,6 +88,9 @@ A opção `--format` escolhe um:
 - **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
 - **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
+- **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
+  sumiria ao lado de uma página lida, e o código seria `0`. O App Router do Next.js já é um caso na v0.1. A issue do
+  `--html` diz que outros entram, como o SvelteKit, cada um com a marca dele nas [fontes](../framework-sources.md).
 - **`--help` e `--version` continuam com `0`.**
 
 ### A página que só traz o endereço dos dados

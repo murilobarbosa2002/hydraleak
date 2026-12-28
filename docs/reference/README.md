@@ -4,7 +4,8 @@ Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o qu
 [convenções](../contributing/README.md).
 
 **Hoje o programa só responde a `--help` e `--version`.** Ele não examina páginas, e nenhuma versão foi publicada. O
-resto do que está aqui já foi decidido ou está planejado, e cada seção diz em que situação está.
+extrator do Inertia está no código, e o programa ainda não o chama. O resto do que está aqui já foi decidido ou está
+planejado, e cada seção diz em que situação está.
 
 ## As páginas
 

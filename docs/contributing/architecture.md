@@ -3,17 +3,18 @@
 Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
 [`README.md`](../../README.md).
 
-**Hoje existe um esqueleto:** `hydraleak --help` e `hydraleak --version` funcionam, e sem opções o programa diz que
-ainda não examina páginas e sai com código 1. O que está marcado como planejado não tem código.
+**Hoje o programa só responde a `--help` e `--version`,** e sem opções diz que ainda não examina páginas e sai com
+código 1. A biblioteca já tem o extrator do Inertia, que o programa ainda não chama. O que está marcado como planejado
+não tem código.
 
 ## O fluxo de dados
 
-O caminho planejado, para cada página:
+O caminho planejado, para cada página. Reconhecer e extrair já têm código, só para o Inertia:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
 baixar             programa     só as URLs recebidas. Com --html, nada
-reconhecer         biblioteca   que framework gerou a página, pelo HTML e pelos cabeçalhos
+reconhecer         biblioteca   que framework gerou a página, pelo HTML
 extrair            biblioteca   o payload, no formato daquele framework
 aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados, com o caminho da chave
 relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade.
@@ -33,14 +34,17 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
 
 ## Quero mudar isto, abro aquilo
 
-Os arquivos são os de hoje, em `crates/hydraleak`. Os de `src/bin/hydraleak/` são o programa, e `src/lib.rs` é a
-biblioteca. Quem acrescenta o primeiro extrator, a primeira regra ou a rede acrescenta a linha aqui no mesmo pull
-request.
+Os arquivos são os de hoje, em `crates/hydraleak`. Os de `src/bin/hydraleak/` são o programa, e os outros de `src/`, a
+biblioteca. Quem acrescenta um extrator, a primeira regra ou a rede acrescenta a linha aqui no mesmo pull request.
 
 | Quero mudar | Abro |
 | --- | --- |
 | Um argumento, uma opção ou o texto de ajuda | `src/bin/hydraleak/cli.rs`: `Cli`. O `help_template` põe os títulos da ajuda em português |
 | O que o programa faz ao rodar, a mensagem de quando roda sem opções, a de um argumento inválido e o código de saída | `src/bin/hydraleak/main.rs`: `main` |
+| O que um extrator devolve, ou os motivos de uma falha de leitura | `src/extraction.rs`: `Extraction`, `Payload` e `Unreadable` |
+| Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
+| Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
+| O que vale para todos os extratores contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
 | O que é conferido no programa inteiro | `tests/cli.rs` |
@@ -62,7 +66,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: por enquanto, só o `lib.rs`, com as travas | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks e o extrator do Inertia | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada e o código de saída) e `cli.rs` (os argumentos) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
@@ -85,7 +89,7 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 
 | Parte (planejada) | Lado |
 | --- | --- |
-| Um extrator, que reconhece o framework e extrai o payload | Biblioteca, com **um arquivo por framework**, todos com a mesma interface |
+| Os outros extratores | Biblioteca, com **um arquivo por framework**, todos com a [mesma interface](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) |
 | Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar o texto das regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
 | Ler as URLs da entrada padrão, as páginas salvas e o arquivo de regras próprias | Programa |
@@ -137,7 +141,8 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-Hoje nenhum arquivo de `src/` passa de 50 linhas. O `wlbr`, o CLI do projeto irmão, mostra como um cresce: o
+O maior arquivo de `src/` é o `inertia.rs`, com cerca de 130 linhas de código, fora os testes. O `wlbr`, o CLI do
+projeto irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
 

@@ -17,8 +17,8 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Nenhuma ainda |
-| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura | Planejado. As páginas do Inertia já existem |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs` |
+| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Um caso positivo e um negativo para cada uma, e todas as páginas seguras | Planejado |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
@@ -30,8 +30,8 @@ local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o
 
 ## Extratores e regras
 
-Destes testes, nenhum existe ainda. O caminho completo de um extrator e de uma regra está em
-[extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
+Destes testes, hoje só existem os do extrator do Inertia, sem o fuzzing. O caminho completo de um extrator e de uma
+regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
 
 - **Toda regra tem um caso positivo e um negativo.** Sem o negativo, uma regra que aponta tudo passa. O negativo é o
   parecido mais provável: para o nome `password`, uma tradução como `translations.login.password`.
@@ -54,10 +54,12 @@ Destes testes, nenhum existe ainda. O caminho completo de um extrator e de uma r
 Planejado para todo extrator: HTML quebrado, cortado ou hostil não pode derrubar a ferramenta. A página vem de um
 servidor em que ninguém confia, e um pânico pode parar o programa no meio da lista de URLs.
 
-A ferramenta ainda não foi escolhida, e nada foi testado aqui. O que já se sabe:
+A ferramenta ainda não foi escolhida. O que já se sabe:
 
 - O [`cargo-fuzz`](https://github.com/rust-fuzz/cargo-fuzz) não roda no Windows e pede um compilador `nightly`
   (consultado em 2026-12-27). O `rust-toolchain.toml` daqui fixa o canal `stable`.
+- Em 2026-12-27, um programa avulso estragou ao acaso as páginas que vazam, de `testdata/inertia`, mais de 700 mil
+  vezes, e nenhuma derrubou o extrator. Ele não está no repositório, e nada repete essa conferência.
 - O `wlbr` usa o `proptest` no canal `stable`, no Windows e no Linux, dentro do `just test`. Ele gera entradas a partir
   de uma descrição, sem medir que partes do código elas alcançam.
 

@@ -42,12 +42,11 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 
 ## Rede
 
-O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o texto da página e os cabeçalhos da resposta,
-e o `clippy` recusa a rede nela
-([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP ainda
-não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido no
-ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na issue
-que o criar.
+O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o texto da página, e o `clippy` recusa a rede
+nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP
+ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
+no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
+issue que o criar, menos os limites do payload, que já têm código no extrator do Inertia.
 
 ### Com quem ele fala
 
@@ -64,12 +63,16 @@ que o criar.
 
 ### A resposta é dado hostil
 
-- **HTML quebrado não derruba a ferramenta.** Cada extrator tem teste com página malformada e fuzzing
-  ([testes](testing.md)). Um payload que não deu para ler sai como erro daquela página, e as outras continuam.
+- **HTML quebrado não derruba a ferramenta.** Cada extrator tem teste com página malformada, e o
+  [fuzzing](testing.md#fuzzing) é planejado. Um payload que não deu para ler sai como erro daquela página, e as outras
+  continuam.
 - **Uma resposta enorme não esgota a memória.** A leitura para num tamanho máximo, contado depois de descomprimir:
   poucos megabytes comprimidos podem virar gigabytes. O valor ainda não foi definido.
-- **Um payload aninhado demais não estoura a pilha.** Quem percorre as chaves tem um limite de profundidade, ou não usa
-  recursão.
+- **Um payload aninhado demais não estoura a pilha.** A `serde_json` recusa 128 níveis ou mais, e um teste confere com
+  5.000. Um extrator que lê outro formato, ou que monta o objeto depois do JSON, como o do Nuxt, precisa do limite dele.
+  Quem percorrer as chaves também tem um limite de profundidade, ou não usa recursão.
+- **Um payload enorme não é lido.** O extrator do Inertia lê no máximo 10 MiB por página, somando os payloads. Um JSON
+  hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.

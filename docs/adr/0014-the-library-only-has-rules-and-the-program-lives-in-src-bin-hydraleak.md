@@ -2,8 +2,9 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-27): o proxy e as páginas simultâneas saem do que está planejado para a v0.1. A
-decisão é a mesma.
+Aceito (2026-12-27). Emendado (2026-12-27): o proxy e as páginas simultâneas saem do que está planejado para a v0.1.
+Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem os cabeçalhos da resposta
+([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
 
 ## Contexto
 
@@ -42,27 +43,32 @@ deles é o lugar dos arquivos, e não a biblioteca sem disco.
 - **Um pacote, com duas partes.** `crates/hydraleak/src/` é a biblioteca e só tem regras: texto entra, dado sai, sem
   disco, tela, ambiente, relógio nem rede. `crates/hydraleak/src/bin/hydraleak/` é o programa: argumentos, leitura das
   URLs, requisições, mensagens e código de saída.
-- **A rede entra no programa.** Ele baixa a página e passa à biblioteca o texto e os cabeçalhos da resposta.
+- **A rede entra no programa.** Ele baixa a página e passa à biblioteca o texto da resposta.
 - **O programa chama as regras, e elas nunca o chamam.** Quando uma regra precisa de um arquivo, como o de regras
   próprias, planejado, o programa o lê e passa o texto. Nenhuma `trait` é criada só para isso.
 - **Um extrator não usa outro.** Cada framework tem o seu arquivo, com a mesma interface (reconhecer e extrair), e o que
-  dois usam fica num módulo próprio.
+  dois usam fica num módulo próprio. A interface está no
+  [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
-O que existe hoje é um esqueleto:
+O que existe hoje:
 
 ```text
 crates/hydraleak/
-  src/lib.rs                  as travas, e nenhuma regra ainda
+  src/lib.rs                  as travas
+  src/extraction.rs           o que um extrator devolve
+  src/framework.rs            a lista dos frameworks
+  src/inertia.rs              o extrator do Inertia
   src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
   src/bin/hydraleak/cli.rs    os argumentos
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
+  tests/extractors.rs         cada extrator contra todas as páginas de testdata
 ```
 
 O que está planejado já tem lado:
 
 | Parte | Lado |
 | --- | --- |
-| Reconhecer o framework e extrair o payload | Biblioteca, com um arquivo por framework |
+| Reconhecer e extrair os outros frameworks | Biblioteca, com um arquivo por framework |
 | Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar as regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |

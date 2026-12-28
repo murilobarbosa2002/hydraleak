@@ -6,7 +6,7 @@ Obrigado por querer ajudar. Este guia explica o que aceitamos e como enviar.
 
 - Leia o [Código de Conduta](CODE_OF_CONDUCT.md).
 - Toda mudança começa numa issue, com o motivo dela, menos uma falha de segurança, que começa num relatório privado ([SECURITY.md](SECURITY.md)). Espere a resposta antes de fazer uma mudança grande (framework novo, formato das regras, opção nova).
-- O projeto está no começo: há um esqueleto que mostra a ajuda e a versão, e nenhum extrator nem regra. As partes marcadas como planejadas ainda não existem.
+- O projeto está no começo: o programa só mostra a ajuda e a versão. O extrator do Inertia existe, o programa ainda não o usa, e não há nenhuma regra. As partes marcadas como planejadas ainda não existem.
 - Não envie o HTML de um site real, a saída da ferramenta contra ele, dados pessoais, dados vazados, URLs de sistemas reais, nomes de clientes ou credenciais. PR com isso é fechado. O que já foi enviado pode continuar visível no GitHub, mesmo depois de apagado.
 
 ## Dados de clientes e de testes reais

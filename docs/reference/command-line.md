@@ -100,6 +100,7 @@ Os códigos de hoje estão na [primeira tabela](#o-que-funciona-hoje).
   precise disso lê o `jsonl` e decide por ele.
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida aparece no [`jsonl`](output.md#o-formato-jsonl).
+- **Um framework que o programa conhece e ainda não lê conta como página não lida:** sai 2, se não há achado.
 - **O 0 tem limites,** que estão em
   [o que um resultado vazio quer dizer](how-it-works.md#o-que-um-resultado-vazio-quer-dizer).
 

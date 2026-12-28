@@ -10,11 +10,12 @@ paths:
 
 Convenções completas em `docs/contributing/extractors-and-rules.md` e `docs/contributing/privacy.md`.
 
-- O lab do Inertia e as páginas dele existem. Os extratores e `rules/` são planejados: não os cite como prontos.
+- O extrator do Inertia existe, com o lab e as páginas dele. O programa ainda não o chama. Os outros extratores e
+  `rules/` são planejados: não os cite como prontos.
 - Uma página de `testdata/` é salva com `just lab <framework>`, e nunca editada à mão. Mude o lab e salve de novo.
 - Um extrator por framework, um arquivo cada, todos com a mesma interface: reconhecer e extrair. Ele recebe o texto da
-  página e os cabeçalhos da resposta, e devolve dados: não baixa nada, não lê arquivo e não conhece outro extrator. Use
-  a skill `add-extractor`.
+  página e devolve uma `Extraction` (ADR-0018): não baixa nada, não lê arquivo e não conhece outro extrator. Use a skill
+  `add-extractor`.
 - Onde o framework põe os dados vem da documentação oficial ou do código dele, com o link e a data da consulta em
   `docs/framework-sources.md`. O que foi visto num site real não é fonte.
 - `testdata/<framework>/` só recebe o HTML salvo dos apps de `labs/`, com dados fictícios. **Nunca o HTML de um site

@@ -18,7 +18,7 @@ request traz um framework só.
      busca (ADR-0016): o extrator devolve o endereço junto com o que veio no HTML, e a página sai como examinada em
      parte (ADR-0017).
    - Que versões do framework entram, e em que versão do `hydraleak`?
-   - É o primeiro extrator? Ele define a interface que todos vão seguir (reconhecer e extrair): mostre-a antes de
+   - Ele cabe na interface do ADR-0018? Se precisa de mais, como os cabeçalhos da resposta, mostre a mudança antes de
      implementar.
 2. **Ache a fonte oficial.** A documentação do framework ou o código dele, na versão que entra, diz em que marca ou
    atributo do HTML os dados ficam, em que formato e desde que versão. Registre em `docs/framework-sources.md`, com o
@@ -31,7 +31,7 @@ request traz um framework só.
    servidor de desenvolvimento pode escrever nele o caminho da sua pasta ou o nome da sua máquina. Se duas versões do
    framework escrevem o payload de formas diferentes, guarde o HTML das duas, com a versão no nome.
 5. **Escreva o extrator,** um arquivo na biblioteca (`crates/hydraleak/src/`), com a interface comum:
-   - Recebe o texto da página e os cabeçalhos da resposta, e devolve o payload como dado. Percorrer as chaves e guardar
+   - Recebe o texto da página e devolve uma `Extraction`, com cada payload como dado. Percorrer as chaves e guardar
      o caminho de cada uma é um passo comum da biblioteca, fora do extrator. Não baixa, não lê arquivo, não imprime e não
      usa outro extrator. O `clippy` recusa a maior parte disso na biblioteca.
    - Separa três respostas: não é deste framework, é e o payload saiu, mesmo vazio, ou é e não consegui ler. Uma falha de
