@@ -48,3 +48,57 @@ aplicação, e fica.
 `the_name_of_a_group_of_deferred_data_is_not_a_finding`, em `crates/hydraleak/tests/saved_pages.rs`, falham sem o
 conserto. Os outros nove campos desse tipo do Laravel 3.8.0 foram conferidos à mão, com páginas inventadas, e nenhum dá
 achado falso. O que nada confere: um campo novo que o Inertia crie, ou o de outro adaptador.
+
+## Um SVG com o `<title>` sem fechar escondia os dados da página
+
+- **Data:** 2026-12-28
+- **Severidade:** média
+- **Commit:** `e621f52b`
+
+### O que aconteceu
+
+Uma página com um desenho malformado antes dos dados, como `<svg><title>Loja</svg>`, saía como "sem framework
+conhecido". Ao lado de uma página limpa, a execução terminava com 0:
+
+```text
+$ hydraleak --html svg.html limpa.html
+sem framework conhecido: svg.html
+2 páginas: 1 lida, 0 em parte, 0 não lidas, 1 sem framework conhecido. 0 achados
+```
+
+No navegador, a página funciona, e a senha está nela.
+
+### Causa raiz
+
+Fora de um desenho, o conteúdo de um `<title>` é só texto até o `</title>`. Dentro de um SVG, o navegador o lê como uma
+tag comum, e o `</svg>` fecha tudo. A `html5gum` separa as tags sem saber onde está, e aplicava a regra de fora: sem o
+`</title>`, o resto da página virava texto. O mesmo valia para `<style>`, `<textarea>`, `<iframe>` e `<script>`.
+
+Um `<![CDATA[ a>b '<i d="' ]]>` fora de um `<style>` fazia o mesmo até num desenho correto: a `html5gum` o tomava por um
+comentário até o primeiro `>`, e lia o resto como tags.
+
+O caso já era conhecido pela metade. O extrator cuidava do `<title/>`, que fecha em si mesmo, e ninguém testou a tag que
+não fecha.
+
+### Como foi encontrado
+
+Na revisão do extrator do Next.js, como um limite anterior a ele, sem virar issue. Voltou na conferência do registro de
+bugs, e foi confirmado no Edge.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num script, um vazamento passaria por página limpa.
+
+### Correção
+
+Dentro de um desenho, `read_pieces`, em `html_pieces.rs`, só lê uma tag como texto se o fechamento dela vem antes do
+`</svg>`, e pula o CDATA. Um `<script>` com os dados que não fecha antes do `</svg>` sai como payload cortado. O que
+ainda escapa, e o que se perde, está nas consequências do
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#consequências).
+
+### Verificação
+
+`a_drawing_before_the_payload_does_not_hide_it`, em `inertia.rs`, e
+`a_drawing_without_a_closing_tag_does_not_hide_a_leak`, em `tests/saved_pages.rs`, falham sem o conserto, e há um teste
+no Next.js e um nos frameworks ainda não lidos. À mão, a saída foi comparada com a da `parse5` em 140 mil páginas
+inventadas e em 10.157 ícones públicos. O que nada confere: essa comparação não está no CI.
