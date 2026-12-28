@@ -76,6 +76,36 @@ rules:
       found: [cpf, cpfCnpj, cpfcnpj, cliente_cpf]
       ignored: [cnpj, cpfl, cpf_mask]
 
+  - id: admin-flag
+    severity: low
+    description: >-
+      Conta de administrador. Numa lista de usuários, mostra quem atacar primeiro. A da própria conta, que a tela usa
+      para mostrar o menu, é esperada.
+    whole_keys: [is_admin, isAdmin, is_superuser, isSuperuser, is_super_admin, isSuperAdmin, is_superadmin,
+      is_administrator, isAdministrator, superadmin, super_admin]
+    value_patterns: ['true|1']
+    examples:
+      found:
+        - is_admin: true
+        - isAdmin: 1
+        - is_superuser: '1'
+        - isSuperuser: true
+        - is_super_admin: true
+        - isSuperAdmin: true
+        - is_superadmin: 'true'
+        - is_administrator: true
+        - isAdministrator: true
+        - superadmin: true
+        - super_admin: 1
+      ignored:
+        - is_admin: false
+        - is_admin: 0
+        - is_admin: null
+        - admin: true
+        - isAdminRoute: true
+        - site_admin: true
+        - show_in_admin_bar: true
+
   - id: password-hash-value
     severity: high
     description: Hash de senha no formato bcrypt ou argon2. Um hash fraco pode ser quebrado fora do sistema.

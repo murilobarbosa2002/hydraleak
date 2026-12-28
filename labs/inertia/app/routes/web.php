@@ -12,7 +12,7 @@ Route::get('/conta', function () {
                 'id' => 104,
                 'total' => 149.9,
                 'note' => 'Entrega "expressa" & troca d\'água <manhã>',
-                'customer' => User::fictional(),
+                'customer' => User::fictional()->fill(['is_admin' => true]),
             ],
         ],
     ]);

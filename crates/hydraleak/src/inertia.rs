@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn the_leaky_pages_give_the_whole_user_also_inside_an_order() {
-        let user = json!({
+        let mut user = json!({
             "id": 7,
             "name": "Ana Exemplo",
             "email": "ana@loja.exemplo",
@@ -166,7 +166,9 @@ mod tests {
         });
         for html in [LEAKY_ATTRIBUTE, LEAKY_SCRIPT] {
             let props = &read_only_payload(html).content["props"];
+            user["is_admin"] = json!(false);
             assert_eq!(props["user"], user);
+            user["is_admin"] = json!(true);
             assert_eq!(props["orders"][0]["customer"], user);
         }
     }

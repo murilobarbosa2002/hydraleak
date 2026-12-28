@@ -56,7 +56,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
-| Que valor conta, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |
+| Que valor conta numa regra que só olha o nome, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
@@ -152,7 +152,7 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-O maior arquivo de `src/` é o `rules.rs`, com cerca de 220 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
+O maior arquivo de `src/` é o `rules.rs`, com cerca de 330 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
 irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.

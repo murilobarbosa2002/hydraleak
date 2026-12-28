@@ -157,6 +157,7 @@ fn the_leaky_pages_of_inertia_give_these_findings() {
     let expected = [
         ("cpf-value", "props.orders[0].customer.document"),
         ("email-value", "props.orders[0].customer.email"),
+        ("admin-flag", "props.orders[0].customer.is_admin"),
         ("password", "props.orders[0].customer.password"),
         ("password-hash-value", "props.orders[0].customer.password"),
         ("access-token", "props.orders[0].customer.remember_token"),

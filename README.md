@@ -43,7 +43,7 @@ O código de saída é `0` se pelo menos uma página foi lida, nada falhou nem f
 
 - **Uma lista de URLs,** uma por linha, pela entrada padrão. O programa só vai requisitar essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Ele vai examinar uma página por vez, com um limite de requisições configurável. O timeout e um cabeçalho para páginas com login também estão no plano.
 - **Os outros frameworks** da tabela abaixo.
-- **Mais regras:** o CPF só com dígitos, o hash do Django, as chaves da Stripe e do GitHub e o `is_admin`. As suas próprias regras, num arquivo YAML, também estão no plano.
+- **Mais regras:** o CPF só com dígitos, o hash do Django e as chaves da Stripe e do GitHub. As suas próprias regras, num arquivo YAML, também estão no plano.
 - **A opção `--format`,** com `jsonl`, para outro programa ler, e `wlbr`, que escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br). Com `wlbr`, um achado não vai mudar o código de saída.
 
 A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
