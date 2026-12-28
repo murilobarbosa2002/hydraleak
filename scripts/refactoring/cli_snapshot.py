@@ -12,7 +12,7 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 EXIT_CODES_FILE = "exit-codes.txt"
 PROBLEMS_FOUND = 1
 CASES = (
-    ("", 1),
+    ("", 2),
     ("--version", 0),
     ("--help", 0),
 )

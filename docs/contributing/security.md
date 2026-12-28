@@ -29,10 +29,10 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 
 ## Caminhos
 
-- Hoje o programa não lê nem grava arquivo. O plano é ler as URLs da entrada padrão e escrever o resultado na saída
-  padrão. Ele só vai ler os arquivos que quem o roda indicar: as páginas salvas, com `--html`
-  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)), e o de regras
-  próprias.
+- O programa não grava arquivo, e só lê os que quem o roda indica: as páginas salvas, com `--html`
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)) e, no plano, o
+  de regras próprias. Um arquivo é lido até 50 MiB, contados durante a leitura, porque a entrada padrão pode não ter
+  fim.
 - Uma opção que grave em disco, como guardar a página baixada, não está no plano. Ela poria dado de terceiro na máquina
   de quem testa, e pede uma issue que diga onde ele fica.
 - Um dado de fora não compõe um caminho: nem o host, nem a URL, nem uma chave do payload. Se um deles precisar virar

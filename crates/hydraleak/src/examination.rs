@@ -1,0 +1,206 @@
+use std::str::from_utf8;
+
+use crate::extraction::{Extraction, Unreadable};
+use crate::findings::{Finding, PageSearch};
+use crate::framework::Framework;
+use crate::rules::Rules;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Examination<'r> {
+    Empty,
+    NotText,
+    UnknownFramework,
+    Recognized(Vec<FrameworkInPage<'r>>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct FrameworkInPage<'r> {
+    pub framework: Framework,
+    pub payloads: Vec<Result<Vec<Finding<'r>>, Unreadable>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Bytes {
+    AllRead,
+    SomeInvalid,
+}
+
+#[must_use]
+pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
+    let (html, bytes) = decode(page);
+    if html.trim().is_empty() {
+        return Examination::Empty;
+    }
+    let mut search = PageSearch::new(rules);
+    let recognized: Vec<_> = Framework::ALL
+        .into_iter()
+        .filter_map(|framework| examine_framework(framework, &html, &mut search))
+        .collect();
+    if !recognized.is_empty() {
+        Examination::Recognized(recognized)
+    } else if bytes == Bytes::AllRead && !html.contains('\0') {
+        Examination::UnknownFramework
+    } else {
+        Examination::NotText
+    }
+}
+
+fn examine_framework<'r>(
+    framework: Framework,
+    html: &str,
+    search: &mut PageSearch<'r>,
+) -> Option<FrameworkInPage<'r>> {
+    let Extraction::Recognized(readings) = framework.extract(html) else {
+        return None;
+    };
+    let payloads = readings
+        .into_iter()
+        .map(|reading| search.find_in(&reading?.content))
+        .collect();
+    Some(FrameworkInPage {
+        framework,
+        payloads,
+    })
+}
+
+fn decode(page: &[u8]) -> (String, Bytes) {
+    match page {
+        [0xff, 0xfe, rest @ ..] => decode_utf_16(rest, u16::from_le_bytes),
+        [0xfe, 0xff, rest @ ..] => decode_utf_16(rest, u16::from_be_bytes),
+        [0xef, 0xbb, 0xbf, rest @ ..] => decode_utf_8(rest),
+        _ => decode_utf_8(page),
+    }
+}
+
+fn decode_utf_8(page: &[u8]) -> (String, Bytes) {
+    match from_utf8(page) {
+        Ok(html) => (html.to_owned(), Bytes::AllRead),
+        Err(_) => (
+            String::from_utf8_lossy(page).into_owned(),
+            Bytes::SomeInvalid,
+        ),
+    }
+}
+
+fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (String, Bytes) {
+    let pairs = page.chunks_exact(2);
+    let mut bytes = if pairs.remainder().is_empty() {
+        Bytes::AllRead
+    } else {
+        Bytes::SomeInvalid
+    };
+    let units = pairs.map(|pair| order([pair[0], pair[1]]));
+    let html = char::decode_utf16(units)
+        .map(|letter| {
+            letter.unwrap_or_else(|_| {
+                bytes = Bytes::SomeInvalid;
+                char::REPLACEMENT_CHARACTER
+            })
+        })
+        .collect();
+    (html, bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"usuário":{"password":"a1"}}}</script>"#;
+    const CLEAN: &str =
+        r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script>"#;
+    const CUT: &str = r#"<script data-page="app" type="application/json">{"component":"A","pro"#;
+
+    fn utf_16(text: &str, order: fn(u16) -> [u8; 2]) -> Vec<u8> {
+        "\u{feff}"
+            .encode_utf16()
+            .chain(text.encode_utf16())
+            .flat_map(order)
+            .collect()
+    }
+
+    fn paths_in(page: &[u8]) -> Vec<Result<Vec<String>, Unreadable>> {
+        let rules = Rules::of_the_project().unwrap();
+        let Examination::Recognized(frameworks) = examine_page(page, &rules) else {
+            panic!("a página não foi reconhecida");
+        };
+        assert_eq!(frameworks.len(), 1);
+        assert_eq!(frameworks[0].framework, Framework::Inertia);
+        let path_of = |finding: &Finding| finding.path.clone().unwrap();
+        frameworks[0]
+            .payloads
+            .iter()
+            .map(|payload| {
+                payload
+                    .as_ref()
+                    .map(|found| found.iter().map(path_of).collect())
+                    .map_err(|reason| *reason)
+            })
+            .collect()
+    }
+
+    fn leak() -> Vec<Result<Vec<String>, Unreadable>> {
+        vec![Ok(vec!["props.usuário.password".to_owned()])]
+    }
+
+    #[test]
+    fn a_page_is_read_in_utf_8_or_in_the_utf_16_it_declares() {
+        assert_eq!(paths_in(LEAK.as_bytes()), leak());
+        assert_eq!(paths_in(format!("\u{feff}{LEAK}").as_bytes()), leak());
+        assert_eq!(paths_in(&utf_16(LEAK, u16::to_le_bytes)), leak());
+        assert_eq!(paths_in(&utf_16(LEAK, u16::to_be_bytes)), leak());
+    }
+
+    #[test]
+    fn an_invalid_byte_outside_the_payload_does_not_hide_it() {
+        let page = [b"<title>P\xe1gina</title>", LEAK.as_bytes()].concat();
+        assert_eq!(paths_in(&page), leak());
+        let mut page = utf_16(LEAK, u16::to_le_bytes);
+        page.push(b'<');
+        assert_eq!(paths_in(&page), leak());
+    }
+
+    #[test]
+    fn an_empty_page_was_not_examined() {
+        let rules = Rules::of_the_project().unwrap();
+        for page in [
+            &b""[..],
+            b" \r\n\t",
+            b"\xef\xbb\xbf",
+            b"\xff\xfe",
+            b"\xfe\xff\0 ",
+        ] {
+            assert_eq!(examine_page(page, &rules), Examination::Empty, "{page:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_without_a_framework_is_unknown_only_if_it_is_text() {
+        let rules = Rules::of_the_project().unwrap();
+        for page in [
+            "<p>ação</p>".as_bytes(),
+            &utf_16("<p>ação</p>", u16::to_le_bytes),
+        ] {
+            assert_eq!(examine_page(page, &rules), Examination::UnknownFramework);
+        }
+        for page in [
+            &b"\x1f\x8b\x08\0\0\0\0\0"[..],
+            b"<p>a\xe7\xe3o</p>",
+            b"\xff\xfe\0\xd8",
+            b"\xff\xfea\0b",
+            b"\0\0\0\0",
+            b"<\0p\0>\0",
+            b"\xff\xfe\0\0<\0\0\0",
+        ] {
+            assert_eq!(examine_page(page, &rules), Examination::NotText, "{page:?}");
+        }
+    }
+
+    #[test]
+    fn each_payload_keeps_its_place_with_the_findings_or_the_failure() {
+        let page = [CLEAN, LEAK, CUT].concat();
+        assert_eq!(
+            paths_in(page.as_bytes()),
+            [Ok(vec![]), leak().remove(0), Err(Unreadable::CutShort)]
+        );
+    }
+}

@@ -1,16 +1,14 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia, o passo que
-  percorre as chaves e as regras de nome de chave, que o programa ainda não usa, as convenções, os hooks, o CI e a
-  publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia e aponta dados sensíveis pelo nome da
+  chave. Entram também as convenções, os hooks, o CI e a publicação de versões.
 
 ## Adicionado
 
 ### O esqueleto do `hydraleak`
 
-O programa responde a `--help` e `--version`. Rodado sem opções, ele diz em stderr que ainda não examina páginas e sai
-com o código 1. Com um argumento inválido, ele diz isso em português e sai com o 2.
+O programa responde a `--help` e `--version`. Com um argumento inválido, ele diz isso em português e sai com o 2.
 
 **Por quê.** Com um programa que compila, os hooks, o CI e o empacotamento têm o que conferir desde o primeiro commit, e
 o primeiro extrator entra numa estrutura já definida.
@@ -21,21 +19,49 @@ porque pode ser uma URL com um token.
 
 **Onde está.** `crates/hydraleak` e `clippy.toml`.
 
-**Limites.** Não há leitura de URL. A mensagem de argumento inválido não diz qual argumento foi recusado.
+**Limites.** A mensagem de argumento inválido não diz qual argumento foi recusado.
 
-**Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas, a execução sem opções
-e o argumento inválido, com um token fictício que não pode aparecer.
+**Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas e o argumento inválido,
+com um token fictício que não pode aparecer.
 
 **Referências.** [ADR-0008](../adr/0008-the-cli-is-in-rust-and-repository-tools-are-in-python.md),
 [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e
 [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md).
 
-**Para quem usa:** ainda não há o que usar. O programa mostra a ajuda e a versão, e avisa que não examina páginas.
+**Para quem usa:** `hydraleak --help` mostra o que ele faz.
+
+### `--html` examina páginas salvas
+
+`hydraleak --html conta.html` lê uma ou mais páginas salvas, sem usar a rede, e mostra onde está cada dado sensível.
+Antes, o programa só mostrava a ajuda e a versão.
+
+**Por quê.** A biblioteca já lia o Inertia e aplicava as regras, e ninguém via o resultado.
+
+**Como funciona.** Cada achado é uma linha na saída padrão, sem o valor, e uma linha final conta as páginas e os
+achados. A página que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo
+não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio ou comprimido conta como não lido, para um `curl` que
+falhou não passar por página limpa.
+
+**Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
+`visible_text.rs`, na biblioteca.
+
+**Limites.** Só o Inertia é lido. Uma página de outro framework sai como "sem framework conhecido", e ao lado de uma
+lida não muda o código. A opção `--format` e a lista de URLs não existem.
+
+**Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
+lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
+[0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
+
+**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do Inertia
+e só pelo nome da chave.
 
 ### O extrator do Inertia
 
 A biblioteca reconhece uma página do Inertia e devolve o payload como dado, com a rota da página e os pontos em que os
-dados da aplicação começam, `props` e `flash`. O programa ainda não o chama.
+dados da aplicação começam, `props` e `flash`. O `--html` o usa.
 
 **Por quê.** É o primeiro extrator, e a forma dele vira a dos outros. O payload do Inertia é JSON, sem formato próprio,
 e a interface pôde ser decidida sem essa dificuldade.
@@ -59,12 +85,12 @@ posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG
 emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e no
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
 
-**Para quem usa:** nada muda ainda. O extrator existe, e falta o programa usá-lo.
+**Para quem usa:** as páginas do Inertia são lidas, com o JSON na tag ou no atributo.
 
 ### O caminho de cada chave
 
-A biblioteca percorre um payload inteiro e entrega cada chave e cada item de lista, com o valor e o caminho. O programa
-ainda não a chama.
+A biblioteca percorre um payload inteiro e entrega cada chave e cada item de lista, com o valor e o caminho. O `--html`
+a usa.
 
 **Por quê.** As regras precisam de cada chave e de cada valor, e quem lê um achado precisa saber onde o dado está. O
 caminho aparece em todo achado, e mudar a forma dele depois quebraria o script de quem lê a saída.
@@ -85,12 +111,12 @@ caminhos de `props` nas quatro páginas do Inertia, em `tests/extractors.rs`.
 
 **Referências.** [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** nada muda ainda. Falta o programa usar este passo.
+**Para quem usa:** cada achado diz onde o dado está, como `props.users[0].email`.
 
 ### As regras de nome de chave
 
 A biblioteca aponta o dado sensível pelo nome da chave, com seis regras: `password`, `access-token`, `token`, `secret`,
-`two-factor` e `cpf`. O programa ainda não as usa.
+`two-factor` e `cpf`. O `--html` as usa.
 
 **Por quê.** Sem uma regra, o payload é só uma lista de chaves. O formato do arquivo vai servir também a uma extensão de
 Burp e a templates Nuclei, e mudá-lo depois quebraria os três.
@@ -114,7 +140,7 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 **Referências.** [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) e a emenda no
 [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** nada muda ainda. Falta o programa usar as regras.
+**Para quem usa:** senha, token, segredo, segundo fator e CPF são apontados pelo nome da chave.
 
 ## Build e publicação
 
@@ -222,9 +248,8 @@ uma página que ninguém examinou passaria por limpa.
 patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
 `add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
 
-**Limites.** Nada disso está em código. O esqueleto ainda sai com `1` quando roda sem opções, e esse código muda com a
-primeira leitura de página. Continuam em aberto os campos do JSONL, o formato da linha para o `wlbr`, o formato de
-quando ninguém passa `--format` e o redirecionamento.
+**Limites.** Só o `--html` e o formato `text` têm código. Continuam em aberto os campos do JSONL, o formato da linha para
+o `wlbr` e o redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

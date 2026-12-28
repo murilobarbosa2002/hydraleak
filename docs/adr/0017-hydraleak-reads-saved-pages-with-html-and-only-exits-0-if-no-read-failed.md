@@ -2,7 +2,9 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido.
+Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido. Emendado de
+novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, a ajuda junto de outra opção e o formato
+padrão estão decididos.
 
 ## Contexto
 
@@ -52,18 +54,23 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Nada disto está em código ainda.** O programa de hoje só responde a `--help` e `--version`.
+**Em código, hoje, estão o `--html` e o formato `text`.** A lista de URLs, a opção `--format`, os outros formatos, a
+página examinada em parte, o framework conhecido e ainda não lido e a indicação da lista do `wordlists-pt-br` não têm
+código.
 
 ### A página salva
 
 - **`hydraleak --html pagina.html` examina uma página salva.** A opção aceita um ou mais arquivos, e `-` é a entrada
   padrão.
 - **Sem `--html`, a entrada padrão é a lista de URLs,** uma por linha.
-- **Com `--html`, o programa não usa a rede.**
+- **Com `--html`, o programa não usa a rede.** Uma URL no lugar do arquivo é uso errado, e a mensagem não a repete.
+- **A página é lida em UTF-8, ou em UTF-16 se o arquivo traz a marca dele (BOM),** como o que o `>` do Windows
+  PowerShell 5.1 grava. Um byte inválido vira U+FFFD, e a leitura continua.
+- **Uma página com mais de 50 MiB não é lida.** O número é uma escolha.
 
 ### Os formatos
 
-A opção `--format` escolhe um:
+A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 
 | Formato | O que sai |
 | --- | --- |
@@ -73,6 +80,9 @@ A opção `--format` escolhe um:
 
 - **No `wlbr`, na dúvida, o nome não sai.** Se um trecho do payload parece usar um dado como nome de chave, como um
   e-mail, nenhum nome daquele trecho sai. Como reconhecer esse trecho está em aberto.
+- **No `text`, cada achado é uma linha na saída padrão:** a severidade, a regra, o framework, o arquivo e o caminho. O
+  caminho vem por último, sem alinhar nada depois dele, porque o site escolhe o tamanho. Uma linha final conta as
+  páginas e os achados. O resto vai para a saída de erro.
 - **Ao reconhecer um framework,** o programa indica a lista que serve a ele em
   [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do
   `wordlists-pt-br`. É só uma mensagem, e o texto dela está em aberto.
@@ -83,15 +93,20 @@ A opção `--format` escolhe um:
 | --- | --- |
 | `0` | Pelo menos uma página foi lida, nenhuma leitura falhou e não há achado |
 | `1` | Há achado, mesmo que outra página tenha falhado |
-| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, uma página foi [examinada em parte](#a-página-que-só-traz-o-endereço-dos-dados) ou nenhuma foi reconhecida |
+| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi [examinada em parte](#a-página-que-só-traz-o-endereço-dos-dados) ou nenhuma foi reconhecida |
 
 - **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
 - **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
 - **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
-  sumiria ao lado de uma página lida, e o código seria `0`. O App Router do Next.js já é um caso na v0.1. A issue do
-  `--html` diz que outros entram, como o SvelteKit, cada um com a marca dele nas [fontes](../framework-sources.md).
-- **`--help` e `--version` continuam com `0`.**
+  sumiria ao lado de uma página lida, e o código seria `0`. O App Router do Next.js já é um caso na v0.1. Uma issue
+  própria diz que outros entram, cada um com a marca dele nas [fontes](../framework-sources.md), e nenhuma versão é
+  publicada antes dela.
+- **Um arquivo vazio conta como não lido,** e também um sem framework conhecido e com bytes que não são texto. Um `curl`
+  que falhou deixa o primeiro, e uma página gravada comprimida, o segundo.
+- **`--help` e `--version` só saem com `0` sozinhos.** Um arquivo pode se chamar `-V.html`, e o programa mostraria a
+  versão sem ler a página.
+- **Se o resultado não puder ser escrito,** o código é `1` se já havia achado, e `2` se não.
 
 ### A página que só traz o endereço dos dados
 
@@ -104,9 +119,8 @@ A opção `--format` escolhe um:
 ### Em aberto
 
 Cada ponto é decidido na issue da parte dele: os campos do JSONL, e como ele mostra a página examinada em parte e a não
-reconhecida; o formato da linha para o `wlbr`; e o formato de quando ninguém passa `--format`. O redirecionamento
-[continua em aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host) no
-ADR-0016.
+reconhecida; e o formato da linha para o `wlbr`. O redirecionamento [continua em
+aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host) no ADR-0016.
 
 ## Consequências
 
@@ -117,8 +131,8 @@ ADR-0016.
 - **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o JSONL.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
-- O esqueleto sai com `1` quando roda sem opções, e aqui `1` é só para achado. Quem escrever a primeira leitura de
-  página troca esse código.
+- Uma página antiga em Latin-1, sem framework conhecido, sai com `2`, porque tem bytes que não são UTF-8. Com um
+  framework, ela é lida.
 
 **O que ninguém garante:**
 
@@ -127,8 +141,8 @@ ADR-0016.
   não reconhecida pode estar na mesma lista.
 - **Que o arquivo é o que o servidor mandou.** O "salvar como" do navegador grava a página depois que o JavaScript
   rodou, e o payload pode ter mudado ou sumido. O programa não percebe a diferença. O `curl` grava a resposta como veio.
-- **Que o `--html` continue sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem confere é um teste,
-  que ainda não existe, e a revisão.
+- **Que o `--html` continue sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem confere é a revisão
+  e um teste: um servidor citado na página não recebe conexão.
 - **Que todo dado fora do HTML seja notado.** O aviso depende de o extrator conhecer a marca do framework. Nas fontes
   lidas até agora, só a do Nuxt foi registrada.
 

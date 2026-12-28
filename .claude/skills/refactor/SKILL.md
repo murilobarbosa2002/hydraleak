@@ -25,8 +25,7 @@ cliente: pare e avise o mantenedor.
 
 ## O que parece igual e não é
 
-O programa ainda é um esqueleto, e esta seção só tem o que já dá para dizer. Ao descobrir outro par no meio de uma
-refatoração, acrescente-o aqui.
+Ao descobrir outro par no meio de uma refatoração, acrescente-o aqui.
 
 - **Não é deste framework, o payload saiu vazio e não consegui ler:** os três casos de um extrator terminam sem achado,
   mas só o segundo diz que não há dado no payload. Juntar dois deles esconde uma falha.

@@ -1,14 +1,14 @@
 # Como funciona
 
-O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Têm código os
-passos de reconhecer e extrair, só para o Inertia, o de percorrer e o de aplicar as regras de nome de chave. O programa
-ainda não usa nenhum. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. O que cada
+situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 ## O caminho de uma página
 
-**Situação:** Planejado. Já estão decididos a página salva, os formatos e os códigos de saída
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)), e que o
-programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)).
+**Situação:** Existe para uma página salva do Inertia, com as regras de nome de chave. Falta código para baixar, para os
+outros frameworks, para as regras de valor e para os formatos `jsonl` e `wlbr`
+([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
 | Passo | Recebe | Devolve |
 | --- | --- | --- |
@@ -27,9 +27,7 @@ programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only
 
 ## Um exemplo
 
-**Situação:** Planejado. A página é inventada, e o resultado foi escrito à mão, porque o programa ainda não a examina. A
-forma do caminho da chave está decidida
-([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
+**Situação:** Existe, menos as regras que olham o valor, que são planejadas. A página é inventada.
 
 O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela mostra só o nome:
 
@@ -69,7 +67,8 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.orders[0].id` | `7` |
    | `props.orders[0].document` | `529.982.247-25` |
 
-6. **Aplicar as regras.** São três achados. Hoje só existem as regras de nome de chave, e só o de `password` sairia:
+6. **Aplicar as regras.** Hoje só o de `password` sai, porque as regras que olham o valor são planejadas. Com elas,
+   serão três achados:
 
    | Caminho da chave | O que a regra viu |
    | --- | --- |
@@ -77,7 +76,7 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.user.password` | A chave tem nome de senha. O hash do exemplo é curto demais para uma regra de valor |
    | `props.orders[0].document` | O valor é um CPF válido, e o nome da chave não diz isso |
 
-7. **Relatar.** Os três saem sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
+7. **Relatar.** O achado sai sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
    [saída](output.md).
 
 O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada framework está no
@@ -104,11 +103,12 @@ lida.
 
 ## O que a ferramenta não vê
 
-**Situação:** Planejado, menos as duas primeiras linhas, que o
-[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide, as do App Router e do framework que
-ainda não é lido, que o ADR-0017 decide, a da chave repetida, que o
-[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) decide, e a do que as regras calam,
-que o [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) decide.
+**Situação:** Existe para as páginas salvas do Inertia
+([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). As linhas do App Router e do
+framework ainda não lido estão decididas, sem código
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ que o [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
-| A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
+| A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. Está decidido que a página sai como não lida, com o mesmo código da linha anterior. Hoje ela sai como "sem framework conhecido" ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
@@ -125,7 +125,7 @@ que o [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-
 
 ## O que um resultado vazio quer dizer
 
-**Situação:** Decidido, sem código
+**Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
 
 **Olhe o [código de saída](command-line.md#códigos-de-saída) antes.** Sem nenhum achado, ele é 0 ou 2:

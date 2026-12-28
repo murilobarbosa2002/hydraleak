@@ -40,8 +40,7 @@ Foram descartados dois caminhos:
 - **Os testes automáticos não usam a rede externa.** Os extratores são testados com o HTML dos labs, e o que
   precisar de um servidor usa um em `127.0.0.1`.
 
-Nada disso está escrito em código ainda: o programa de hoje só responde a `--help` e `--version` e não faz nenhuma
-requisição.
+Nada disso está escrito em código ainda: o programa de hoje só lê páginas salvas e não faz nenhuma requisição.
 
 ### Em aberto: redirecionamento para outro host
 

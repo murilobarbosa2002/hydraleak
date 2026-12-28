@@ -2,7 +2,7 @@
 
 Este documento diz em que condições o `hydraleak` pode ser usado, o que a lei diz sobre os dados que ele mostra e o que o projeto distribui. É a leitura do projeto, e não um parecer jurídico. Nenhum advogado foi consultado.
 
-O programa ainda não examina páginas. O que está abaixo sobre a saída e as páginas baixadas descreve o que está planejado.
+O programa examina páginas salvas, e ainda não baixa nenhuma. O que está abaixo sobre requisições e páginas baixadas descreve o que está planejado.
 
 ## Uso permitido
 
@@ -35,7 +35,7 @@ Fonte: a [versão compilada do Planalto](https://www.planalto.gov.br/ccivil_03/_
 
 1. **Quem roda o `hydraleak` contra uma página com dado de pessoas trata esses dados,** na própria máquina: a ferramenta baixa a página, ou lê a que já foi salva, examina o payload e aponta onde está um CPF ou um e-mail. A finalidade, a autorização e a guarda são de quem testa.
 2. **Um dado exposto por engano num payload não foi tornado público pelo titular.** Quem o pôs na página foi o site. Por isso o projeto não conta com a dispensa do art. 7º, §4º, para esse dado, e não concluiu qual hipótese do art. 7º vale para cada teste: isso depende do contrato e do caso.
-3. **O achado sem o valor ainda pede cuidado.** A saída planejada diz a URL ou o arquivo, o framework, o caminho da chave, a regra e a severidade, e não traz o valor achado nessa lista. O formato `wlbr` traz só rotas e nomes de campo. A URL, a rota e o caminho da chave podem conter, eles mesmos, um dado de uma pessoa, e apontam onde ler o resto.
+3. **O achado sem o valor ainda pede cuidado.** A saída diz o arquivo (e, no plano, a URL), o framework, o caminho da chave, a regra e a severidade, e não traz o valor achado nessa lista. O formato `wlbr` traz só rotas e nomes de campo. A URL, a rota e o caminho da chave podem conter, eles mesmos, um dado de uma pessoa, e apontam onde ler o resto.
 4. **A página inteira traz mais que o achado.** Quem a guarda fica com todos os dados dela, inclusive os que nenhuma regra apontou. Guarde só o que o relatório do teste precisa, e apague o resto no prazo combinado com o dono do sistema.
 5. **Tirar o nome não basta para publicar.** O projeto trata um achado ou um HTML de site real como dado de terceiro mesmo depois de anonimizado, porque a estrutura da página e os nomes das chaves podem dizer de que sistema ele veio, e a anonimização pode ser revertida. Essa regra é do projeto, mais dura que o art. 12.
 6. **O aviso do art. 48 sobre o site testado** é do controlador dos dados, que é quem decide sobre eles (art. 5º, VI). Quem testa conta o achado ao dono do sistema, para ele avaliar. O projeto não concluiu se um dado exposto num payload é sempre um incidente do art. 48.

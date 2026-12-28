@@ -3,9 +3,8 @@
 Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o que ele faz. Quem vai mudar o código lê as
 [convenções](../contributing/README.md).
 
-**Hoje o programa só responde a `--help` e `--version`.** Ele não examina páginas, e nenhuma versão foi publicada. O
-extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave estão no código, e o programa ainda não
-chama nada disso. O resto do que está aqui já foi decidido ou está planejado, e cada seção diz em que situação está.
+**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aplica as regras de nome de chave. Ele não baixa
+páginas, e nenhuma versão foi publicada. Cada seção diz em que situação está.
 
 ## As páginas
 

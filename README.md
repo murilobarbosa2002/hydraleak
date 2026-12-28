@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível exposto nos payloads de hidratação de aplicações web: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador que foram para o HTML sem aparecer na tela.
 
-> **Status: em desenvolvimento, sem nada para usar ainda.** Hoje o programa só responde a `--help` e `--version`. Ele não baixa páginas, não lê nenhum framework e não aplica nenhuma regra. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, com `--html`, e aponta dados sensíveis pelo nome da chave. Ele ainda não baixa páginas, não lê os outros frameworks e não olha a forma dos valores. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
@@ -16,30 +16,43 @@ O vazamento acontece quando o código passa um objeto inteiro para a página, e 
 </script>
 ```
 
-As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props) e do [Inertia](https://laravel.com/inertia/docs/responses) avisam que esses dados ficam visíveis no navegador. O `hydraleak` vai conferir, nas páginas que você indicar, o que foi junto.
+As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props) e do [Inertia](https://laravel.com/inertia/docs/responses) avisam que esses dados ficam visíveis no navegador. O `hydraleak` confere, nas páginas que você indicar, o que foi junto.
 
-## Como vai funcionar (planejado)
+## O que já funciona
 
-1. **Você passa as URLs,** uma por linha, pela entrada padrão. O programa só requisita essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma página que você já salvou entra com `--html pagina.html`, e aí ele não usa a rede.
-2. **Ele reconhece o framework** pelo HTML e extrai o payload.
-3. **Ele percorre todas as chaves,** inclusive as aninhadas, e aplica regras sobre o nome da chave (`password`, `senha`, `remember_token`, `cpf`, `is_admin`) e sobre o valor (hash bcrypt, JWT, CPF válido, e-mail). As regras ficam num arquivo YAML, e você vai poder usar as suas.
-4. **Ele mostra cada achado,** em texto ou JSONL, com a URL ou o arquivo, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade. Um terceiro formato, `--format wlbr`, escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br).
+Salve a página com o `curl` e passe o arquivo. O programa não usa a rede:
 
-O código de saída vai ser `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Com `--format wlbr`, um achado não muda o código. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
+```text
+$ curl --fail --silent --show-error --output conta.html https://loja.exemplo/conta
+$ hydraleak --html conta.html
+high    password      Inertia  conta.html  props.user.password
+1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
 
-O programa vai examinar uma página por vez, com um limite de requisições configurável. Também estão planejados o timeout e um cabeçalho para testar páginas com login. Os nomes dessas opções ainda não foram definidos.
+Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está. O valor nunca aparece. O que as regras procuram está em [as regras de hoje](docs/reference/rules.md#as-regras-de-hoje).
+
+**Um achado é um ponto para conferir,** e não uma falha confirmada: a ferramenta não sabe se o CPF na página é o da própria conta ou o de outra pessoa.
+
+O código de saída é `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
+
+**Uma página de outro framework sai como "sem framework conhecido".** Ao lado de uma página lida, ela não muda o código: leia as mensagens.
+
+## O que vem depois (planejado)
+
+- **Uma lista de URLs,** uma por linha, pela entrada padrão. O programa só vai requisitar essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Ele vai examinar uma página por vez, com um limite de requisições configurável. O timeout e um cabeçalho para páginas com login também estão no plano.
+- **Os outros frameworks** da tabela abaixo.
+- **Regras sobre o valor:** hash bcrypt, JWT, CPF válido e e-mail, com qualquer nome de chave. Uma regra para `is_admin` e as suas próprias regras, num arquivo YAML, também estão no plano.
+- **A opção `--format`,** com `jsonl`, para outro programa ler, e `wlbr`, que escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br). Com `wlbr`, um achado não vai mudar o código de saída.
 
 A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
 
-Um achado vai ser um ponto para conferir, e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa.
-
 ## Frameworks
 
-O programa ainda não lê nenhum. O extrator do Inertia já está no código, e falta o programa usá-lo. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
+O programa já lê o Inertia. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
 
 | Framework | Onde os dados ficam | Como evitar o vazamento | Situação |
 | --- | --- | --- | --- |
-| Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Planejado, v0.1. O extrator está no código, e o programa ainda não o usa |
+| Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Existe, para páginas salvas |
 | Livewire | JSON no atributo `wire:snapshot` de cada componente (`wire:initial-data` na versão 2), com as propriedades públicas | Pôr numa propriedade pública só o que a página pode mostrar. O `#[Locked]` impede que o navegador altere o valor, mas não o esconde | Planejado, v0.1 |
 | Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Planejado, v0.1 |
 | Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado, v0.2. Na v0.1, a página é reconhecida e sai como não lida |
@@ -61,7 +74,7 @@ O que fica de fora:
 
 ## Instalar
 
-Não há versão publicada. Para compilar o que existe hoje, que só mostra a ajuda e a versão, use o [Rust](https://rustup.rs):
+Não há versão publicada. Para compilar o que existe hoje, use o [Rust](https://rustup.rs):
 
 ```bash
 git clone https://github.com/murilobarbosa2002/hydraleak.git

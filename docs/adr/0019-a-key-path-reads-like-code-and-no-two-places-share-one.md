@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos está decidido.
+Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos.
 
 ## Contexto
 
@@ -50,8 +50,8 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   dela: 200 achados numa chave de 5 MiB dão 1 GB. Por isso quem procura os achados tem um teto para os caminhos, e o
   achado que passa dele sai sem o caminho
   ([ADR-0020](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
-- **Dois payloads da mesma página podem ter o mesmo caminho,** como dois componentes do Livewire. A issue da saída
-  decide como dizer de qual é o achado.
+- **Dois payloads da mesma página podem ter o mesmo caminho,** como dois componentes do Livewire. Por isso a saída
+  `text` põe o número do payload ao lado do framework, como `Inertia #2`. Ele conta também os que falharam.
 - Um nome em hebraico ou árabe sai como está, e um programa que reordena o texto pode mostrar os passos trocados. Um
   nome em hindi ou tailandês pode sair com escapes.
 - **Quem diz o que é letra e o que é invisível é a biblioteca padrão do Rust,** e a resposta muda com a versão.

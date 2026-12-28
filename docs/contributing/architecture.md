@@ -3,14 +3,13 @@
 Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
 [`README.md`](../../README.md).
 
-**Hoje o programa só responde a `--help` e `--version`,** e sem opções diz que ainda não examina páginas e sai com
-código 1. A biblioteca já tem o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave, e o
-programa ainda não chama nada disso. O que está marcado como planejado não tem código.
+**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aplica as regras de nome de chave. O que está
+marcado como planejado não tem código.
 
 ## O fluxo de dados
 
-O caminho planejado, para cada página. Reconhecer e extrair já têm código, só para o Inertia, e percorrer e aplicar as
-regras de nome de chave, para todos:
+O caminho de cada página. Falta código para baixar, para os outros frameworks, para as regras de valor e para os outros
+formatos:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
@@ -42,11 +41,15 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Quero mudar | Abro |
 | --- | --- |
 | Um argumento, uma opção ou o texto de ajuda | `src/bin/hydraleak/cli.rs`: `Cli`. O `help_template` põe os títulos da ajuda em português |
-| O que o programa faz ao rodar, a mensagem de quando roda sem opções, a de um argumento inválido e o código de saída | `src/bin/hydraleak/main.rs`: `main` |
+| O que o programa faz ao rodar, e as mensagens de uso errado | `src/bin/hydraleak/main.rs`: `main` |
 | O que um extrator devolve, ou os motivos de uma falha de leitura | `src/extraction.rs`: `Extraction`, `Payload` e `Unreadable` |
 | Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
 | Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
+| Como os bytes de uma página viram texto, ou quando ela conta como vazia ou ilegível | `src/examination.rs`: `examine_page` |
+| Que caractere sai escapado na tela | `src/visible_text.rs` |
+| Como um arquivo é lido, ou o tamanho máximo dele | `src/bin/hydraleak/reading.rs`: `read_page` |
+| As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
@@ -54,7 +57,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
-| O que é conferido no programa inteiro | `tests/cli.rs` |
+| O que é conferido no programa inteiro | `tests/cli.rs`, para os argumentos, e `tests/saved_pages.rs`, para o `--html` |
 | Uma dependência | `Cargo.toml` do pacote, e o `deny.toml`, na raiz, se a licença não estiver na lista ([segurança](security.md#dependências)) |
 | O número da versão | Nada à mão: o `just release` muda o `Cargo.toml` da raiz ([versões](../releases/README.md#fechar-uma-versão)) |
 
@@ -73,8 +76,8 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
-| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada e o código de saída) e `cli.rs` (os argumentos) | Tudo |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, o extrator do Inertia, o passo que percorre as chaves, as regras de nome de chave e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
 tela, a rede, o ambiente e o relógio dentro dela:
@@ -98,9 +101,9 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | --- | --- |
 | Os outros extratores | Biblioteca, com **um arquivo por framework**, todos com a [mesma interface](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) |
 | As regras que olham a forma do valor | Biblioteca |
-| Ler as URLs da entrada padrão, as páginas salvas e o arquivo de regras próprias | Programa |
+| Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | **A rede:** baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
-| Escrever os achados e escolher o código de saída | Programa |
+| Escrever os formatos `jsonl` e `wlbr` | Programa |
 
 - **Um extrator não usa outro,** e isso só a revisão confere. O que dois usam fica num módulo próprio, com o nome do
   assunto.

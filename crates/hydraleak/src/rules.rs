@@ -7,12 +7,23 @@ use crate::key_words::KeyWords;
 const KNOWN_VERSION: u64 = 1;
 const RULES_OF_THE_PROJECT: &str = include_str!("../../../rules/rules.yaml");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     High,
     Medium,
     Low,
+}
+
+impl Severity {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::High => "high",
+            Self::Medium => "medium",
+            Self::Low => "low",
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -111,6 +122,15 @@ impl Rules {
 
     pub fn of_the_project() -> Result<Self, InvalidRules> {
         Self::read(RULES_OF_THE_PROJECT)
+    }
+
+    #[must_use]
+    pub fn longest_id(&self) -> usize {
+        self.list
+            .iter()
+            .map(|rule| rule.id.len())
+            .max()
+            .unwrap_or(0)
     }
 
     pub(crate) fn matching(&self, key: &str, words: &KeyWords) -> impl Iterator<Item = &Rule> {
