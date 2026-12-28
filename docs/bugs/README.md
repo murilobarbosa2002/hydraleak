@@ -24,6 +24,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | Linha de comando | O erro de argumento repetia a URL digitada, com o token dela | Média | `4c11efd5` | [command-line](command-line.md) |
 | 2026-12-28 | Extratores | O nome de um grupo de dados adiados saía como achado | Média | `7b0d322b` | [extractors](extractors.md) |
+| 2026-12-28 | Linha de comando | Uma página cortada antes dos dados passava por limpa | Média | `a5a0418e` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
