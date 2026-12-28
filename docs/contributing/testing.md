@@ -117,9 +117,10 @@ issue dele.
    código, e não para mudá-lo. Do `--help`, os testes do CLI conferem só alguns trechos, e o resto só a gravação vê.
 3. **Mova antes de mudar, em commits separados.** No commit que move só mudam o lugar, os `mod` e `use`, a visibilidade
    e o recuo, e nenhuma asserção muda. O hook roda o `clippy` e os testes em todo commit que toca Rust, e só os testes
-   quando mudam `rules/` ou `testdata/`, então mover e acertar os `use` vão juntos. Num commit que troca um tipo, um
-   teste que lê o campo trocado muda a pergunta, e nunca o valor esperado. Para revisar, este comando esmaece o que só
-   trocou de lugar: `git show --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change`.
+   quando mudam `rules/`, `testdata/` ou `docs/framework-sources.md`, então mover e acertar os `use` vão juntos. Num
+   commit que troca um tipo, um teste que lê o campo trocado muda a pergunta, e nunca o valor esperado. Para revisar,
+   este comando esmaece o que só trocou de lugar: `git show --color-moved=dimmed-zebra
+   --color-moved-ws=allow-indentation-change`.
 4. **Um passo verde por vez.** Depois de cada passo, rode `cargo test -p hydraleak` e a comparação. Se algo falhar,
    desfaça o passo e tente um menor, em vez de consertar por cima.
 5. **Compare de novo no fim** e escreva o resultado no pull request.

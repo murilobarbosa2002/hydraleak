@@ -1,6 +1,6 @@
 # Fontes dos frameworks
 
-Onde cada framework grava, no HTML da primeira resposta, os dados que o JavaScript usa para assumir a página. É a fonte da verdade para quem escreve um extrator. Hoje só o do Inertia existe. Todas as fontes foram consultadas em 2026-12-27.
+Onde cada framework grava, no HTML da primeira resposta, os dados que o JavaScript usa para assumir a página. É a fonte da verdade para quem escreve um extrator. Hoje só o do Inertia existe. Os outros da tabela são reconhecidos pela marca padrão, e a página sai como não lida. Todas as fontes foram consultadas em 2026-12-27.
 
 - **Lido no código** quer dizer que a tag, o atributo ou o nome foi visto no código-fonte oficial, na versão citada. Uma versão que não aparece aqui não foi lida.
 - **Documentado** quer dizer que a página oficial do framework diz o mesmo. A maior parte destes nomes não é documentada, e o framework pode mudá-los numa versão nova sem aviso.
@@ -74,6 +74,7 @@ Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto o
 
 - **Onde fica, desde a 3.5:** numa tag `<script id="__NUXT_DATA__" type="application/json">`, com os atributos `data-ssr` e, nas versões mais novas, `data-nuxt-data`. Com mais de um app na página, a tag não tem `id`, e só o `data-nuxt-data` a identifica.
 - **Onde fica antes disso:** na 2 e nas 3.x anteriores à 3.5, um `<script>` atribui os dados a `window.__NUXT__`, em JavaScript. A opção `experimental.renderJsonPayloads: false` ainda faz isso na 3 e na 4. Na 2, a opção `globalName` pode mudar o nome.
+- **No site estático da 2** (`nuxt generate` com `target: 'static'`), o resultado de `asyncData` e `fetch` vai para um `payload.js` à parte. O estado também sai do HTML, para um `state.js`, quando passa de cerca de 250 caracteres. A página fica só com o atributo `data-server-rendered` na `div` `__nuxt`. Lido no código da 2.18.1 em 2026-12-28.
 - **A configuração pública** (`runtimeConfig.public`) vai à parte, em `window.__NUXT__.config`, num segundo `<script>`.
 - **Os dados podem não estar no HTML.** Numa rota pré-renderizada, ou com `isr` ou `swr`, o padrão da 3.21 e da 4.7 é gravar o resultado das buscas em `_payload.json`. A tag traz só o endereço dele, em `data-src`, e o resto do estado. Com `payloadExtraction` em `'client'`, na 4, eles ficam nos dois lugares. O `hydraleak` só requisita as URLs que recebe ([ADR-0016](adr/0016-hydraleak-only-requests-the-urls-it-receives.md)): quando o HTML só traz o endereço, ele não prova que nada vazou, e a página vai sair como examinada em parte ([ADR-0017](adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 - **Formato:** o JSON do pacote `devalue`, que é um array plano. O primeiro item é a raiz, e os números dentro de um objeto ou de um array são posições de outros itens. Um item que começa por um nome, como `Reactive` ou `Date`, tem um tipo. O extrator monta o objeto antes de percorrer as chaves.
@@ -156,7 +157,7 @@ O lugar depende do produto, da versão e do modo de uso. Todos os nomes foram li
 
 - **Onde fica:** numa tag `<script type="application/json" class="js-react-on-rails-component">` por componente, com o nome dele em `data-component-name`. A tag `<script type="application/json">` é documentada, e os atributos foram lidos no código.
 - **Outras duas tags do mesmo tipo:** a de uma store Redux, com o atributo `data-js-react-on-rails-store`, e a do contexto do Rails, com o `id` `js-react-on-rails-context`. O contexto pode levar campos que a aplicação acrescenta.
-- **Versões:** a tag `<script>` existe desde a 6.9.0, de 2017. Antes, os `props` ficavam numa `div` escondida.
+- **Versões:** a tag `<script>` existe desde a 6.9.0, de 2017. Antes, os `props` ficavam numa `div` com a mesma classe, lida na [6.8.2](https://github.com/shakacode/react_on_rails/blob/6.8.2/app/helpers/react_on_rails_helper.rb) em 2026-12-28.
 - **Formato:** JSON, com `<`, `>` e `&` escritos como escapes Unicode.
 - **Na versão paga (Pro), com RSC,** o fluxo vai em `<script>` que acrescentam pedaços a `REACT_ON_RAILS_RSC_PAYLOADS`. O formato é o do [Next.js](#nextjs-app-router).
 - **Como evitar expor:** a página de segurança trata do escape contra injeção de script, e não do dado que vai nos `props`. Os exemplos da documentação usam `as_json(only: [...])` para escolher os campos, mas alguns passam o registro inteiro.

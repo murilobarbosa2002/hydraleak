@@ -35,7 +35,7 @@ Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está
 
 O código de saída é `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
-**Uma página de outro framework sai como "sem framework conhecido".** Ao lado de uma página lida, ela não muda o código: leia as mensagens.
+**Uma página de um framework da tabela abaixo que ainda não é lido** sai como não lida, se a marca dele for a padrão. Uma de um framework que o programa não conhece, ou que trocou a marca, como um Angular com `APP_ID` próprio, sai como "sem framework conhecido" e, ao lado de uma página lida, não muda o código: leia as mensagens.
 
 ## O que vem depois (planejado)
 
@@ -48,7 +48,7 @@ A [documentação técnica](docs/reference/README.md) detalha a entrada, as saí
 
 ## Frameworks
 
-O programa já lê o Inertia. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
+O programa já lê o Inertia e reconhece os outros pela marca padrão. Eles saem como não lidos. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
 
 | Framework | Onde os dados ficam | Como evitar o vazamento | Situação |
 | --- | --- | --- | --- |

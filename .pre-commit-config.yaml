@@ -52,7 +52,7 @@ repos:
         name: cargo test (nenhum commit com teste quebrado)
         language: system
         entry: cargo test --workspace
-        files: (\.(rs|toml|lock)$|^(rules|testdata)/)
+        files: (\.(rs|toml|lock)$|^(rules|testdata)/|^docs/framework-sources\.md$)
         pass_filenames: false
 
       - id: check-pushed-branch

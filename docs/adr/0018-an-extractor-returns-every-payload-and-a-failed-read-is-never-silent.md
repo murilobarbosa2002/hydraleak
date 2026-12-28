@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte.
 
 ## Contexto
 
@@ -43,6 +43,9 @@ Ela precisa responder a três pontos:
   pastas de `testdata/` não batem.
 - **Uma página cortada entre a marca e o fim do payload é uma falha,** e não uma página de outro framework. Cortada
   antes da marca, ela não é reconhecida. Um teste corta cada página salva em todas as posições.
+- **O framework conhecido e ainda não lido está em `UnreadFramework`,** em `unread_framework.rs`, com o nome e as marcas
+  de cada um. `Framework` continua só com os que têm extrator. A marca é procurada também numa página já lida, e só
+  conta numa tag, num atributo ou no código de um `<script>`: num texto, num comentário ou num JSON, não.
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
   a `serde_json`,** que recusa 128 níveis ou mais.
@@ -65,8 +68,13 @@ primeiro que precisar muda a interface.
   `serde_json` é a mesma nos dois casos.
 - **No atributo, um payload estragado pode passar por página de outro framework.** `data-page` é um nome comum, e um
   valor que não começa por `{` ou não tem `"component"` não conta como do Inertia.
-- **Dois casos do ADR-0017 ainda não cabem na interface:** o endereço dos dados que ficam fora do HTML, que o Nuxt pede,
-  e o framework conhecido que ainda não é lido. A issue de cada um diz como eles entram.
+- **O endereço dos dados que ficam fora do HTML,** que o Nuxt pede, ainda não cabe na interface. A issue dele diz como
+  ele entra.
+- **Reconhecer um framework ainda não lido é um palpite pela marca.** Só a do Inertia foi vista num lab. Se outra
+  falhar, ou se a aplicação trocou a marca padrão, como o `APP_ID` do Angular, a página sai como sem framework
+  conhecido.
+- **Uma página com Inertia e um componente do Livewire nunca sai com `0`** até o extrator do Livewire existir, mesmo sem
+  vazamento.
 - **O limite de 10 MiB é uma escolha,** e nenhuma página real foi medida para chegar a ele. Um JSON feito para isso
   ocupa na memória cerca de 100 vezes o texto: perto de 1 GiB no limite, medido em 2026-12-27.
 - Um texto com metade de um emoji, como `\ud83d` sozinho, sai como `InvalidJson`, e o navegador o aceita.

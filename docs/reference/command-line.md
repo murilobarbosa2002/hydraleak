@@ -106,7 +106,7 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte, o framework conhecido e ainda não lido e o `--format` não têm código.
+A página examinada em parte e o `--format` não têm código.
 
 | Código | Quando |
 | --- | --- |
@@ -121,8 +121,8 @@ A página examinada em parte, o framework conhecido e ainda não lido e o `--for
   precise disso vai ler o `jsonl`, quando ele existir, e decidir por ele.
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
-- **Um framework que o programa conhece e ainda não lê vai contar como página não lida.** Hoje, ela sai como "sem
-  framework conhecido", e ao lado de uma página lida o código é 0. Leia as mensagens.
+- **Um framework que o programa conhece e ainda não lê conta como página não lida.** Vale também para uma página do
+  Inertia que tem um componente do Livewire: os achados do Inertia saem, e sem nenhum o código é 2.
 - **O 0 tem limites,** que estão em
   [o que um resultado vazio quer dizer](how-it-works.md#o-que-um-resultado-vazio-quer-dizer).
 
@@ -147,6 +147,7 @@ Um comando com vários problemas dá uma linha para cada página:
 não lida: pedidos.html: 1 de 1 payload do Inertia não foi lido (cortado)
 não lida: vazio.html: o arquivo está vazio
 não lida: paginas: é uma pasta; passe os arquivos dela
+não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão
 sem framework conhecido: sobre.html
 ```
 

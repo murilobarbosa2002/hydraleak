@@ -5,8 +5,8 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 
 ## O caminho de uma página
 
-**Situação:** Existe para uma página salva do Inertia, com as regras de nome de chave. Falta código para baixar, para os
-outros frameworks, para as regras de valor e para os formatos `jsonl` e `wlbr`
+**Situação:** Existe para uma página salva do Inertia, com as regras de nome de chave. Falta código para baixar, para
+extrair os outros frameworks, para as regras de valor e para os formatos `jsonl` e `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
@@ -103,12 +103,11 @@ lida.
 
 ## O que a ferramenta não vê
 
-**Situação:** Existe para as páginas salvas do Inertia
-([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+**Situação:** Existe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída),
 [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). As linhas do App Router e do
-framework ainda não lido estão decididas, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). O `--format wlbr` ainda não tem
+código.
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
@@ -116,8 +115,8 @@ framework ainda não lido estão decididas, sem código
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
-| A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. Está decidido que a página sai como não lida, com o mesmo código da linha anterior. Hoje ela sai como "sem framework conhecido" ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
-| A página de um framework que a ferramenta não conhece | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
+| A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
+| A página de um framework que a ferramenta não conhece, ou que trocou a marca padrão, como o Angular com outro `APP_ID` ou o Nuxt 2 com `globalName` | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |

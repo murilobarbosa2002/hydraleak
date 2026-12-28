@@ -7,6 +7,7 @@ use hydraleak::examination::{Examination, FrameworkInPage};
 use hydraleak::extraction::Unreadable;
 use hydraleak::findings::Finding;
 use hydraleak::rules::{Rules, Severity};
+use hydraleak::unread_framework::UnreadFramework;
 use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 
 use crate::EXAMINATION_FAILED;
@@ -45,14 +46,18 @@ impl<W: Write> Report<W> {
                 self.unknown += 1;
                 say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
             }
-            Examination::Recognized(frameworks) => {
-                let failures: Vec<_> = frameworks.iter().filter_map(describe_failures).collect();
-                if failures.is_empty() {
+            Examination::Recognized { read, unread } => {
+                let reasons: Vec<_> = read
+                    .iter()
+                    .filter_map(describe_failures)
+                    .chain(describe_unread(unread))
+                    .collect();
+                if reasons.is_empty() {
                     self.read += 1;
                 } else {
-                    self.add_unread(page, &failures.join("; "));
+                    self.add_unread(page, &reasons.join("; "));
                 }
-                for framework in frameworks {
+                for framework in read {
                     self.write_findings(page, framework)?;
                 }
                 self.results.flush()?;
@@ -179,6 +184,22 @@ fn describe_failures(examined: &FrameworkInPage) -> Option<String> {
                 "foram lidos"
             },
             reasons.join(", "),
+        )
+    })
+}
+
+fn describe_unread(frameworks: &[UnreadFramework]) -> Option<String> {
+    let names: Vec<_> = frameworks
+        .iter()
+        .map(|framework| framework.name())
+        .collect();
+    let (last, others) = names.split_last()?;
+    Some(if others.is_empty() {
+        format!("{last} ainda não é lido por esta versão")
+    } else {
+        format!(
+            "{} e {last} ainda não são lidos por esta versão",
+            others.join(", ")
         )
     })
 }

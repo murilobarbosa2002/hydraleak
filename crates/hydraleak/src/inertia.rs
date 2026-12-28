@@ -32,13 +32,13 @@ fn find_page_objects(html: &str) -> Vec<Result<String, Unreadable>> {
     read_pieces(html, |piece| match piece {
         Piece::Tag(tag) => found.extend(find_page_object(&tag).map(Ok)),
         Piece::Script(tag, code) if holds_a_page_object(&tag) => found.push(Ok(code)),
-        Piece::CutScript(tag) if holds_a_page_object(&tag) => {
+        Piece::CutScript(tag, _) if holds_a_page_object(&tag) => {
             found.push(Err(Unreadable::CutShort));
         }
         Piece::CutTag(tag) if tag.to_ascii_lowercase().contains(MARK) => {
             found.push(Err(Unreadable::CutShort));
         }
-        Piece::Script(..) | Piece::CutScript(_) | Piece::CutTag(_) => {}
+        Piece::Script(..) | Piece::CutScript(..) | Piece::CutTag(_) => {}
     });
     found
 }

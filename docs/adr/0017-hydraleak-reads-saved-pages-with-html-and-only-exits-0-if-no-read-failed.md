@@ -55,8 +55,7 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 ## Decisão
 
 **Em código, hoje, estão o `--html` e o formato `text`.** A lista de URLs, a opção `--format`, os outros formatos, a
-página examinada em parte, o framework conhecido e ainda não lido e a indicação da lista do `wordlists-pt-br` não têm
-código.
+página examinada em parte e a indicação da lista do `wordlists-pt-br` não têm código.
 
 ### A página salva
 
@@ -99,9 +98,9 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
 - **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
 - **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
-  sumiria ao lado de uma página lida, e o código seria `0`. O App Router do Next.js já é um caso na v0.1. Uma issue
-  própria diz que outros entram, cada um com a marca dele nas [fontes](../framework-sources.md), e nenhuma versão é
-  publicada antes dela.
+  sumiria ao lado de uma página lida, e o código seria `0`. São os das [fontes](../framework-sources.md) sem extrator, e
+  o [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão) diz como cada um é
+  reconhecido.
 - **Um arquivo vazio conta como não lido,** e também um sem framework conhecido e com bytes que não são texto. Um `curl`
   que falhou deixa o primeiro, e uma página gravada comprimida, o segundo.
 - **`--help` e `--version` só saem com `0` sozinhos.** Um arquivo pode se chamar `-V.html`, e o programa mostraria a

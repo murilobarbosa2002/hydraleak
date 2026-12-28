@@ -10,7 +10,7 @@ pub struct Tag(StartTag<usize>);
 pub enum Piece<'h> {
     Tag(Tag),
     Script(Tag, String),
-    CutScript(Tag),
+    CutScript(Tag, String),
     CutTag(&'h str),
 }
 
@@ -75,8 +75,8 @@ pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
             Token::ProcessingInstruction(instruction) => instruction.span.end,
         };
     }
-    if let Some((script, _)) = open_script {
-        see(Piece::CutScript(script));
+    if let Some((script, code)) = open_script {
+        see(Piece::CutScript(script, code));
     } else if is_cut_inside_a_tag {
         see(Piece::CutTag(html.get(end_of_last_token..).unwrap_or(html)));
     }

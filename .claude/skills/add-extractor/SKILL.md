@@ -31,6 +31,7 @@ request traz um framework só.
    servidor de desenvolvimento pode escrever nele o caminho da sua pasta ou o nome da sua máquina. Se duas versões do
    framework escrevem o payload de formas diferentes, guarde o HTML das duas, com a versão no nome.
 5. **Escreva o extrator,** um arquivo na biblioteca (`crates/hydraleak/src/`), com a interface comum:
+   - Separa as tags com `read_pieces`, de `html_pieces.rs`, e o framework sai da lista de `unread_framework.rs`.
    - Recebe o texto da página e devolve uma `Extraction`, com cada payload como dado. Percorrer as chaves e guardar
      o caminho de cada uma é um passo comum da biblioteca, fora do extrator. Não baixa, não lê arquivo, não imprime e não
      usa outro extrator. O `clippy` recusa a maior parte disso na biblioteca.
