@@ -58,9 +58,10 @@ para ele ser revisado junto, e troque a descrição logo depois do merge. É o �
 ### O card do perfil
 
 `.github/profile-card.md` é o texto do projeto no README do perfil do mantenedor no GitHub, em inglês
-([ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)). Um workflow do perfil o lê
-na `main` todo dia. O card conta o que o programa faz hoje e o que vem depois, e diz o mesmo que o `README.md`: nada
-planejado aparece como pronto.
+([ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)). Um workflow do perfil o lê na
+`main` todo dia. O card conta o que o programa faz hoje e o que vem depois, e diz o mesmo que o `README.md`: nada
+planejado aparece como pronto. As tags da última linha citam só o que já existe: um framework, uma ferramenta ou uma
+técnica ganha a sua quando o projeto passa a fazer o que ela diz.
 
 Confira o card quando muda uma opção, um formato de saída, o que o programa requisita, um framework, uma regra ou a
 situação do projeto, como a primeira versão publicada: são as linhas da tabela acima que o citam. Ele também entra na

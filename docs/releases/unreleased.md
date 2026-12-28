@@ -305,7 +305,8 @@ sobre o projeto. Um workflow do perfil o lê na `main` todo dia e troca os marca
 **Por quê.** O texto ficava guardado no repositório do perfil e atrasava a cada mudança daqui.
 
 **Como funciona.** O ADR-0021 abre a exceção ao ADR-0002 e pede que o card mude no mesmo pull request da mudança que ele
-descreve. A tabela de documentação em dia diz quando conferi-lo, e o card entrou na leitura do mês.
+descreve. A tabela de documentação em dia diz quando conferi-lo, e o card entrou na leitura do mês. As tags do card
+citam só o que o programa já faz, e uma versão publicada não tira o aviso de que o projeto está em desenvolvimento.
 
 **Onde está.** `.github/profile-card.md`, o ADR-0021, a emenda no ADR-0002,
 [`docs/contributing/documentation.md`](../contributing/documentation.md#o-card-do-perfil) e o que fazer se um dado
