@@ -1,11 +1,11 @@
 # Fontes dos frameworks
 
-Onde cada framework grava, no HTML da primeira resposta, os dados que o JavaScript usa para assumir a página. É a fonte da verdade para quem escreve um extrator. Hoje só o do Inertia existe. Os outros da tabela são reconhecidos pela marca padrão, e a página sai como não lida. As fontes foram consultadas em 2026-12-27, menos onde outra data aparece.
+Onde cada framework grava, no HTML da primeira resposta, os dados que o JavaScript usa para assumir a página. É a fonte da verdade para quem escreve um extrator. Hoje existem o do Inertia e o do Next.js com Pages Router. Os outros da tabela são reconhecidos pela marca padrão, e a página sai como não lida. As fontes foram consultadas em 2026-12-27, menos onde outra data aparece.
 
 - **Lido no código** quer dizer que a tag, o atributo ou o nome foi visto no código-fonte oficial, na versão citada. Uma versão que não aparece aqui não foi lida.
 - **Documentado** quer dizer que a página oficial do framework diz o mesmo. A maior parte destes nomes não é documentada, e o framework pode mudá-los numa versão nova sem aviso.
 - **A confirmar** marca o que nenhuma fonte oficial lida respondeu, com o que falta conferir.
-- **Visto no lab** quer dizer que um app de `labs/` gerou a página, e o HTML está em `testdata/`. Hoje só o Inertia com o adaptador Laravel foi visto. Nos outros, o HTML ainda não foi gerado, e uma diferença entre ele e esta página se corrige aqui.
+- **Visto no lab** quer dizer que um app de `labs/` gerou a página, e o HTML está em `testdata/`. Hoje foram vistos o Inertia com o adaptador Laravel e o Next.js 16.5.3 com Pages Router. Nos outros, o HTML ainda não foi gerado, e uma diferença entre ele e esta página se corrige aqui.
 
 Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto ou código delas foi copiado. Como um framework entra nesta página está em [extratores e regras](contributing/extractors-and-rules.md#como-entra-um-framework).
 
@@ -53,12 +53,15 @@ Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto o
 
 ## Next.js, Pages Router
 
-- **Onde fica:** numa tag `<script id="__NEXT_DATA__" type="application/json">`, igual em todas as versões lidas. O nome `__NEXT_DATA__` é documentado.
-- **Formato:** JSON, com `&`, `<` e `>` escritos como escapes Unicode. Os dados da página ficam em `props.pageProps`. Ao lado de `props` há campos do próprio Next.js, como `page`, `query` e `buildId`. O `query` traz os parâmetros da URL pedida.
+- **Onde fica:** numa tag `<script id="__NEXT_DATA__" type="application/json">`, igual em todas as versões lidas. O nome `__NEXT_DATA__` é documentado. A tag pode ter também `nonce` e `crossorigin`. No documento padrão, ela vem depois de todo o HTML da tela.
+- **Formato:** JSON, com `&`, `<`, `>`, U+2028 e U+2029 escritos como escapes Unicode. Os dados da página ficam em `props.pageProps`.
+- **O que mais vai no mesmo JSON:** ao lado de `pageProps`, o que a aplicação devolve no `getInitialProps` do `_app`. Ao lado de `props`, campos do próprio Next.js, como `page`, `buildId` e `query`, com os parâmetros da URL pedida. Da 12 à 15, também `runtimeConfig`, com o `publicRuntimeConfig` inteiro: na 16, ele foi removido. O `page` é o padrão da rota, como `/orders/[id]`, e não a URL.
 - **De onde vêm:** do retorno de `getServerSideProps`, `getStaticProps` e `getInitialProps`.
-- **Quando não há a tag:** a página desliga o JavaScript com a opção `unstable_runtimeJS`. Lido no código.
+- **Os dados podem não estar no HTML.** Com `getStaticPaths` e `fallback: true`, o servidor manda uma página de espera para um caminho que ainda não foi gerado, com `isFallback: true` e `pageProps` vazio, e o navegador busca os dados em `/_next/data/<buildId>/<caminho>.json`. A documentação diz que um robô de busca não a recebe.
+- **Visto no lab, com a 16.5.3:** pedir a página de espera três vezes não a completou. Ela veio inteira depois de um pedido ao JSON, e também num pedido com `Googlebot` no `User-Agent`.
+- **Quando não há a tag:** a página desliga o JavaScript com a opção `unstable_runtimeJS` ou, da 12 à 15, é AMP. Lido no código, só em produção.
 - **Como evitar expor:** a documentação avisa que os `props` podem ser vistos no HTML inicial e pede para não pôr neles dado sensível. Devolva só os campos usados.
-- **Fontes (2026-12-27):** [`getServerSideProps`](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props), [página com dados demais](https://nextjs.org/docs/messages/large-page-data), e no código o `_document.tsx` da [16.5.3](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/pages/_document.tsx) e da [12.3.7](https://github.com/vercel/next.js/blob/v12.3.7/packages/next/pages/_document.tsx).
+- **Fontes (2026-12-27):** [`getServerSideProps`](https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props), [página com dados demais](https://nextjs.org/docs/messages/large-page-data), e no código o `_document.tsx` da [16.5.3](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/pages/_document.tsx) e da [12.3.7](https://github.com/vercel/next.js/blob/v12.3.7/packages/next/pages/_document.tsx). Em 2026-12-28, [`getStaticPaths`](https://nextjs.org/docs/pages/api-reference/functions/get-static-paths) e o `render.tsx` da [16.5.3](https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/server/render.tsx), da [15.5.31](https://github.com/vercel/next.js/blob/v15.5.31/packages/next/src/server/render.tsx), da [14.2.35](https://github.com/vercel/next.js/blob/v14.2.35/packages/next/src/server/render.tsx), da [13.5.11](https://github.com/vercel/next.js/blob/v13.5.11/packages/next/src/server/render.tsx) e da [12.3.7](https://github.com/vercel/next.js/blob/v12.3.7/packages/next/server/render.tsx).
 
 ## Next.js, App Router
 
@@ -167,6 +170,6 @@ O lugar depende do produto, da versão e do modo de uso. Todos os nomes foram li
 
 ## O que vale para todos
 
-- **Cada framework tem um nome próprio no HTML:** o atributo, o `id` ou a variável acima. No Inertia, ele não basta: o extrator exige também o tipo `application/json` na tag, ou `{` e `"component"` no atributo. Nos outros, nenhum lab conferiu ainda. O nome do RSC é diferente em cada framework, e o formato é o mesmo.
+- **Cada framework tem um nome próprio no HTML:** o atributo, o `id` ou a variável acima. No Inertia, ele não basta: o extrator exige também o tipo `application/json` na tag, ou `{` e `"component"` no atributo. No Next.js com Pages Router, o extrator usa só o `id` da tag `<script>`, visto no lab com a 16.5.3. Nos outros, nenhum lab conferiu ainda. O nome do RSC é diferente em cada framework, e o formato é o mesmo.
 - **Só a primeira resposta foi estudada.** A navegação dentro do app busca os mesmos dados em outros endereços, e um HTML limpo não diz nada sobre eles.
 - **Um payload em JavaScript nunca é executado.** SvelteKit, SolidStart, Nuxt antigo e Leptos escrevem código, e não JSON. O extrator lê o texto, e o que ele não souber ler é uma das [três respostas](contributing/extractors-and-rules.md#os-testes-de-um-extrator) dele.

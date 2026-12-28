@@ -5,9 +5,9 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. Existem
-também as regras, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo é o caminho que cada um
-segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+**Hoje existem os extratores do Inertia e do Next.js com Pages Router,** cada um com o lab e as páginas dele, em `labs/`
+e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo
+é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -61,8 +61,8 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
    [`unreleased.md`](../releases/unreleased.md).
 
-Um pull request traz um framework só. O lab e o HTML podem ir num commit antes do extrator, para quem revisa ver
-primeiro o que o framework manda.
+Um pull request traz um framework só. O lab pode ir num commit antes do extrator, para quem revisa ver primeiro o que o
+framework manda. O HTML vai com o extrator: um teste recusa uma pasta de `testdata/` sem um.
 
 ### Os testes de um extrator
 

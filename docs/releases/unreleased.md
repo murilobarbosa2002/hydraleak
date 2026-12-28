@@ -1,8 +1,9 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia e aponta dados sensíveis pelo nome da
-  chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia e do Next.js com Pages Router e aponta
+  dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação
+  de versões.
 
 ## Adicionado
 
@@ -46,8 +47,8 @@ para um `curl` que falhou não passar por página limpa. Parece cortada uma pág
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia é lido. A opção `--format` e a lista de URLs não existem. Um `</html>` num script ou num
-comentário esconde o corte, e uma página completa sem essa tag conta como não lida.
+**Limites.** Só o Inertia e o Next.js com Pages Router são lidos. A opção `--format` e a lista de URLs não existem. Um
+`</html>` num script ou num comentário esconde o corte, e uma página completa sem essa tag conta como não lida.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
@@ -56,8 +57,8 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
-Inertia.
+**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do Inertia
+e do Next.js com Pages Router.
 
 ### O extrator do Inertia
 
@@ -77,8 +78,8 @@ do HTML, e a `serde_json`.
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
 **Limites.** Só páginas do adaptador Laravel foram testadas. Um dado que esteja num nome do `deferredProps` não é
-achado. Os payloads de uma página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ainda
-não está nos testes.
+achado. Os payloads do Inertia numa página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O
+fuzzing ainda não está nos testes.
 
 **Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
@@ -89,6 +90,32 @@ emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-liv
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
 
 **Para quem usa:** as páginas do Inertia são lidas, com o JSON na tag ou no atributo.
+
+### O extrator do Next.js com Pages Router
+
+A biblioteca lê a tag `__NEXT_DATA__` e entrega o JSON inteiro às regras: os dados da página, o que o `_app` põe ao
+lado, os parâmetros da URL e, até a versão 15, a configuração pública.
+
+**Por quê.** Tudo o que `getServerSideProps` devolve vai para o HTML, e a página saía como não lida.
+
+**Como funciona.** O extrator procura a tag pelo `id`. Com `isFallback: true`, a página ainda espera os dados, e sai
+como examinada em parte. A leitura do JSON e o limite de 10 MiB foram para `json_reader.rs`, que os dois extratores
+usam. O limite vale para cada framework de uma página.
+
+**Onde está.** `next_pages_router.rs`, `json_reader.rs` e `framework.rs`, em `crates/hydraleak/src`.
+
+**Limites.** Só a 16.5.3 foi vista no lab: da 12.3.7 à 15.5.31, a tag foi lida no código. Uma página estática que busca
+tudo numa API sai como lida, e também uma página de erro. Quem abre um endereço com `?password=` recebe um achado que só
+repete a URL. O App Router continua sem ser lido.
+
+**Testes.** As três páginas do lab, cortadas em todas as posições, os achados exatos da que vaza, a de espera ao lado de
+uma limpa, as formas da tag, cada motivo de um JSON não ser lido e os textos que só falam da marca.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
+
+**Para quem usa:** as páginas do Next.js com Pages Router são lidas.
 
 ### O caminho de cada chave
 
@@ -146,19 +173,19 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 
 ### Um framework conhecido e ainda não lido
 
-O programa reconhece onze formatos que ainda não lê, do Livewire e do Next.js ao Astro e ao React on Rails. A página sai
+O programa reconhece dez formatos que ainda não lê, do Livewire e do Nuxt ao Astro e ao React on Rails. A página sai
 como não lida, com o nome do framework.
 
-**Por quê.** Tratada como desconhecida, uma página do Next.js ao lado de uma lida dava o código 0, e ninguém a tinha
+**Por quê.** Tratada como desconhecida, uma página do Nuxt ao lado de uma lida dava o código 0, e ninguém a tinha
 examinado.
 
 **Como funciona.** Cada framework tem as marcas que a documentação ou o código dele mostram, como o `id`
-`__NEXT_DATA__`. A marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página
-do Inertia. O extrator do Inertia e esta busca separam as tags do mesmo jeito, em `html_pieces.rs`.
+`__NUXT_DATA__`. A marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página
+já lida. Os extratores e esta busca separam as tags do mesmo jeito, em `html_pieces.rs`.
 
 **Onde está.** `unread_framework.rs` e `html_pieces.rs`, em `crates/hydraleak/src`.
 
-**Limites.** Só a marca do Inertia foi vista num lab. Uma marca trocada pela aplicação, como o `APP_ID` do Angular ou o
+**Limites.** Nenhuma destas marcas foi vista num lab. Uma marca trocada pela aplicação, como o `APP_ID` do Angular ou o
 `globalName` do Nuxt 2, não é reconhecida. Um site que põe um componente do Livewire no layout nunca sai com 0 até o
 extrator dele existir.
 
@@ -169,8 +196,7 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
-**Para quem usa:** uma página do Next.js, do Nuxt ou do Livewire diz que ainda não é lida, e o código é 2 se não houver
-achado.
+**Para quem usa:** uma página do Nuxt ou do Livewire diz que ainda não é lida, e o código é 2 se não houver achado.
 
 ### As regras que olham o valor
 
@@ -306,6 +332,20 @@ travadas dele, e ninguém avisa quando elas envelhecem.
 ele não entende, que só uma página do próprio lab é salva e que o app é derrubado mesmo se algo falhar. As páginas
 saíram iguais com as imagens refeitas do zero.
 
+### O lab do Next.js com Pages Router
+
+`labs/next-pages-router` é um app do Next.js 16.5.3 que vaza de propósito. O `just lab next-pages-router` salva três
+páginas em `testdata/next-pages-router`: a que vaza, a segura e a de espera.
+
+**Por quê.** A tag dos dados e a página de espera só tinham sido lidas no código.
+
+**Como funciona.** O `buildId` é fixo, e as versões estão travadas. Compilado duas vezes, a segunda sem cache, o app deu
+as mesmas páginas, byte a byte.
+
+**Onde está.** `labs/next-pages-router` e `testdata/next-pages-router`.
+
+**Limites.** Uma versão só. O CI não roda o lab, e o Dependabot não está configurado para os pacotes dele.
+
 ## Documentação
 
 ### As convenções, as decisões e as instruções de trabalho
@@ -321,8 +361,9 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora o extrator do Inertia, o passo que percorre as chaves e as regras, as páginas sobre extratores e
-regras descrevem o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
+**Limites.** Fora os extratores do Inertia e do Next.js com Pages Router, o passo que percorre as chaves e as regras, as
+páginas sobre extratores e regras descrevem o que foi planejado. O caminho por um fork não foi testado neste
+repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 
@@ -412,7 +453,7 @@ Os tópicos do repositório no GitHub passam a seguir a regra das tags do card d
 o programa passa a lê-lo. A descrição de lá diz que frameworks o programa já lê e quais vêm depois.
 
 **Por quê.** A descrição citava o Livewire, o Next.js e o Nuxt como se fossem lidos, e os três estavam nos tópicos. O
-programa só lê o Inertia.
+programa só lia o Inertia.
 
 **Como funciona.** A seção da descrição no GitHub, na convenção de documentação em dia, ganhou os comandos para ler e
 trocar os tópicos, e as leituras periódicas passam a conferi-los. Os tópicos e a descrição mudam depois do merge do pull

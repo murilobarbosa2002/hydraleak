@@ -106,7 +106,7 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte existe para o Inertia. O `--format` não tem código.
+A página examinada em parte existe para o Inertia e o Next.js com Pages Router. O `--format` não tem código.
 
 | Código | Quando |
 | --- | --- |
@@ -136,7 +136,7 @@ saída, e não pelo texto da mensagem, que pode mudar entre versões.
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia. Para o Nuxt, com o endereço, está decidido, sem código |
+| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo | Existe |
@@ -148,9 +148,10 @@ não lida: pedidos.html: 1 de 1 payload do Inertia não foi lido (cortado)
 não lida: vazio.html: o arquivo está vazio
 não lida: metade.html: nenhum framework foi reconhecido, e a página parece cortada, porque não tem </html>
 não lida: paginas: é uma pasta; passe os arquivos dela
-não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão
+não lida: angular.html: Angular ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
 examinada em parte: conta-inteira.html: o Inertia não conseguiu calcular: orders
+examinada em parte: pedido.html: o Next.js (Pages Router) busca depois: pageProps
 sem framework conhecido: sobre.html
 ```
 
@@ -217,6 +218,8 @@ exit "$code"
 - **Uma página do Inertia que busca dados depois sai com 2,** mesmo sem vazamento. Ponha no `curl` o [cabeçalho que traz
   tudo](how-it-works.md#como-ver-o-resto), e o código volta a dizer se há achado. Se um dado com `rescue` falhar no
   servidor, a página continua em parte.
+- **Uma página de espera do Next.js também sai com 2.** Salve-a de um dos [dois jeitos que a
+  completam](how-it-works.md#como-ver-o-resto).
 - **Deixe fora deste passo uma página do Nuxt que só traz o endereço dos dados.** Ela é [examinada em
   parte](how-it-works.md#uma-página-examinada-em-parte) e nunca sai com 0, mesmo sem vazamento. Confira o
   `_payload.json` à parte.

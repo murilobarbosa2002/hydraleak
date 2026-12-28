@@ -19,7 +19,8 @@ Um terminal aberto antes da instalação não enxerga o `cargo` nem o `just`. No
 
 O Docker serve só para o `just lab`, que roda os apps de `labs/` e salva as páginas deles. Os testes não precisam dele:
 eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, o lab do
-Inertia baixa as imagens do PHP e do Composer e os pacotes do Laravel.
+Inertia baixa as imagens do PHP e do Composer e os pacotes do Laravel. O do Next.js baixa a imagem do Node e pacotes que
+ocupam até 370 MB depois de instalados.
 
 ## Primeira vez
 
@@ -80,7 +81,7 @@ gh pr create --repo murilobarbosa2002/hydraleak
 | `just changelog-index` | Refaz o `CHANGELOG.md` a partir de `docs/releases` |
 | `just changelog-check` | Confere o formato das páginas de `docs/releases` e se o índice está em dia |
 | `just hooks` | Todos os hooks do pre-commit em todos os arquivos |
-| `just lab inertia` | Sobe o app de `labs/inertia`, salva as páginas em `testdata/inertia` e o derruba. Precisa do Docker |
+| `just lab <nome>` | Sobe o app de `labs/<nome>`, como `inertia` ou `next-pages-router`, salva as páginas em `testdata/<nome>` e o derruba. Precisa do Docker |
 | `just audit` | `cargo deny check` e `cargo audit` |
 | `just build` | O binário otimizado em `target/release/hydraleak` |
 | `just release X.Y.Z` | Fecha uma versão. Só quem mantém: leia [`docs/releases/README.md`](../releases/README.md) antes |
