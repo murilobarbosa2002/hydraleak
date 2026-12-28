@@ -58,6 +58,7 @@ fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
         .arg("--html")
         .args(pages)
         .write_stdin(input)
+        .timeout(Duration::from_secs(60))
         .output()
         .unwrap();
     Answer {
@@ -665,6 +666,44 @@ fn the_name_of_a_group_of_deferred_data_is_not_a_finding() {
     assert_eq!(
         answer.results,
         "1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
+#[test]
+fn a_drawing_without_a_closing_tag_does_not_hide_a_leak() {
+    let page = format!("<svg><title>Loja</svg>{LEAK}</html>");
+    let folder = folder_with(
+        "open-drawing",
+        &[("a.html", page.as_bytes()), ("b.html", CLEAN.as_bytes())],
+    );
+    let answer = examine(&folder, &["a.html", "b.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.results,
+        "high    password             Inertia  a.html  props.password\n\
+         2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high\n"
+    );
+}
+
+#[test]
+fn a_drawing_made_to_be_slow_is_read_in_time() {
+    let same_tag = "<script></a>".repeat(30_000);
+    let other_tags: Vec<_> = (0..30_000).map(|n| format!("<a{n}></b>")).collect();
+    let pages =
+        [same_tag, other_tags.concat()].map(|tags| format!("<svg>{tags}</svg>{LEAK}</html>"));
+    let folder = folder_with(
+        "slow-drawing",
+        &[
+            ("a.html", pages[0].as_bytes()),
+            ("b.html", pages[1].as_bytes()),
+        ],
+    );
+    let answer = examine(&folder, &["a.html", "b.html"]);
+    assert_eq!(
+        answer.results,
+        "high    password             Inertia  a.html  props.password\n\
+         high    password             Inertia  b.html  props.password\n\
+         2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high\n"
     );
 }
 

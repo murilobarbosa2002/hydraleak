@@ -70,16 +70,17 @@ e a interface pôde ser decidida sem essa dificuldade.
 
 **Como funciona.** O extrator procura a tag `<script data-page>` e o atributo `data-page`, sem deduzir a versão do
 adaptador. Cada payload é lido, ou sai com o motivo da falha: cortado, JSON inválido, forma inesperada ou grande demais.
-Uma página cortada depois da marca e antes do fim do payload sai como falha. Cortada antes da marca, ela não é
+Um `<title>` ou um `<style>` sem fechar dentro de um SVG, como em `<svg><title>Loja</svg>`, não esconde os dados que vêm
+depois. Uma página cortada depois da marca e antes do fim do payload sai como falha. Cortada antes da marca, ela não é
 reconhecida pelo extrator, e conta como não lida. O `deferredProps`, a lista dos nomes que a página busca depois, sai do
 conteúdo: um grupo chamado `password` daria um achado falso. Entram duas dependências: a `html5gum`, que separa as tags
 do HTML, e a `serde_json`.
 
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
-**Limites.** Só páginas do adaptador Laravel foram testadas. Um dado que esteja num nome do `deferredProps` não é
-achado. Os payloads do Inertia numa página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O
-fuzzing ainda não está nos testes.
+**Limites.** Só páginas do adaptador Laravel foram testadas. Alguns SVGs malformados ainda escondem os dados: os casos
+estão no ADR-0018. Um dado que esteja num nome do `deferredProps` não é achado. Os payloads do Inertia numa página somam
+no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ainda não está nos testes.
 
 **Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.

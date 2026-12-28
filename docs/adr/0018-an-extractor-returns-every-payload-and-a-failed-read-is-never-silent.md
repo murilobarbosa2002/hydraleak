@@ -6,7 +6,8 @@ Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não l
 tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia. Esses nomes vão num
 campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor. Uma página cortada antes
 da marca conta como não lida, pelo exame, e não pelo extrator. O limite de 10 MiB passa a valer para os payloads de cada
-framework, e não para os da página.
+framework, e não para os da página. Dentro de um SVG ou de um MathML, uma tag de texto só é lida como texto se fecha
+antes do fim do desenho.
 
 ## Contexto
 
@@ -78,8 +79,22 @@ primeiro que precisar muda a interface.
 - No Inertia, a lista costuma ter um item só.
 - Ninguém acrescenta um framework sem mudar o projeto.
 - **A `html5gum` não monta a árvore da página.** Uma marca dentro de uma `<template>`, por exemplo, conta como as
-  outras. O extrator cuida de um caso: dentro de `<svg>` e `<math>`, uma tag como `<title/>` fecha em si mesma. Sem
-  isso, um logo antes do payload escondia a página.
+  outras. O extrator cuida de um caso, os desenhos em `<svg>` e `<math>`. Neles, `<title>`, `<style>`, `<script>` e as
+  outras tags de texto só são lidas como texto se o fechamento delas vem antes do `</svg>` ou do `</math>`. Senão, ou se
+  fecham em si mesmas, como `<title/>`, são tags comuns. O `<![CDATA[ ... ]]>` é pulado. Sem isso, um logo antes do
+  payload escondia a página.
+- **A regra dos desenhos foi comparada com a `parse5` 8.1.1,** que segue a especificação, em 2026-12-28, com páginas
+  inventadas. O programa não viu o dado que ela vê em nenhuma de 36.265 com o desenho inteiro, em 2 de 37.936 sem uma
+  das tags e em 332 de 65.979 com as tags embaralhadas. Antes, eram 222, 3.473 e 9.260. Das embaralhadas, 94 eram lidas
+  e deixaram de ser. Das outras, nenhuma.
+- **Dois caminhos foram descartados.** Ler toda tag de um desenho como comum escondia os dados depois de um
+  `<foreignObject>` correto, em que voltam as regras do HTML. Imitar o navegador por inteiro pede dezenas de linhas de
+  regras para manter, ou a `html5ever`, que traz outros pacotes.
+- **O que se perde com a regra dos desenhos:** numa página quebrada, sai achado de um texto que o navegador não lê como
+  tag. E dois casos, que as páginas inventadas não têm, escondem dados que antes eram lidos. Um é o `</svg>` escrito no
+  texto de um `<script>`, `<style>` ou `<textarea>`, depois de um `<svg>` sem fechar ou dentro de um `<foreignObject>`,
+  se o resto do texto abre um comentário ou uma tag. O outro é o `<![CDATA[` sem `]]>` num trecho que o navegador lê
+  como HTML. Se o `</svg>` está no JSON dos dados, a página sai como não lida.
 - **Um JSON com 128 níveis ou mais sai como `InvalidJson`,** embora possa ser válido: a categoria do erro da
   `serde_json` é a mesma nos dois casos.
 - **No atributo, um payload estragado pode passar por página de outro framework.** `data-page` é um nome comum, e um
