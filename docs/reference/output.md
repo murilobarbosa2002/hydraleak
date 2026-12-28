@@ -21,8 +21,9 @@ O desenho de cada linha está em aberto.
 ## O formato `text`
 
 **Situação:** Decidido, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
-Os campos e o desenho da linha estão em aberto.
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)). Os
+campos e o desenho da linha estão em aberto, menos a forma do caminho da chave
+([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
 
 O plano é cada achado trazer a página, o framework, o caminho da chave, a regra e a severidade. Proposta:
 
@@ -37,8 +38,10 @@ Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler 
 ## O formato `jsonl`
 
 **Situação:** Decidido, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
-Os campos estão em aberto.
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)). Os
+campos estão em aberto, menos a forma do caminho da chave, a mesma do `text`: `props.users[0].email`. Um nome vazio, que
+começa por número ou que tem um ponto ou outro símbolo vai entre colchetes e aspas, como `props.textos["pedidos.index"]`
+([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
 
 Cada linha é um objeto JSON: um achado, ou uma página que não foi lida. Proposta, com um campo `type` que separa o
 achado da página:

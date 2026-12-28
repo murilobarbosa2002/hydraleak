@@ -58,6 +58,7 @@ crates/hydraleak/
   src/extraction.rs           o que um extrator devolve
   src/framework.rs            a lista dos frameworks
   src/inertia.rs              o extrator do Inertia
+  src/places.rs               cada chave do payload, com o caminho dela
   src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
   src/bin/hydraleak/cli.rs    os argumentos
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
@@ -69,7 +70,6 @@ O que está planejado já tem lado:
 | Parte | Lado |
 | --- | --- |
 | Reconhecer e extrair os outros frameworks | Biblioteca, com um arquivo por framework |
-| Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar as regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |

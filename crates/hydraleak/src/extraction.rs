@@ -30,6 +30,7 @@ pub enum Unreadable {
     InvalidJson,
     UnexpectedShape,
     TooLarge,
+    TooDeep,
 }
 
 #[cfg(test)]

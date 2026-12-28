@@ -1,8 +1,8 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia, que o programa
-  ainda não usa, as convenções, os hooks, o CI e a publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia e o passo que
+  percorre as chaves, que o programa ainda não usa, as convenções, os hooks, o CI e a publicação de versões.
 
 ## Adicionado
 
@@ -60,6 +60,32 @@ emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-liv
 
 **Para quem usa:** nada muda ainda. O extrator existe, e falta o programa usá-lo.
 
+### O caminho de cada chave
+
+A biblioteca percorre um payload inteiro e entrega cada chave e cada item de lista, com o valor e o caminho. O programa
+ainda não a chama.
+
+**Por quê.** As regras precisam de cada chave e de cada valor, e quem lê um achado precisa saber onde o dado está. O
+caminho aparece em todo achado, e mudar a forma dele depois quebraria o script de quem lê a saída.
+
+**Como funciona.** O caminho é escrito como `props.users[0].email`. Um nome vazio, que começa por número ou que tem
+ponto, espaço ou outro símbolo vai entre colchetes e aspas. Um caractere de controle, um invisível e um acento escrito à
+parte saem escapados. Dois lugares do mesmo payload nunca têm o mesmo caminho. Ele só é escrito quando alguém o pede:
+uma chave de 1 MB com milhões de itens dentro esgotaria a memória.
+
+**Onde está.** `crates/hydraleak/src/places.rs`.
+
+**Limites.** Um caminho com mais de 127 passos é uma falha, sem resultado parcial. O tamanho de um caminho não tem
+limite, e muitos achados dentro de uma chave enorme ainda podem esgotar a memória. Uma chave repetida no mesmo objeto
+conta só com o último valor.
+
+**Testes.** Os casos de `places.rs`, com nomes hostis e todas as combinações de até três passos, e a lista exata dos
+caminhos de `props` nas quatro páginas do Inertia, em `tests/extractors.rs`.
+
+**Referências.** [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
+
+**Para quem usa:** nada muda ainda. Falta o programa usar este passo.
+
 ## Build e publicação
 
 ### Os hooks, o CI e a publicação de versões
@@ -114,7 +140,7 @@ saíram iguais com as imagens refeitas do zero.
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 18 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 19 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`.
@@ -125,8 +151,8 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora o extrator do Inertia, as páginas sobre extratores e regras descrevem o que foi planejado. O caminho
-por um fork não foi testado neste repositório, de hashes SHA-256.
+**Limites.** Fora o extrator do Inertia e o passo que percorre as chaves, as páginas sobre extratores e regras descrevem
+o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 
