@@ -233,7 +233,8 @@ com `rescue` falhar no servidor, ela continua em 2.
 
 Os hooks locais conferem formatação, `clippy`, testes, segredos, nomes de clientes, a escrita dos textos, a mensagem do
 commit e o nome da branch. O CI repete essas conferências, menos a dos nomes de clientes, e acrescenta a auditoria das
-dependências, o CodeQL e as regras do pull request. Uma tag assinada publica a versão, com hashes e atestado.
+dependências, o CodeQL, as regras do pull request e os testes no Rust mais antigo que o `Cargo.toml` promete. Uma tag
+assinada publica a versão, com hashes e atestado.
 
 **Por quê.** Um dado de cliente ou um segredo que chega a um repositório público não se desfaz, e o `hydraleak` lida com
 os dois. As conferências precisam existir antes do primeiro envio.
@@ -246,8 +247,8 @@ conversas resolvidas, e só o merge commit é aceito.
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
 **Limites.** A publicação de versões ainda não rodou neste repositório. A release imutável está desligada, e será ligada
-antes da primeira versão. O bloqueio de nomes de clientes só protege na máquina em que a lista existe, em
-`.git/blocked-clients.txt`: no CI, o hook passa com um aviso.
+antes da primeira versão. O job do Rust mais antigo não é obrigatório para o merge. O bloqueio de nomes de clientes só
+protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI, o hook passa com um aviso.
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),
