@@ -90,8 +90,8 @@ Para o Nuxt, está decidido, sem código
 O `--format wlbr` ainda não tem código.
 
 O HTML pode não trazer todos os dados. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
-dele. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados, em
-`_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
+dele, ou diz o nome de um dado que falhou no servidor. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou
+`swr` só traz o endereço dos dados, em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
 
 - diz que a página foi "examinada em parte" e mostra o nome ou o endereço;
 - aplica as regras ao que veio no HTML;
@@ -104,8 +104,9 @@ examinada em parte: conta.html: o Inertia busca depois: orders, stats
 1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
 ```
 
-A mensagem mostra dez nomes, e diz quantos mais existem. Um nome em branco ou com mais de 100 bytes sai como `(nome
-omitido)`.
+Quando o dado falhou no servidor, a frase é `o Inertia não conseguiu calcular: orders`. Se a página tem os dois casos,
+saem as duas frases, separadas por ponto e vírgula. Cada uma mostra dez nomes, e diz quantos mais existem. Um nome em
+branco ou com mais de 100 bytes sai como `(nome omitido)`.
 
 Se o HTML traz os dados e também o endereço, como no Nuxt 4 com `payloadExtraction` em `'client'`, a página conta como
 lida.
@@ -132,9 +133,8 @@ testada. No Phoenix 3.4.0, não funciona.
 - **Confira o `component` do arquivo novo: ele tem de ser igual ao nome que você mandou.** Se for outro, os dados não
   vieram: a sessão venceu e essa é a tela de login, ou o nome estava errado. As duas podem sair com 0, sem aviso, se a
   página não tiver um dado adiado.
-- **Procure `rescuedProps` no arquivo novo.** Se ele existir, o servidor falhou ao calcular os dados com esses nomes, e
-  eles não vieram. O programa ainda não avisa. É o que acontece com `Inertia::defer(..., rescue: true)`, visto no lab
-  com o 3.8.0.
+- **O arquivo novo ainda pode sair em parte.** Um dado de `Inertia::defer(..., rescue: true)` que falha no servidor não
+  vem, e o programa diz o nome dele.  Salvar de novo só ajuda se a falha passar.
 - **É mais uma requisição ao sistema testado,** e o servidor calcula todos os dados dela de uma vez.
 - **Cuidado com um cache na frente do site.** A resposta tem a mesma URL e é HTML: um cache que guarde a página de todos
   poderia guardar essa, com os dados a mais. No lab, o Laravel mandou `Cache-Control: no-cache, private`.

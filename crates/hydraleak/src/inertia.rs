@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use crate::extraction::{Extraction, Payload, Unreadable};
+use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
 
 const MARK: &str = "data-page";
@@ -10,6 +10,7 @@ const JSON_TYPE: &str = "application/json";
 const COMPONENT: &str = "component";
 const PROPS: &str = "props";
 const NAMES_ASKED_FOR_LATER: &str = "deferredProps";
+const NAMES_THAT_FAILED_ON_THE_SERVER: &str = "rescuedProps";
 const WHERE_THE_DATA_STARTS: &[&[&str]] = &[&[PROPS], &["flash"]];
 const LARGEST_PAYLOADS_OF_A_PAGE: usize = 10 * 1024 * 1024;
 
@@ -73,12 +74,16 @@ fn read_payload(text: &str) -> Result<Payload, Unreadable> {
         return Err(Unreadable::UnexpectedShape);
     }
     let route = content["url"].as_str().map(str::to_owned);
-    let mut left_out = BTreeSet::new();
+    let mut left_out = LeftOut::default();
+    gather_names(
+        &content[NAMES_THAT_FAILED_ON_THE_SERVER],
+        &mut left_out.failed_on_the_server,
+    );
     let asked_for_later = content
         .as_object_mut()
         .and_then(|page_object| page_object.remove(NAMES_ASKED_FOR_LATER));
     if let Some(names) = asked_for_later {
-        gather_names(names, &mut left_out);
+        gather_names(&names, &mut left_out.asked_for_later);
     }
     Ok(Payload {
         content,
@@ -88,10 +93,10 @@ fn read_payload(text: &str) -> Result<Payload, Unreadable> {
     })
 }
 
-fn gather_names(names: Value, gathered: &mut BTreeSet<String>) {
+fn gather_names(names: &Value, gathered: &mut BTreeSet<String>) {
     match names {
         Value::String(name) => {
-            gathered.insert(name);
+            gathered.insert(name.clone());
         }
         Value::Number(name) => {
             gathered.insert(name.to_string());
@@ -102,7 +107,7 @@ fn gather_names(names: Value, gathered: &mut BTreeSet<String>) {
             }
         }
         Value::Object(groups) => {
-            for (_, names) in groups {
+            for names in groups.values() {
                 gather_names(names, gathered);
             }
         }
@@ -125,6 +130,8 @@ mod tests {
         include_str!("../../../testdata/inertia/adapter-2-deferred-safe.html");
     const DEFERRED_SCRIPT: &str =
         include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html");
+    const RESCUED_SCRIPT: &str =
+        include_str!("../../../testdata/inertia/adapter-3-rescued-safe.html");
 
     fn read_only_payload(html: &str) -> Payload {
         let Extraction::Recognized(mut readings) = extract(html) else {
@@ -191,6 +198,7 @@ mod tests {
             (SAFE_SCRIPT, "/conta-segura"),
             (DEFERRED_ATTRIBUTE, "/conta-adiada"),
             (DEFERRED_SCRIPT, "/conta-adiada"),
+            (RESCUED_SCRIPT, "/conta-com-falha"),
         ] {
             let payload = read_only_payload(html);
             assert_eq!(payload.route.as_deref(), Some(route));
@@ -217,17 +225,26 @@ mod tests {
                 payload.content["props"],
                 json!({"errors": {}, "user": {"name": "Ana Exemplo"}})
             );
-            assert!(payload.left_out.iter().eq(["orders", "stats"]));
+            assert!(
+                payload
+                    .left_out
+                    .asked_for_later
+                    .iter()
+                    .eq(["orders", "stats"])
+            );
         }
+        let left_out = read_only_payload(RESCUED_SCRIPT).left_out;
+        assert!(left_out.asked_for_later.is_empty());
+        assert!(left_out.failed_on_the_server.iter().eq(["orders"]));
         for html in [LEAKY_ATTRIBUTE, SAFE_ATTRIBUTE, LEAKY_SCRIPT, SAFE_SCRIPT] {
-            assert!(read_only_payload(html).left_out.is_empty());
+            assert_eq!(read_only_payload(html).left_out, LeftOut::default());
         }
     }
 
     fn names_left_out(fields: &str) -> Vec<String> {
         let payload = format!(r#"{{"component":"A","props":{{"a":1}},{fields}}}"#);
         let in_each_place = [in_an_attribute(&payload), in_a_script(&payload)]
-            .map(|page| Vec::from_iter(read_only_payload(&page).left_out));
+            .map(|page| Vec::from_iter(read_only_payload(&page).left_out.asked_for_later));
         assert_eq!(in_each_place[0], in_each_place[1]);
         in_each_place[0].clone()
     }
@@ -279,6 +296,29 @@ mod tests {
     }
 
     #[test]
+    fn the_names_of_what_failed_on_the_server_come_apart_and_stay_in_the_content() {
+        let payload = r#"{"component":"A","props":{},"deferredProps":{"default":["b"]},"rescuedProps":["c","a"]}"#;
+        for page in [in_an_attribute(payload), in_a_script(payload)] {
+            let payload = read_only_payload(&page);
+            assert!(payload.left_out.asked_for_later.iter().eq(["b"]));
+            assert!(payload.left_out.failed_on_the_server.iter().eq(["a", "c"]));
+            assert_eq!(payload.content["rescuedProps"], json!(["c", "a"]));
+        }
+        for nothing in [
+            r#""rescuedProps":[]"#,
+            r#""rescuedProps":null"#,
+            r#""flash":{"rescuedProps":["a"]}"#,
+        ] {
+            let page = in_a_script(&format!(r#"{{"component":"A","props":{{}},{nothing}}}"#));
+            assert_eq!(
+                read_only_payload(&page).left_out,
+                LeftOut::default(),
+                "{nothing}"
+            );
+        }
+    }
+
+    #[test]
     fn a_page_cut_after_the_mark_is_a_failure_until_the_payload_ends() {
         for (html, end_of_payload) in [
             (LEAKY_ATTRIBUTE, "}\">"),
@@ -287,6 +327,7 @@ mod tests {
             (LEAKY_SCRIPT, "</script>"),
             (SAFE_SCRIPT, "</script>"),
             (DEFERRED_SCRIPT, "</script>"),
+            (RESCUED_SCRIPT, "</script>"),
         ] {
             let mark = html.find("data-page").unwrap() + "data-page".len();
             let end = html.find(end_of_payload).unwrap() + end_of_payload.len();

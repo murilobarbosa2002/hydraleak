@@ -1,7 +1,6 @@
-use std::collections::BTreeSet;
 use std::str::from_utf8;
 
-use crate::extraction::{Extraction, Unreadable};
+use crate::extraction::{Extraction, LeftOut, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
 use crate::rules::Rules;
@@ -22,7 +21,7 @@ pub enum Examination<'r> {
 pub struct FrameworkInPage<'r> {
     pub framework: Framework,
     pub payloads: Vec<Result<Vec<Finding<'r>>, Unreadable>>,
-    pub left_out: BTreeSet<String>,
+    pub left_out: LeftOut,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,12 +59,12 @@ fn examine_framework<'r>(
     let Extraction::Recognized(readings) = framework.extract(html) else {
         return None;
     };
-    let mut left_out = BTreeSet::new();
+    let mut left_out = LeftOut::default();
     let payloads = readings
         .into_iter()
         .map(|reading| {
             let payload = reading?;
-            left_out.extend(payload.left_out);
+            left_out.append(payload.left_out);
             search.find_in(&payload.content)
         })
         .collect();
@@ -223,7 +222,7 @@ mod tests {
         let later = |names: &str| {
             CLEAN.replace(
                 r#""props""#,
-                &format!(r#""deferredProps":{{"default":{names}}},"props""#),
+                &format!(r#""deferredProps":{{"default":{names}}},"rescuedProps":{names},"props""#),
             )
         };
         let page = [later(r#"["b","a"]"#), later(r#"["c","a"]"#), CUT.to_owned()].concat();
@@ -232,6 +231,8 @@ mod tests {
             panic!("a página não foi reconhecida");
         };
         assert_eq!(read[0].payloads.len(), 3);
-        assert!(read[0].left_out.iter().eq(["a", "b", "c"]));
+        let left_out = &read[0].left_out;
+        assert!(left_out.asked_for_later.iter().eq(["a", "b", "c"]));
+        assert_eq!(left_out.failed_on_the_server, left_out.asked_for_later);
     }
 }

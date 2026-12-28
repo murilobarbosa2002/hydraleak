@@ -127,11 +127,14 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
   com `0`. Ele não deixaria vermelho o CI de um site limpo, e daria verde a um dado que ninguém viu.
 - **O programa não faz a segunda requisição,** mesmo sendo a URL que ele recebeu
   ([ADR-0016](0016-hydraleak-only-requests-the-urls-it-receives.md)).
+- **O dado que falhou no servidor também falta.** Um dado adiado com `rescue: true` que falha sai da resposta, e o nome
+  dele fica em `rescuedProps`. A página diz isso, e sai como "examinada em parte", com uma frase própria: o servidor já
+  tentou, e salvar a página de novo pode não resolver.
 - **Basta o nome.** Um dado com esse nome já no HTML não muda nada: o navegador o pede de novo, e a resposta não está na
   página.
 - **"Não lida" vence.** Se outra parte da página não foi lida, ela conta como não lida, e a mensagem diz as duas coisas.
-- **A mensagem mostra no máximo dez nomes,** e quantos faltam. Um nome em branco ou com mais de 100 bytes na tela sai
-  como `(nome omitido)`. Os dois números são uma escolha.
+- **A mensagem mostra no máximo dez nomes de cada caso,** e quantos faltam. Um nome em branco ou com mais de 100 bytes
+  na tela sai como `(nome omitido)`. Os dois números são uma escolha.
 - **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
   aparece.
 
@@ -150,7 +153,7 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o JSONL.
 - **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
   dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
-  é um dado marcado com `rescue` que falhou no servidor: o nome dele vai em `rescuedProps`, que o programa não lê.
+  é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
 - Uma página antiga em Latin-1, sem framework conhecido, sai com `2`, porque tem bytes que não são UTF-8. Com um

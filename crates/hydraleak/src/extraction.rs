@@ -14,7 +14,21 @@ pub struct Payload {
     pub content: Value,
     pub route: Option<String>,
     pub data_starts_at: &'static [&'static [&'static str]],
-    pub left_out: BTreeSet<String>,
+    pub left_out: LeftOut,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LeftOut {
+    pub asked_for_later: BTreeSet<String>,
+    pub failed_on_the_server: BTreeSet<String>,
+}
+
+impl LeftOut {
+    pub fn append(&mut self, mut other: Self) {
+        self.asked_for_later.append(&mut other.asked_for_later);
+        self.failed_on_the_server
+            .append(&mut other.failed_on_the_server);
+    }
 }
 
 impl fmt::Debug for Payload {
@@ -47,7 +61,10 @@ mod tests {
             content: json!({"props": {"password": "senha-ficticia"}}),
             route: Some("/conta/token-ficticio".to_owned()),
             data_starts_at: &[&["props"]],
-            left_out: BTreeSet::from(["nome-ficticio".to_owned()]),
+            left_out: LeftOut {
+                asked_for_later: BTreeSet::from(["nome-ficticio".to_owned()]),
+                failed_on_the_server: BTreeSet::from(["falha-ficticia".to_owned()]),
+            },
         };
         let shown = format!("{:?}", Extraction::Recognized(vec![Ok(payload)]));
         assert!(

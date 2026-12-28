@@ -149,6 +149,7 @@ não lida: vazio.html: o arquivo está vazio
 não lida: paginas: é uma pasta; passe os arquivos dela
 não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
+examinada em parte: conta-inteira.html: o Inertia não conseguiu calcular: orders
 sem framework conhecido: sobre.html
 ```
 
@@ -212,7 +213,8 @@ exit "$code"
 
 - **Trate o 2 como falha.** Ignorá-lo deixa o CI verde quando nada foi examinado.
 - **Uma página do Inertia que busca dados depois sai com 2,** mesmo sem vazamento. Ponha no `curl` o [cabeçalho que traz
-  tudo](how-it-works.md#como-ver-o-resto), e o código volta a dizer se há achado.
+  tudo](how-it-works.md#como-ver-o-resto), e o código volta a dizer se há achado. Se um dado com `rescue` falhar no
+  servidor, a página continua em parte.
 - **Deixe fora deste passo uma página do Nuxt que só traz o endereço dos dados.** Ela é [examinada em
   parte](how-it-works.md#uma-página-examinada-em-parte) e nunca sai com 0, mesmo sem vazamento. Confira o
   `_payload.json` à parte.
