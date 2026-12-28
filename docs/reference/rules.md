@@ -1,15 +1,14 @@
 # Regras
 
-O que uma regra olha, como conferir um achado e o arquivo de regras. **As regras de nome de chave existem.** As de valor
-são planejadas. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O que uma regra olha, como conferir um achado e o arquivo de regras. Umas regras olham o nome da chave, e outras, a
+forma do valor. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 Quem vai escrever uma regra para o projeto lê
 [extratores e regras](../contributing/extractors-and-rules.md#como-entra-uma-regra).
 
 ## O que é uma regra
 
-**Situação:** As de nome de chave existem
-([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). As de valor são planejadas.
+**Situação:** Existe ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 
 Uma regra diz que nome de chave, ou que forma de valor, não deveria estar numa página. As mesmas regras valem para todos
 os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
@@ -17,7 +16,7 @@ os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
 | A regra olha | O que ela acha no exemplo | O que ela não sabe |
 | --- | --- | --- |
 | O nome da chave | `"password": "$2b$10$exemplo"` | Se o valor é mesmo uma senha. Fora de uma chave como `translations`, um rótulo que vale "Senha" também é achado |
-| O valor | `"document": "529.982.247-25"` | Se o número é o CPF de alguém. Um em cada cem números de 11 dígitos passa na conta do CPF |
+| O valor | `"document": "529.982.247-25"` | Se o número é o CPF de alguém. Um CPF só com dígitos não é achado, porque um em cada cem números de 11 dígitos passa na conta |
 
 ## As regras de hoje
 
@@ -31,26 +30,35 @@ os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
 | `secret` | `high` | Segredo de servidor ou chave privada: `client_secret`, `private_key` | O `client_secret` de um pagamento da Stripe |
 | `two-factor` | `high` | Segredo ou código de recuperação do segundo fator | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
+| `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
+| `jwt-value` | `medium` | Um valor que é um JWT | Quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
+| `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
+| `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
+
+**As que terminam em `-value` olham o valor,** com qualquer nome de chave. As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados, nem `password_reset_url`.
+- **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1 ou mascarado, como
   `***.982.247-**`.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada.
-- **Uma chave que casa com duas regras** dá dois achados.
+- **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`.
+- **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
+  por causa dele.
 
 O que elas deixam passar está nas [consequências do
 ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências).
 
 ## Como conferir um achado
 
-**Situação:** Existe para as regras de nome de chave, em páginas do Inertia. O que esta seção diz do Livewire, do Nuxt e das
-regras de valor é planejado.
+**Situação:** Existe, em páginas do Inertia. O que esta seção diz do Livewire e do Nuxt é planejado.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
 do caminho, como `password`, e responda:
 
-1. **O valor é o que a regra diz?** Um número de pedido pode ter a forma de um CPF.
+1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um JWT pode ser uma chave pública, e
+   `logo@2x.png` tem a forma de um e-mail.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
@@ -90,8 +98,8 @@ planejado.
   não é preciso baixar nada.
 - **As suas regras** vão num arquivo seu, passado por uma opção que ainda não tem nome. Se elas se somam às do projeto
   ou as substituem está em aberto.
-- **Cada regra** tem um identificador, a severidade, uma descrição, as palavras que procura e exemplos do que acha e do
-  que ignora. Um arquivo com erro, ou com um exemplo que não bate, é recusado inteiro.
+- **Cada regra** tem um identificador, a severidade, uma descrição, as palavras ou as expressões regulares que procura e
+  exemplos do que acha e do que ignora. Um arquivo com erro, ou com um exemplo que não bate, é recusado inteiro.
 - **O identificador sai em cada achado.** Se você filtra a saída por ele, veja no
   [changelog](../releases/README.md) se uma regra foi renomeada antes de trocar de versão.
 

@@ -155,9 +155,15 @@ fn the_rules_find_nothing_in_any_safe_page_and_something_in_every_leaky_one() {
 #[test]
 fn the_leaky_pages_of_inertia_give_these_findings() {
     let expected = [
+        ("cpf-value", "props.orders[0].customer.document"),
+        ("email-value", "props.orders[0].customer.email"),
         ("password", "props.orders[0].customer.password"),
+        ("password-hash-value", "props.orders[0].customer.password"),
         ("access-token", "props.orders[0].customer.remember_token"),
+        ("cpf-value", "props.user.document"),
+        ("email-value", "props.user.email"),
         ("password", "props.user.password"),
+        ("password-hash-value", "props.user.password"),
         ("access-token", "props.user.remember_token"),
     ]
     .map(|(rule, path)| (rule.to_owned(), path.to_owned()));

@@ -50,11 +50,17 @@ impl<'r> PageSearch<'r> {
                 Some(Surroundings::Data) | None => Surroundings::Data,
             };
             around_each_step.push(around);
-            if !gives_something_away(place.value, around) {
-                return Vec::new();
-            }
-            rules
-                .matching(key, &words)
+            let is_worth_naming = gives_something_away(place.value, around);
+            let by_the_key = rules
+                .that_find_the_key(key, &words)
+                .filter(|_| is_worth_naming);
+            let by_the_value = rules.each().filter(|rule| {
+                holds_a_text(place.value, &|text| {
+                    !is_label(text, around) && rule.finds_the_value(text)
+                })
+            });
+            by_the_key
+                .chain(by_the_value)
                 .map(|rule| Finding {
                     rule,
                     path: self.write_path(place),
@@ -77,10 +83,7 @@ fn gives_something_away(value: &Value, around: Surroundings) -> bool {
     match value {
         Value::Null | Value::Bool(_) | Value::Object(_) => false,
         Value::Number(number) => ![Some(0.0), Some(1.0)].contains(&number.as_f64()),
-        Value::String(text) => {
-            let is_label = around == Surroundings::TextOfTheScreen && looks_like_a_label(text);
-            !(says_nothing(text) || is_masked(text) || is_label)
-        }
+        Value::String(text) => !(says_nothing(text) || is_masked(text) || is_label(text, around)),
         Value::Array(items) => items.iter().any(|item| gives_something_away(item, around)),
     }
 }
@@ -96,8 +99,17 @@ fn is_masked(text: &str) -> bool {
     !text.contains(has_something_to_show) || text.contains("***") || text.contains("•••")
 }
 
-fn looks_like_a_label(text: &str) -> bool {
-    text.trim().contains(char::is_whitespace) || !text.contains(char::is_numeric)
+fn is_label(text: &str, around: Surroundings) -> bool {
+    around == Surroundings::TextOfTheScreen
+        && (text.trim().contains(char::is_whitespace) || !text.contains(char::is_numeric))
+}
+
+fn holds_a_text(value: &Value, is_wanted: &impl Fn(&str) -> bool) -> bool {
+    match value {
+        Value::String(text) => is_wanted(text),
+        Value::Array(items) => items.iter().any(|item| holds_a_text(item, is_wanted)),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Object(_) => false,
+    }
 }
 
 #[cfg(test)]
@@ -142,6 +154,7 @@ mod tests {
                 ("token", "props.accounts[1].token"),
                 ("two-factor", "props.accounts[1].two_factor_secret"),
                 ("cpf", "props.user.cpf"),
+                ("cpf-value", "props.user.cpf"),
                 ("password", "props.user.password"),
             ]
         );
@@ -215,7 +228,7 @@ mod tests {
             found_in(&content),
             [("token".to_owned(), "password.token".to_owned())]
         );
-        let content = json!({"password": [{"cpf": "529.982.247-25"}]});
+        let content = json!({"password": [{"cpf": "52998224725"}]});
         assert_eq!(
             found_in(&content),
             [("cpf".to_owned(), "password[0].cpf".to_owned())]
@@ -286,6 +299,97 @@ mod tests {
             .map(|(_, path)| path)
             .collect();
         assert_eq!(paths, ["a.password", "password"]);
+    }
+
+    fn rules_that_find(content: &Value) -> Vec<String> {
+        found_in(content)
+            .into_iter()
+            .map(|(rule, _)| rule)
+            .collect()
+    }
+
+    const HASH: &str = "$2y$12$KzOTNyrnp2V2ZiIpxTLHreZzhwCizqA.YeIuDy0Nm7f/dWABlQXoS";
+    const JWT: &str = "eyJhbGciOiJub25lIn0.eyJzdWIiOiI3In0.";
+
+    #[test]
+    fn a_value_with_a_known_shape_is_found_under_any_key() {
+        for (value, rule) in [
+            (HASH, "password-hash-value"),
+            (JWT, "jwt-value"),
+            ("529.982.247-25", "cpf-value"),
+            ("ana@loja.exemplo", "email-value"),
+            (" \t\r\nana@loja.exemplo\n", "email-value"),
+        ] {
+            for key in ["document", "user_name", "password_hint", "", "campo"] {
+                let content = json!({"props": object(key.to_owned(), json!(value))});
+                assert!(
+                    rules_that_find(&content).contains(&rule.to_owned()),
+                    "{key}: {value}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_value_that_is_only_similar_is_not_found() {
+        for value in [
+            json!(52_998_224_725_u64),
+            json!("52998224725"),
+            json!("529.982.247-24"),
+            json!("111.111.111-11"),
+            json!("(00) 90000-1234"),
+            json!("00900001234"),
+            json!(&HASH[..59]),
+            json!("$2y$12$exemplo"),
+            json!("Fale com ana@loja.exemplo"),
+            json!("git@github.com:loja/app.git"),
+            json!("\u{a0}ana@loja.exemplo"),
+            json!(format!("Bearer {JWT}")),
+            json!("eyJhbGciOiJub25lIn0"),
+            json!({"a": null}),
+            json!(["só texto", 7]),
+        ] {
+            assert_eq!(
+                rules_that_find(&json!({"campo": value})),
+                [""; 0],
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_list_gives_one_finding_for_each_rule_at_its_key() {
+        let content =
+            json!({"contatos": ["ana@loja.exemplo", ["bia@loja.exemplo", "529.982.247-25"], 7]});
+        let expected = [("cpf-value", "contatos"), ("email-value", "contatos")];
+        assert_eq!(
+            found_in(&content),
+            expected.map(|(rule, path)| (rule.to_owned(), path.to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_hash_in_a_key_with_the_name_of_a_password_gives_two_findings() {
+        assert_eq!(
+            rules_that_find(&json!({"password": HASH})),
+            ["password", "password-hash-value"]
+        );
+    }
+
+    #[test]
+    fn a_value_under_a_label_is_found_only_if_it_does_not_look_like_text_of_the_screen() {
+        assert_eq!(
+            rules_that_find(&json!({"errors": {"campo": "ana@loja.exemplo"}})),
+            [""; 0]
+        );
+        assert_eq!(
+            rules_that_find(&json!({"errors": {"campo": "529.982.247-25"}})),
+            ["cpf-value"]
+        );
+        assert_eq!(
+            rules_that_find(&json!({"translations": {"campo": HASH}})),
+            ["password-hash-value"]
+        );
     }
 
     #[test]

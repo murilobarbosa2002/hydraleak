@@ -19,8 +19,8 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | --- | --- | --- |
 | Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
-| Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave |
-| Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
+| Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave e as quatro de valor |
+| Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
 | O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída e a saída fechada |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
@@ -30,9 +30,8 @@ local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o
 
 ## Extratores e regras
 
-Destes testes, hoje existem os do extrator do Inertia e os das regras de nome de chave, sem o fuzzing. O caminho
-completo de um extrator e de uma regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes
-têm de provar.
+Destes testes, hoje existem os do extrator do Inertia e os das regras, sem o fuzzing. O caminho completo de um extrator
+e de uma regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
 
 - **Toda regra tem um caso positivo e um negativo.** Sem o negativo, uma regra que aponta tudo passa. O negativo é o
   parecido mais provável: para o nome `password`, `password_reset_url`.

@@ -24,8 +24,10 @@ deu. Os outros foram escritos à mão, e os marcados como proposta podem mudar.
 
 ```text
 $ hydraleak --html conta.html
-high    password      Inertia  conta.html  props.user.password
-1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+medium  cpf-value            Inertia  conta.html  props.orders[0].document
+medium  email-value          Inertia  conta.html  props.user.email
+high    password             Inertia  conta.html  props.user.password
+1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
 ```
 
 - **Cada achado é uma linha:** a [severidade](rules.md#severidade), a [regra](rules.md#as-regras-de-hoje), o framework,
@@ -39,8 +41,6 @@ high    password      Inertia  conta.html  props.user.password
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
 - **O nome do arquivo sai como você o passou,** menos um caractere de controle ou invisível, que sai como `\u{1b}`.
-
-O e-mail e o CPF desta página não saem: as regras que olham o valor ainda não existem.
 
 Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`, quando ele existir.
 
