@@ -1,8 +1,9 @@
-# ADR-0020: Uma regra é uma lista de palavras, com exemplos que a provam
+# ADR-0020: Uma regra é uma lista de palavras ou de formas de valor, com exemplos que a provam
 
 ## Status
 
-Aceito (2026-12-28)
+Aceito (2026-12-28). Emendado no mesmo dia: entram as regras que olham a forma do valor, com expressões regulares, e
+está decidido quando a `version` sobe.
 
 ## Contexto
 
@@ -17,8 +18,8 @@ Dois erros são fáceis:
 
 ### Os caminhos descartados
 
-- **Uma expressão regular por regra.** Uma só, gerada para `password`, teve 1.013 caracteres para separar as palavras e
-  as exceções, e Rust, Go e Java discordam no que `\d`, `\w` e `$` aceitam.
+- **Uma expressão regular para o nome da chave.** Uma só, gerada para `password`, teve 1.013 caracteres para separar as
+  palavras e as exceções, e Rust, Go e Java discordam no que `\d`, `\w` e `$` aceitam.
 - **Uma lista de exceções em cada regra.** `url` e `at` se repetiriam em quase todas, e uma esquecida viraria ruído.
 - **Cortar achados quando são muitos.** Quem lê teria de saber que a lista está incompleta, e uma conta à parte é fácil
   de não mostrar.
@@ -36,18 +37,21 @@ Dois erros são fáceis:
 | --- | --- |
 | `version` | `1`. Um programa que não conhece o número recusa o arquivo |
 | `interface_text` | Palavras de uma chave que guarda texto de tela, como `translations` |
-| `unless_words` | Palavras que desligam qualquer regra, como `url` |
+| `unless_words` | Palavras que desligam as regras de nome de chave, como `url` |
 | `id` | Letras minúsculas sem acento, algarismos e hífen, a começar por uma letra. Sai em cada achado |
 | `severity` | `high`, `medium` ou `low` |
 | `description` | Em português: o que é o dado, e quando o achado é esperado |
 | `key_words` | Palavras em qualquer posição do nome da chave |
 | `whole_keys` | A chave inteira, sem acento e sem contar maiúsculas. Separa `token` de `_token` |
-| `examples` | Em `found`, chaves que a regra acha. Em `ignored`, as que ela deixa passar |
+| `value_patterns` | Expressões regulares da [forma do valor](#a-forma-de-um-valor) |
+| `value_check` | Uma conta que o valor também precisa passar. Hoje só existe `cpf` |
+| `examples` | Em `found`, o que a regra acha. Em `ignored`, o que ela deixa passar. São chaves numa regra de nome e valores numa regra de valor |
 
-- **Cada regra tem `key_words`, `whole_keys` ou os dois.** Uma palavra é escrita em letras minúsculas sem acento e
-  algarismos, e duas seguidas são ligadas por `_`.
+- **Uma regra olha a chave ou o valor, nunca os dois.** A de nome tem `key_words`, `whole_keys` ou os dois. A de valor
+  tem `value_patterns`, e o `value_check` se precisar.
+- Uma palavra é escrita em letras minúsculas sem acento e algarismos, e duas seguidas são ligadas por `_`.
 - **Um arquivo com erro é recusado inteiro:** um campo desconhecido, um `id` repetido, uma palavra que nunca seria
-  comparada ou um exemplo que não bate.
+  comparada, uma expressão fora do subconjunto ou um exemplo que não bate.
 - **O nome simples, como `cpf`, é da regra que olha a chave.** A que olha o valor, sobre o mesmo assunto, ganha um
   sufixo: `cpf-value`.
 
@@ -59,7 +63,27 @@ Letra, número e maiúscula são o que o Unicode diz.
 
 Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToken`, `APIToken` e `apitoken`.
 
-### Que valor conta
+### A forma de um valor
+
+- **O valor inteiro tem de casar com uma das expressões,** fora o espaço, a tabulação e a quebra de linha das pontas.
+  "Fale com ana@loja.exemplo" não é achado.
+- **Só um texto é comparado.** Um número JSON não: um CPF que começa por zero já perdeu o zero, e completar com zeros
+  faria de 1% dos horários um CPF.
+- **As expressões usam um subconjunto que Rust, Go e Java leem igual.** Pode: texto em ASCII, `\` antes de pontuação
+  (menos `<` e `>`), `[...]`, `(?:...)`, `|`, `?`, `*`, `+` e `{n,m}` até 1000, sem zero à esquerda. Não pode: `^`, `$`,
+  `.` sem barra, `\d`, `\w`, `\s`, `(?i)`, `[^...]`, `&&` e um grupo repetido, que estourou a pilha do Java num teste.
+  `value_pattern.rs` recusa o que não está na lista.
+- **O CPF só é achado com pontos e traço,** e se os dígitos verificadores batem. Um em cada cem números de 11 dígitos
+  passa na conta: numa página com 200 telefones, isso daria ao menos um falso em 87% dos sorteios.
+- **`unless_words` não vale aqui:** uma palavra como `name` explica um nome, e não muda o que o valor é.
+  `interface_text` vale, com as duas condições do rótulo de tela.
+- **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
+  [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
+  [JWT](https://www.rfc-editor.org/rfc/rfc7519),
+  [e-mail](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address) e a [conta do
+  CPF](http://web.archive.org/web/20230114144555/http://www.receita.fazenda.gov.br/aplicacoes/atcta/cpf/funcoes.js).
+
+### Que valor conta numa regra de nome
 
 - **Não contam:** nulo, `true`, `false`, 0 e 1, também escritos como texto; um texto sem letra nem algarismo diferente
   de zero; um texto com três `*` ou `•` seguidos; e um objeto, cujas chaves são olhadas uma a uma.
@@ -75,7 +99,8 @@ outro ataque.
 
 ### Os achados
 
-- **Duas regras no mesmo lugar dão dois achados.**
+- **Duas regras no mesmo lugar dão dois achados,** como `password` e `password-hash-value` num hash.
+- **Uma lista dá um achado por regra,** na chave dela.
 - **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
   caminhos da página, somando os payloads, já chegaram a 10 MiB. O achado sai com a regra, e com o caminho ausente.
 
@@ -86,18 +111,31 @@ outro ataque.
 - **Um nome colado só é achado se está na lista:** `novasenha` sim, `senhausuario` e `CPFcliente` não. O plural também
   não: `access_tokens` passa.
 - **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password` e `totp_secret_uri`.
-- **Passam calados** a senha `0000`, uma senha com `***` no meio, `password: {"hash": "..."}` e, debaixo de
-  `translations` ou `errors`, uma senha só de letras ou com espaço.
-- **São acusados à toa** `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
+- **Passam calados nas regras de nome** a senha `0000`, uma senha com `***` no meio, `password: {"hash": "..."}` e,
+  debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
+- **O e-mail da própria conta é achado.** O kit do Laravel manda a conta logada em toda página, então toda página com
+  login de um app feito com ele sai com o código 1.
+- **Passam calados nas regras de valor** o CPF só com dígitos, que Pix e Mercado Pago usam, um token depois de `Bearer`,
+  "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, e um e-mail sem algarismo debaixo de
+  `errors`.
+- **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
+  casaria.
+- A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
+  `--release`, uma página com um valor só, de 10 MiB, levou até 3 segundos.
+- **São acusados à toa** a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de
+  arquivo como `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
   pagamento da Stripe, que manda `client_secret`.
 - `is_admin` e `api_key` ainda não têm regra, e cada um espera uma issue. Um `is_admin: true` é o que a tela usa para
   mostrar o menu, e uma `api_key` pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
-- **Nada foi medido em páginas reais.** As palavras vêm da documentação pública do Laravel, da Stripe, do Supabase e da
-  AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois tetos
-  são uma escolha.
-- **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Se ele sobe a `version` está em aberto, e a
-  issue das regras de valor decide.
+- **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
+  exemplos das especificações de API da Stripe, do GitHub, do GitLab, do Kubernetes, do Supabase Auth e do Pix,
+  respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
+  exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, da Stripe, do Supabase e da AWS, de
+  contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois tetos são uma
+  escolha.
+- **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
+  campo novo sobe a `version`. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
 - Com letras raras do Unicode, um leitor em Go ou em Java pode comparar diferente.
 
 ## Rever quando

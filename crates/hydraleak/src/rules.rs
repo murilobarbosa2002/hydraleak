@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use serde::Deserialize;
 
+use crate::cpf;
 use crate::key_words::KeyWords;
+use crate::value_pattern::ValuePattern;
 
 const KNOWN_VERSION: u64 = 1;
 const RULES_OF_THE_PROJECT: &str = include_str!("../../../rules/rules.yaml");
@@ -31,8 +33,25 @@ pub struct Rule {
     pub id: String,
     pub severity: Severity,
     pub description: String,
-    key_words: Vec<String>,
-    whole_keys: Vec<String>,
+    target: Target,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Target {
+    Key {
+        words: Vec<String>,
+        whole: Vec<String>,
+    },
+    Value {
+        patterns: Vec<ValuePattern>,
+        check: Option<ValueCheck>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ValueCheck {
+    Cpf,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -49,11 +68,14 @@ pub enum InvalidRules {
     InvalidId(String),
     RepeatedId(String),
     WithoutDescription(String),
-    WithoutNames(String),
+    WithoutTarget(String),
     WithoutExamples(String),
     InvalidName(String),
-    ExampleNotFound { rule: String, key: String },
-    ExampleNotIgnored { rule: String, key: String },
+    InvalidPattern(String),
+    KeyAndValue(String),
+    CheckWithoutPatterns(String),
+    ExampleNotFound { rule: String, example: String },
+    ExampleNotIgnored { rule: String, example: String },
 }
 
 #[derive(Deserialize)]
@@ -81,6 +103,9 @@ struct RuleInFile {
     key_words: Vec<String>,
     #[serde(default)]
     whole_keys: Vec<String>,
+    #[serde(default)]
+    value_patterns: Vec<String>,
+    value_check: Option<ValueCheck>,
     examples: Examples,
 }
 
@@ -133,11 +158,19 @@ impl Rules {
             .unwrap_or(0)
     }
 
-    pub(crate) fn matching(&self, key: &str, words: &KeyWords) -> impl Iterator<Item = &Rule> {
+    pub(crate) fn that_find_the_key(
+        &self,
+        key: &str,
+        words: &KeyWords,
+    ) -> impl Iterator<Item = &Rule> {
         let is_harmless = contain_any(words, &self.unless_words);
         self.list
             .iter()
-            .filter(move |rule| !is_harmless && rule.matches(key, words))
+            .filter(move |rule| !is_harmless && rule.finds_the_key(key, words))
+    }
+
+    pub(crate) fn each(&self) -> impl Iterator<Item = &Rule> {
+        self.list.iter()
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, words: &KeyWords) -> bool {
@@ -145,20 +178,22 @@ impl Rules {
     }
 
     fn check_examples(&self, rule: &Rule, examples: &Examples) -> Result<(), InvalidRules> {
-        let is_found = |key: &String| {
-            self.matching(key, &KeyWords::of(key))
-                .any(|found| found.id == rule.id)
+        let is_found = |example: &String| match rule.target {
+            Target::Key { .. } => self
+                .that_find_the_key(example, &KeyWords::of(example))
+                .any(|found| found.id == rule.id),
+            Target::Value { .. } => rule.finds_the_value(example),
         };
-        if let Some(key) = examples.found.iter().find(|key| !is_found(key)) {
+        if let Some(example) = examples.found.iter().find(|example| !is_found(example)) {
             return Err(InvalidRules::ExampleNotFound {
                 rule: rule.id.clone(),
-                key: key.clone(),
+                example: example.clone(),
             });
         }
-        if let Some(key) = examples.ignored.iter().find(|key| is_found(key)) {
+        if let Some(example) = examples.ignored.iter().find(|example| is_found(example)) {
             return Err(InvalidRules::ExampleNotIgnored {
                 rule: rule.id.clone(),
-                key: key.clone(),
+                example: example.clone(),
             });
         }
         Ok(())
@@ -166,12 +201,37 @@ impl Rules {
 }
 
 impl Rule {
-    fn matches(&self, key: &str, words: &KeyWords) -> bool {
-        contain_any(words, &self.key_words)
-            || self
-                .whole_keys
-                .iter()
-                .any(|whole| whole.eq_ignore_ascii_case(key))
+    fn finds_the_key(&self, key: &str, words: &KeyWords) -> bool {
+        match &self.target {
+            Target::Key {
+                words: names,
+                whole,
+            } => {
+                contain_any(words, names) || whole.iter().any(|name| name.eq_ignore_ascii_case(key))
+            }
+            Target::Value { .. } => false,
+        }
+    }
+
+    pub(crate) fn finds_the_value(&self, value: &str) -> bool {
+        match &self.target {
+            Target::Key { .. } => false,
+            Target::Value { patterns, check } => {
+                let value = value.trim_matches([' ', '\t', '\r', '\n']);
+                patterns
+                    .iter()
+                    .any(|pattern| pattern.matches_the_whole(value))
+                    && check.is_none_or(|check| check.accepts(value))
+            }
+        }
+    }
+}
+
+impl ValueCheck {
+    fn accepts(self, value: &str) -> bool {
+        match self {
+            Self::Cpf => cpf::is_valid(value),
+        }
     }
 }
 
@@ -190,24 +250,54 @@ fn read_rule(rule: RuleInFile) -> Result<(Rule, Examples), InvalidRules> {
     if rule.description.trim().is_empty() {
         return Err(InvalidRules::WithoutDescription(rule.id));
     }
-    if rule.key_words.is_empty() && rule.whole_keys.is_empty() {
-        return Err(InvalidRules::WithoutNames(rule.id));
-    }
     if rule.examples.found.is_empty() || rule.examples.ignored.is_empty() {
         return Err(InvalidRules::WithoutExamples(rule.id));
     }
-    let is_comparable = |key: &String| !key.is_empty() && key.is_ascii();
-    if let Some(key) = rule.whole_keys.iter().find(|key| !is_comparable(key)) {
-        return Err(InvalidRules::InvalidName(key.clone()));
-    }
+    let target = read_target(&rule)?;
     let read = Rule {
         id: rule.id,
         severity: rule.severity,
         description: rule.description,
-        key_words: read_names(rule.key_words)?,
-        whole_keys: rule.whole_keys,
+        target,
     };
     Ok((read, rule.examples))
+}
+
+fn read_target(rule: &RuleInFile) -> Result<Target, InvalidRules> {
+    let has_names = !rule.key_words.is_empty() || !rule.whole_keys.is_empty();
+    let has_patterns = !rule.value_patterns.is_empty();
+    match (has_names, has_patterns) {
+        (_, false) if rule.value_check.is_some() => {
+            Err(InvalidRules::CheckWithoutPatterns(rule.id.clone()))
+        }
+        (false, false) => Err(InvalidRules::WithoutTarget(rule.id.clone())),
+        (true, true) => Err(InvalidRules::KeyAndValue(rule.id.clone())),
+        (true, false) => Ok(Target::Key {
+            words: read_names(rule.key_words.clone())?,
+            whole: read_whole_keys(&rule.whole_keys)?,
+        }),
+        (false, true) => Ok(Target::Value {
+            patterns: read_patterns(&rule.value_patterns)?,
+            check: rule.value_check,
+        }),
+    }
+}
+
+fn read_whole_keys(keys: &[String]) -> Result<Vec<String>, InvalidRules> {
+    let is_comparable = |key: &String| !key.is_empty() && key.is_ascii();
+    match keys.iter().find(|key| !is_comparable(key)) {
+        Some(key) => Err(InvalidRules::InvalidName(key.clone())),
+        None => Ok(keys.to_vec()),
+    }
+}
+
+fn read_patterns(patterns: &[String]) -> Result<Vec<ValuePattern>, InvalidRules> {
+    patterns
+        .iter()
+        .map(|text| {
+            ValuePattern::read(text).ok_or_else(|| InvalidRules::InvalidPattern(text.clone()))
+        })
+        .collect()
 }
 
 fn is_easy_to_filter_by(id: &str) -> bool {
@@ -277,6 +367,10 @@ rules:
                 ("secret", Severity::High),
                 ("two-factor", Severity::High),
                 ("cpf", Severity::Medium),
+                ("password-hash-value", Severity::High),
+                ("jwt-value", Severity::Medium),
+                ("cpf-value", Severity::Medium),
+                ("email-value", Severity::Medium),
             ]
         );
     }
@@ -385,7 +479,7 @@ rules:
             (
                 "    key_words: [password, nova_senha]\n    whole_keys: [_senha]\n",
                 "",
-                InvalidRules::WithoutNames(id()),
+                InvalidRules::WithoutTarget(id()),
             ),
         ] {
             assert_eq!(refusal(old, new), expected);
@@ -425,20 +519,132 @@ rules:
         }
     }
 
+    const VALID_FOR_VALUES: &str = r"
+version: 1
+interface_text: []
+unless_words: []
+rules:
+  - id: cpf-value
+    severity: medium
+    description: Um CPF.
+    value_patterns: ['[0-9]{3}-[0-9]{8}', '[0-9]{11}']
+    value_check: cpf
+    examples:
+      found: ['529-98224725', '52998224725']
+      ignored: ['52998224724', '529.98224725']
+";
+
+    #[test]
+    fn a_rule_of_value_has_patterns_and_examples_of_values() {
+        assert_eq!(
+            Rules::read(VALID_FOR_VALUES).unwrap().list[0].id,
+            "cpf-value"
+        );
+        let id = || "cpf-value".to_owned();
+        for (old, new, expected) in [
+            (
+                "    severity: medium\n",
+                "    severity: medium\n    key_words: [cpf]\n",
+                InvalidRules::KeyAndValue(id()),
+            ),
+            (
+                "    severity: medium\n",
+                "    severity: medium\n    whole_keys: [cpf]\n",
+                InvalidRules::KeyAndValue(id()),
+            ),
+            (
+                "['[0-9]{3}-[0-9]{8}', '[0-9]{11}']",
+                "[]",
+                InvalidRules::CheckWithoutPatterns(id()),
+            ),
+            (
+                "'[0-9]{11}'",
+                r"'\d{11}'",
+                InvalidRules::InvalidPattern(r"\d{11}".to_owned()),
+            ),
+            (
+                "found: [",
+                "found: ['1',",
+                InvalidRules::ExampleNotFound {
+                    rule: id(),
+                    example: "1".to_owned(),
+                },
+            ),
+            (
+                "ignored: [",
+                "ignored: ['52998224725',",
+                InvalidRules::ExampleNotIgnored {
+                    rule: id(),
+                    example: "52998224725".to_owned(),
+                },
+            ),
+        ] {
+            assert_eq!(VALID_FOR_VALUES.matches(old).count(), 1, "{old}");
+            assert_eq!(
+                Rules::read(&VALID_FOR_VALUES.replace(old, new)),
+                Err(expected),
+                "{new}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_check_is_known_and_only_goes_with_patterns() {
+        let unknown = VALID_FOR_VALUES.replace("value_check: cpf", "value_check: cnpj");
+        assert!(matches!(
+            Rules::read(&unknown),
+            Err(InvalidRules::Unreadable(_))
+        ));
+        assert_eq!(
+            refusal(
+                "    whole_keys: [_senha]\n",
+                "    whole_keys: [_senha]\n    value_check: cpf\n"
+            ),
+            InvalidRules::CheckWithoutPatterns("password".to_owned())
+        );
+    }
+
+    #[test]
+    fn every_pattern_of_the_project_has_an_example_that_only_it_finds() {
+        let file: RulesFile = parse(RULES_OF_THE_PROJECT).unwrap();
+        for rule in &file.rules {
+            let patterns: Vec<_> = rule
+                .value_patterns
+                .iter()
+                .map(|text| ValuePattern::read(text).unwrap())
+                .collect();
+            for (pattern, text) in patterns.iter().zip(&rule.value_patterns) {
+                let is_its_own = |example: &String| {
+                    pattern.matches_the_whole(example)
+                        && patterns
+                            .iter()
+                            .filter(|other| other.matches_the_whole(example))
+                            .count()
+                            == 1
+                };
+                assert!(
+                    rule.examples.found.iter().any(is_its_own),
+                    "{}: {text}",
+                    rule.id
+                );
+            }
+        }
+    }
+
     #[test]
     fn an_example_that_does_not_match_refuses_the_whole_file() {
         assert_eq!(
             refusal("found: [password,", "found: [senhas, password,"),
             InvalidRules::ExampleNotFound {
                 rule: "password".to_owned(),
-                key: "senhas".to_owned()
+                example: "senhas".to_owned()
             }
         );
         assert_eq!(
             refusal("ignored: [", "ignored: [user_password, "),
             InvalidRules::ExampleNotIgnored {
                 rule: "password".to_owned(),
-                key: "user_password".to_owned()
+                example: "user_password".to_owned()
             }
         );
     }

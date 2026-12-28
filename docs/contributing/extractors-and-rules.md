@@ -6,8 +6,8 @@ que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md
 e aponta para cá.
 
 **Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. Existem
-também as regras de nome de chave, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo é o
-caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+também as regras, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo é o caminho que cada um
+segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -111,8 +111,7 @@ RSC. O payload vem em pedaços, em várias tags `<script>`, e o tipo de cada lin
 ## Como entra uma regra
 
 As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é comparado e que valor conta estão no
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#decisão). As que olham o valor ainda não
-existem, e o campo delas nasce com a primeira.
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#decisão).
 
 1. **Diga o que ela acha e por que aquilo não deveria estar na página.** Uma regra de formato, como a de um token, cita
    a documentação pública do formato.
@@ -127,14 +126,15 @@ existem, e o campo delas nasce com a primeira.
    nível](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-severidade), e escreva isso no pull
    request. Duas regras que expõem a mesma coisa têm a mesma.
 4. **Escreva um caso positivo e um negativo,** nos `examples` da regra. O arquivo é recusado se um deles não bate, e um
-   teste exige um exemplo para cada palavra. O negativo é o parecido mais provável, e não um texto qualquer:
+   teste exige um exemplo para cada palavra e para cada expressão regular. O negativo é o parecido mais provável, e não
+   um texto qualquer:
 
    | Regra | Positivo | Negativo que vale a pena |
    | --- | --- | --- |
    | Nome `password` | `passwordHash` | `password_reset_url`, que é um endereço |
    | Nome `senha` | `senhaAntiga` | `desenha` e `resenha`, que têm `senha` no meio |
    | Nome `token` | `token` | `csrf_token`, que a página precisa levar |
-   | Valor com forma de CPF | Um CPF válido numa chave `document` | Um número de pedido com 11 dígitos |
+   | Valor com forma de CPF | `529.982.247-25` | `529.982.247-24`, com um dígito errado, e `52998224725`, que pode ser um pedido |
 
    O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras de nome, em
    `findings.rs`.
@@ -144,8 +144,8 @@ existem, e o campo delas nasce com a primeira.
 6. **Diga o impacto** em quem usa o arquivo, como está [abaixo](#quem-mais-usa-o-arquivo-de-regras).
 
 **Uma regra de valor é um palpite.** O CPF mostra o tamanho do erro: os dois últimos dígitos são calculados a partir dos
-nove primeiros, então um em cada cem números de 11 dígitos passa na conta. O nome da chave e o caminho ajudam quem lê a
-decidir, e por isso o relatório traz os dois.
+nove primeiros, então um em cada cem números de 11 dígitos passa na conta. Por isso a regra pede os pontos e o traço. O
+caminho ajuda quem lê a decidir, e o relatório o traz.
 
 **A ferramenta não sabe de quem é o dado.** Numa página de perfil, o e-mail da própria conta é esperado, e o de outra
 pessoa é um vazamento. Uma página só não distingue os dois, e a descrição da regra diz isso.
@@ -164,9 +164,9 @@ existem. Quando existirem:
 - **Renomear ou apagar uma regra** muda a saída do `hydraleak`, que traz o nome da regra em cada achado. Quem filtra o
   JSONL por esse nome para de achar o que procurava. Registre no changelog, na linha "Para quem usa".
 
-Se a regra usa uma expressão regular, ela tem de funcionar nos três. Antes de usar um recurso menos comum, como olhar
-para a frente ou para trás, confira a documentação de cada um: a crate [`regex`](https://docs.rs/regex/latest/regex/) do
-Rust não aceita esses dois.
+Uma expressão regular só usa o [subconjunto do
+ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor), que Rust, Go e Java
+leem igual. `\d`, `^` e `(?i)`, por exemplo, ficam de fora. O arquivo é recusado se ela sai dele.
 
 ## O que nunca entra
 
@@ -216,8 +216,10 @@ documentação do formato.
 
 ## Medição
 
-Nada foi medido. Não há número de frameworks cobertos na prática, de falsos positivos fora das páginas de `labs/` nem de
-tempo por página: não afirme nenhum. Quando houver uma medição, ela sai com a data, a versão e o que foi examinado.
+Nada foi medido em páginas reais. O que se mediu das regras de valor, em textos públicos, está no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências). Não há número de
+frameworks cobertos na prática, de falsos positivos fora das páginas de `labs/` nem de tempo por página: não afirme
+nenhum. Quando houver uma medição, ela sai com a data, a versão e o que foi examinado.
 
 ## Revisão
 

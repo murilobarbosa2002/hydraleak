@@ -75,3 +75,55 @@ rules:
     examples:
       found: [cpf, cpfCnpj, cpfcnpj, cliente_cpf]
       ignored: [cnpj, cpfl, cpf_mask]
+
+  - id: password-hash-value
+    severity: high
+    description: Hash de senha no formato bcrypt ou argon2. Um hash fraco pode ser quebrado fora do sistema.
+    value_patterns:
+      - '\$2[abxy]\$[0-9]{2}\$[./A-Za-z0-9]{53}'
+      - '\$argon2(?:id|i|d)(?:\$v=[0-9]+)?\$[mtp]=[0-9]+,[mtp]=[0-9]+,[mtp]=[0-9]+\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+'
+    examples:
+      found:
+        - '$2y$12$KzOTNyrnp2V2ZiIpxTLHreZzhwCizqA.YeIuDy0Nm7f/dWABlQXoS'
+        - '$2a$10$exemploexemploexemploexemploexemploexemploexemploexem'
+        - '$2b$10$exemploexemploexemploexemploexemploexemploexemploexem'
+        - '$argon2id$v=19$m=65536,t=4,p=1$c2FsLWRlLWV4ZW1wbG8tMQ$aGFzaC1kZS1leGVtcGxvLWRvLWh5ZHJhbGVhay0wMDA'
+        - '$argon2id$v=19$t=3,m=65536,p=4$c2FsLWRlLWV4ZW1wbG8tMQ$aGFzaC1kZS1leGVtcGxvLWRvLWh5ZHJhbGVhay0wMDA'
+        - '$argon2i$v=19$m=65536,t=4,p=1$c2FsLWRlLWV4ZW1wbG8tMQ$aGFzaC1kZS1leGVtcGxvLWRvLWh5ZHJhbGVhay0wMDA'
+        - '$argon2d$m=65536,t=4,p=1$c2FsLWRlLWV4ZW1wbG8tMQ$aGFzaC1kZS1leGVtcGxvLWRvLWh5ZHJhbGVhay0wMDA'
+      ignored: ['$2y$12$exemplo', 'argon2id', 'R$ 2.500,00']
+
+  - id: jwt-value
+    severity: medium
+    description: >-
+      Token no formato JWT. Pode abrir uma conta. É esperado quando o JavaScript da página o usa, ou quando é uma chave
+      pública, como a anon do Supabase.
+    value_patterns:
+      - 'eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*'
+    examples:
+      found:
+        - 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3In0.c3VhLWFzc2luYXR1cmE'
+        - 'eyJhbGciOiJub25lIn0.eyJzdWIiOiI3In0.'
+      ignored:
+        - 'eyJhbGciOiJub25lIn0'
+        - 'eyJpdiI6ImV4ZW1wbG8iLCJ2YWx1ZSI6ImV4ZW1wbG8ifQ=='
+        - 'pagina.eyJ.html'
+
+  - id: cpf-value
+    severity: medium
+    description: CPF com pontos e traço, que passa na conta. O da própria conta, na página de perfil, é esperado.
+    value_patterns: ['[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}']
+    value_check: cpf
+    examples:
+      found: ['529.982.247-25']
+      ignored: ['529.982.247-24', '111.111.111-11', '52998224725', '***.982.247-**', '11.222.333/0001-81']
+
+  - id: email-value
+    severity: medium
+    description: >-
+      Endereço de e-mail. O da própria conta e o de contato do site são esperados. O de outra pessoa é um vazamento.
+    value_patterns: ['[A-Za-z0-9._+''-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}']
+    examples:
+      found: ['ana@loja.exemplo', 'ana.exemplo+teste@mail.loja.exemplo', "joana.d'arc@loja.exemplo"]
+      ignored:
+        ['Fale com ana@loja.exemplo', 'git@github.com:loja/app.git', 'ana@localhost', 'vue@3.4.1', '/img/logo@2x.png']

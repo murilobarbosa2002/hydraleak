@@ -5,8 +5,8 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 
 ## O caminho de uma página
 
-**Situação:** Existe para uma página salva do Inertia, com as regras de nome de chave. Falta código para baixar, para
-extrair os outros frameworks, para as regras de valor e para os formatos `jsonl` e `wlbr`
+**Situação:** Existe para uma página salva do Inertia, com as regras de hoje. Falta código para baixar, para extrair os
+outros frameworks e para os formatos `jsonl` e `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
@@ -27,7 +27,7 @@ extrair os outros frameworks, para as regras de valor e para os formatos `jsonl`
 
 ## Um exemplo
 
-**Situação:** Existe, menos as regras que olham o valor, que são planejadas. A página é inventada.
+**Situação:** Existe. A página é inventada.
 
 O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela mostra só o nome:
 
@@ -67,8 +67,7 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.orders[0].id` | `7` |
    | `props.orders[0].document` | `529.982.247-25` |
 
-6. **Aplicar as regras.** Hoje só o de `password` sai, porque as regras que olham o valor são planejadas. Com elas,
-   serão três achados:
+6. **Aplicar as regras.** São três achados:
 
    | Caminho da chave | O que a regra viu |
    | --- | --- |
@@ -76,7 +75,7 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.user.password` | A chave tem nome de senha. O hash do exemplo é curto demais para uma regra de valor |
    | `props.orders[0].document` | O valor é um CPF válido, e o nome da chave não diz isso |
 
-7. **Relatar.** O achado sai sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
+7. **Relatar.** Os três saem sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
    [saída](output.md).
 
 O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada framework está no

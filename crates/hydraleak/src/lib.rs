@@ -7,6 +7,7 @@
     reason = "a biblioteca só tem regras: disco, tela, ambiente, relógio e rede ficam em src/bin/hydraleak"
 )]
 
+mod cpf;
 pub mod examination;
 pub mod extraction;
 pub mod findings;
@@ -17,4 +18,5 @@ mod key_words;
 pub mod places;
 pub mod rules;
 pub mod unread_framework;
+mod value_pattern;
 pub mod visible_text;

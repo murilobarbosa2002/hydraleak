@@ -60,8 +60,8 @@ função que devolve um tipo guarda a prova
 - **Confira tudo antes de agir.** No `wlbr`, `create_target_lists`, em `bin/wlbr/target.rs`, recusa o destino ruim e a
   entrada sem nomes antes de gravar o primeiro arquivo. Exemplo daqui: um arquivo de regras com erro é recusado antes da
   primeira requisição, e não no meio da lista de URLs.
-- **Não dê um tipo a um palpite.** Uma regra de valor erra: um em cada cem números de 11 dígitos passa na conta do CPF.
-  Um tipo `Cpf` na saída prometeria uma certeza que ela não tem. O achado diz que regra casou, e quem lê decide.
+- **Não dê um tipo a um palpite.** Uma regra de valor erra: um texto com a forma de um e-mail pode ser `logo@2x.png`. Um
+  tipo `Cpf` na saída prometeria uma certeza que ela não tem. O achado diz que regra casou, e quem lê decide.
 
 ### Newtype
 

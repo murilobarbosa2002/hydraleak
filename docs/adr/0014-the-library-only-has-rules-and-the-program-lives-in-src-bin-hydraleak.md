@@ -63,6 +63,8 @@ crates/hydraleak/
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
   src/key_words.rs            um nome de chave partido em palavras
+  src/value_pattern.rs        o subconjunto de expressões regulares das regras
+  src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload
   src/examination.rs          os bytes de uma página, do texto aos achados
   src/visible_text.rs         o que o terminal obedeceria ou esconderia
@@ -80,7 +82,6 @@ O que está planejado já tem lado:
 | Parte | Lado |
 | --- | --- |
 | Extrair os outros frameworks | Biblioteca, com um arquivo por framework |
-| As regras que olham a forma do valor | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
 | Escrever os formatos `jsonl` e `wlbr` | Programa |
