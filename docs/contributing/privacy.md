@@ -118,6 +118,12 @@ preciso [avisar alguém](#avisar-a-pessoa-a-autoridade-ou-o-cliente). Não tente
 - Limpar o histórico exige desligar a proteção da `main` e um force push, e o GitHub guarda referências dos PRs
   (`refs/pull/N/head`) e pode manter os commits visíveis por hash. Isso é decisão de quem mantém, e pode exigir um
   pedido ao suporte do GitHub.
+- Um dado em `.github/profile-card.md` que chegou à `main` também fica público no repositório do perfil do
+  mantenedor assim que o workflow de lá abre o pull request dele
+  ([ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)): o commit fica na branch
+  `bot/projetos` e em `refs/pull/N/head`, mesmo depois de o pull request ser fechado. Quem mantém tira o dado da
+  `main` daqui, ou desliga o workflow do perfil, antes de fechar esse pull request, porque com o dado ainda aqui a
+  rodada seguinte abre outro. As cópias no perfil se tratam como as daqui.
 - Um segredo (chave, token, senha) vazado se **troca**, mesmo depois de limpar o histórico: assuma que foi lido.
 
 ### Numa versão publicada
