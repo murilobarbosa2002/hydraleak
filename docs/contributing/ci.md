@@ -13,6 +13,7 @@ abaixo sobre ele vem do arquivo e do `wordlists-pt-br`.
 | Job | O que roda | Equivalente local |
 | --- | --- | --- |
 | `quality` (Linux e Windows) | `just check`: formatação, `clippy` sem avisos, testes e changelog. Instala o Python 3.12 por causa do changelog | `just check` |
+| `oldest-rust` | Os testes, só no Linux, no Rust mais antigo que o projeto promete: o `rust-version` do `Cargo.toml`. Não bloqueia | `rustup toolchain install <versão>` e `cargo +<versão> test --workspace --locked` |
 | `coverage` | `cargo llvm-cov`. Não bloqueia | `cargo llvm-cov --workspace --summary-only` |
 | `dependencies` | `cargo deny` e `cargo audit` | `just audit` |
 | `hooks` | O `pre-commit` em todos os arquivos, **sem** `cargo-fmt`, `cargo-clippy`, `cargo-test` e `gitleaks` (já cobertos por outros jobs) nem `no-commit-to-branch` (falharia no push do merge) | `just hooks` |
@@ -57,8 +58,8 @@ mostra:
 - `quality (windows-latest)`
 - `secrets`
 
-O `coverage` não é obrigatório, nem os jobs do `release.yml`. O `build` só roda em alguns pull requests, e um check
-obrigatório que não roda deixa o pull request esperando.
+O `coverage` e o `oldest-rust` não são obrigatórios, nem os jobs do `release.yml`: olhe o resultado antes do merge. O
+`build` só roda em alguns pull requests, e um check obrigatório que não roda deixa o pull request esperando.
 
 **A proteção é uma configuração do GitHub,** e nenhum arquivo daqui a guarda. Para ver o que está ligado:
 
@@ -95,6 +96,12 @@ O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira d
   ([ADR-0013](../adr/0013-gitleaks-stays-out-of-the-hooks-job.md)).
 - **Os testes não usam a rede externa,** no CI nem na sua máquina: um site fora do ar não pode derrubar um pull request,
   e nenhum job manda requisição para um sistema de terceiros ([segurança](security.md#rede)).
+- **O `clippy` não basta para o Rust mais antigo.** Ele recusa no código uma função mais nova que o `rust-version`, mas
+  não olha os testes e não vê uma função que mudou de comportamento entre as versões. No 1.85, quatro letras invisíveis
+  saíam cruas no caminho de uma chave, com todos os testes verdes no Rust atual. O job `oldest-rust` existe por isso.
+  Ele foi visto falhar em 2026-12-28, com uma função do Rust 1.86 dentro de um teste, que o `quality` deixou passar.
+- **O `rust-toolchain.toml` manda usar o Rust estável,** também num job que instalou outro. O `oldest-rust` o vence com
+  a variável `RUSTUP_TOOLCHAIN`, e mostra o `rustc --version` no log. Sem ela, ele testaria o Rust atual e passaria.
 - **O job `secrets` só protege no PR.** No push do merge para a `main` ele roda, mas não lê commit algum, porque pula
   merges. Nenhuma checagem automática varre o histórico inteiro.
 - **O job `commits` só roda em PR,** então uma mensagem fora do padrão só é pega lá se o hook local foi contornado.
