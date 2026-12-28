@@ -275,20 +275,20 @@ fn a_page_cut_before_the_data_is_never_a_clean_page() {
 
 #[test]
 fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
-    let next = br#"<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>"#;
+    let angular = br#"<script id="ng-state" type="application/json">{"a":1}</script>"#;
     let two = br#"<div wire:snapshot="{}"></div><script>window.__NUXT__={}</script>"#;
     let folder = folder_with(
         "known",
         &[
             ("clean.html", CLEAN.as_bytes()),
-            ("next.html", next),
+            ("angular.html", angular),
             ("two.html", two),
         ],
     );
     for (page, message) in [
         (
-            "next.html",
-            "não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão\n",
+            "angular.html",
+            "não lida: angular.html: Angular ainda não é lido por esta versão\n",
         ),
         (
             "two.html",
@@ -363,6 +363,48 @@ examinada em parte: adapter-3-deferred-safe.html: o Inertia busca depois: orders
     assert_eq!(
         answer.results,
         "2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
+#[test]
+fn a_page_of_next_that_waits_for_the_data_is_examined_in_part() {
+    let waiting =
+        fs::read_to_string(lab_pages().join("../next-pages-router/next-16-fallback-safe.html"))
+            .unwrap();
+    let leak = waiting.replace(
+        r#""props":{"#,
+        r#""props":{"session":{"accessToken":"a1"},"#,
+    );
+    let folder = folder_with(
+        "next-waiting",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("waiting.html", waiting.as_bytes()),
+            ("leak.html", leak.as_bytes()),
+        ],
+    );
+    for pages in [
+        ["clean.html", "waiting.html"],
+        ["waiting.html", "clean.html"],
+    ] {
+        let answer = examine(&folder, &pages);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(
+            answer.messages,
+            "examinada em parte: waiting.html: o Next.js (Pages Router) busca depois: pageProps\n"
+        );
+        assert_eq!(
+            answer.results,
+            "2 páginas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+        );
+    }
+    let answer = examine(&folder, &["leak.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.results,
+        "high    access-token         Next.js (Pages Router)  leak.html  props.session.accessToken
+1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+"
     );
 }
 

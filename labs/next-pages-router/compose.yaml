@@ -1,0 +1,13 @@
+name: hydraleak-lab-next-pages-router
+
+services:
+  next-16:
+    build:
+      context: .
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/account').then((page) => process.exit(page.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "127.0.0.1:8116:3000"

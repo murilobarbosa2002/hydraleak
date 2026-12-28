@@ -1,0 +1,15 @@
+{
+  "name": "hydraleak-lab-next-pages-router",
+  "description": "App de laboratório que vaza dados inventados de propósito",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "next build --webpack",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

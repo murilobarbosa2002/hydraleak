@@ -4,8 +4,9 @@
 
 Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido. Emendado de
 novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, a ajuda junto de outra opção e o formato
-padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte, e
-essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada conta como não lida.
+padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte,
+como a de espera do Next.js, e essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada
+conta como não lida.
 
 ## Contexto
 
@@ -55,9 +56,9 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia, e não para
-o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do `wordlists-pt-br` não têm
-código.
+**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia e o Next.js
+com Pages Router, e não para o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do
+`wordlists-pt-br` não têm código.
 
 ### A página salva
 
@@ -140,6 +141,9 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
   na tela sai como `(nome omitido)`. Os dois números são uma escolha.
 - **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
   aparece.
+- **A página de espera do Next.js também sai como "examinada em parte".** Com `isFallback: true`, ela não traz nome
+  nenhum, e o programa diz `pageProps`, onde os dados estariam. Eles ficam em outro endereço, que o programa não busca
+  nem mostra: a página só tem o padrão da rota, e um endereço montado poderia estar errado.
 
 ### Em aberto
 
@@ -157,6 +161,8 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
   dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
   é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.
+- **Uma página de espera do Next.js também nunca sai com `0`.** Uma página estática que busca tudo numa API sai: ela não
+  diz que falta algo.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
 - **O HTML permite omitir o `</html>`.** Uma página completa, sem framework conhecido e sem essa tag, sai com `2`, e

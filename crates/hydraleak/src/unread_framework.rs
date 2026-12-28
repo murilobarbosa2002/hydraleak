@@ -3,7 +3,6 @@ use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnreadFramework {
     Livewire,
-    NextPagesRouter,
     NextAppRouter,
     Nuxt,
     SvelteKit,
@@ -25,9 +24,8 @@ enum Mark {
 }
 
 impl UnreadFramework {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 10] = [
         Self::Livewire,
-        Self::NextPagesRouter,
         Self::NextAppRouter,
         Self::Nuxt,
         Self::SvelteKit,
@@ -43,7 +41,6 @@ impl UnreadFramework {
     pub fn name(self) -> &'static str {
         match self {
             Self::Livewire => "Livewire",
-            Self::NextPagesRouter => "Next.js (Pages Router)",
             Self::NextAppRouter => "Next.js (App Router)",
             Self::Nuxt => "Nuxt",
             Self::SvelteKit => "SvelteKit",
@@ -62,7 +59,6 @@ impl UnreadFramework {
                 Mark::Attribute("wire:snapshot"),
                 Mark::Attribute("wire:initial-data"),
             ],
-            Self::NextPagesRouter => &[Mark::ScriptId("__NEXT_DATA__")],
             Self::NextAppRouter => &[
                 Mark::ScriptCode("self.__next_f"),
                 Mark::Attribute("data-next-flight"),
@@ -173,12 +169,12 @@ fn holds_code(script: &Tag) -> bool {
 #[cfg(test)]
 mod tests {
     use super::UnreadFramework::{
-        Angular, Astro, Leptos, Livewire, NextAppRouter, NextPagesRouter, Nuxt, ReactOnRails,
-        RemixAndReactRouter, SolidStart, SvelteKit,
+        Angular, Astro, Leptos, Livewire, NextAppRouter, Nuxt, ReactOnRails, RemixAndReactRouter,
+        SolidStart, SvelteKit,
     };
     use super::*;
 
-    const PAGES: [(UnreadFramework, &str); 34] = [
+    const PAGES: [(UnreadFramework, &str); 33] = [
         (
             Nuxt,
             r#"<div data-server-rendered="true" id="__nuxt"></div><script defer src="/_nuxt/static/1/a/state.js"></script>"#,
@@ -206,10 +202,6 @@ mod tests {
         (
             Livewire,
             r#"<div wire:id="a" wire:initial-data="{&quot;serverMemo&quot;:{}}">"#,
-        ),
-        (
-            NextPagesRouter,
-            r#"<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>"#,
         ),
         (
             NextAppRouter,
@@ -319,7 +311,7 @@ mod tests {
                 "{framework:?}"
             );
         }
-        assert_eq!(UnreadFramework::ALL.len(), 11);
+        assert_eq!(UnreadFramework::ALL.len(), 10);
     }
 
     #[test]
@@ -347,7 +339,6 @@ mod tests {
         for page in [
             r#"<script id="app-state" type="application/json">{}</script>"#,
             r#"<div id="ng-state"></div>"#,
-            r#"<div id="__NEXT_DATA__"></div>"#,
             r#"<script class="js-react-on-rails-component-old">{}</script>"#,
             r#"<div wire:click="a" wire:model="b" wire:id="c"></div>"#,
             r#"<div props="{}" data-props="{}"></div>"#,
@@ -367,17 +358,14 @@ mod tests {
     #[test]
     fn a_page_cut_after_the_mark_is_still_known() {
         for page in [
-            r#"<script id="__NEXT_DATA__" type="application/json">{"props":{"a"#,
+            r#"<script id="ng-state" type="application/json">{"props":{"a"#,
             r#"<script>self.__next_f.push([1,"a"#,
         ] {
             assert_eq!(find_unread_frameworks(page).len(), 1, "{page}");
         }
         for (page, framework) in [
             (r#"<div class="a" wire:snapshot="{&quot;da"#, Livewire),
-            (
-                r#"<script id="__NEXT_DATA__" type="applic"#,
-                NextPagesRouter,
-            ),
+            (r#"<script id="ng-state" type="applic"#, Angular),
             (
                 r#"<script class="js-react-on-rails-component" da"#,
                 ReactOnRails,
@@ -389,7 +377,7 @@ mod tests {
         }
         for page in [
             r#"<p>wire:snapshot</p><div class="a"#,
-            r#"<script>a()</script id="__NEXT_DATA__"#,
+            r#"<script>a()</script id="ng-state"#,
         ] {
             assert_eq!(find_unread_frameworks(page), [], "{page}");
         }

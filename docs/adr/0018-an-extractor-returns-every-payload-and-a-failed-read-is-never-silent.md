@@ -5,7 +5,8 @@
 Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte, e o extrator
 tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia. Esses nomes vão num
 campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor. Uma página cortada antes
-da marca conta como não lida, pelo exame, e não pelo extrator.
+da marca conta como não lida, pelo exame, e não pelo extrator. O limite de 10 MiB passa a valer para os payloads de cada
+framework, e não para os da página.
 
 ## Contexto
 
@@ -39,8 +40,9 @@ Ela precisa responder a três pontos:
 - **`extract` recebe o texto da página e devolve uma `Extraction`,** de `extraction.rs`: `AnotherFramework`, ou
   `Recognized` com uma lista. Cada item da lista é um `Payload` ou o motivo da falha, em `Unreadable`.
 - **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
-  começam. No Inertia são dois, `props` e `flash`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o
-  conteúdo inteiro, para nada ficar de fora.
+  começam. No Inertia são dois, `props` e `flash`. No Next.js com Pages Router são três: `props`, `query` e
+  `runtimeConfig`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o conteúdo inteiro, para nada ficar de
+  fora.
 - **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
   que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
   porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
@@ -61,7 +63,9 @@ Ela precisa responder a três pontos:
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
   a `serde_json`,** que recusa 128 níveis ou mais.
-- **Os payloads de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os outros são lidos.
+- **Os payloads de cada framework de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os
+  outros são lidos. A conta é por framework, e não por página, porque os payloads de um são soltos da memória antes de o
+  próximo ser lido.
 - **O `Debug` de um `Payload` não mostra o conteúdo nem a rota.** Uma mensagem de depuração levaria a senha da página
   para a tela.
 
@@ -84,9 +88,8 @@ primeiro que precisar muda a interface.
   confere se a mensagem de hoje serve.
 - **Uma forma inesperada de `deferredProps` não é uma falha.** Todo texto ou número dentro dele conta como nome, e os
   dados de `props` continuam examinados. Sem nenhum nome, a página conta como lida.
-- **Reconhecer um framework ainda não lido é um palpite pela marca.** Só a do Inertia foi vista num lab. Se outra
-  falhar, ou se a aplicação trocou a marca padrão, como o `APP_ID` do Angular, a página sai como sem framework
-  conhecido.
+- **Reconhecer um framework ainda não lido é um palpite pela marca.** Nenhuma delas foi vista num lab. Se uma falhar, ou
+  se a aplicação trocou a marca padrão, como o `APP_ID` do Angular, a página sai como sem framework conhecido.
 - **Uma página com Inertia e um componente do Livewire nunca sai com `0`** até o extrator do Livewire existir, mesmo sem
   vazamento.
 - **O limite de 10 MiB é uma escolha,** e nenhuma página real foi medida para chegar a ele. Um JSON feito para isso

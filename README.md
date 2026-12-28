@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível exposto nos payloads de hidratação de aplicações web: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador que foram para o HTML sem aparecer na tela.
 
-> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, com `--html`, e aponta dados sensíveis pelo nome da chave e pela forma do valor. Ele ainda não baixa páginas nem lê os outros frameworks. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia e do Next.js com Pages Router, com `--html`, e aponta dados sensíveis pelo nome da chave e pela forma do valor. Ele ainda não baixa páginas nem lê os outros frameworks. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
@@ -50,13 +50,13 @@ A [documentação técnica](docs/reference/README.md) detalha a entrada, as saí
 
 ## Frameworks
 
-O programa já lê o Inertia e reconhece os outros pela marca padrão. Eles saem como não lidos. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
+O programa já lê o Inertia e o Next.js com Pages Router, e reconhece os outros pela marca padrão. Eles saem como não lidos. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
 
 | Framework | Onde os dados ficam | Como evitar o vazamento | Situação |
 | --- | --- | --- | --- |
 | Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Existe, para páginas salvas |
 | Livewire | JSON no atributo `wire:snapshot` de cada componente (`wire:initial-data` na versão 2), com as propriedades públicas | Pôr numa propriedade pública só o que a página pode mostrar. O `#[Locked]` impede que o navegador altere o valor, mas não o esconde | Planejado, v0.1 |
-| Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Planejado, v0.1 |
+| Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página, os parâmetros da URL e, até a versão 15, a configuração pública | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Existe, para páginas salvas |
 | Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado, v0.2. Na v0.1, a página é reconhecida e sai como não lida |
 | Nuxt | Tag `<script id="__NUXT_DATA__">`, com o que `useFetch` e `useAsyncData` buscaram no servidor | Escolher os campos com `pick` ou `transform` | Planejado, v0.1 |
 | SvelteKit | No HTML: o retorno do `load` do servidor e a resposta de cada `fetch` feito num `load` universal | Devolver do `load` só os campos usados. A resposta do `fetch` de um `load` universal (`+page.js`) vai inteira: busque no `load` do servidor o que tem campos a mais | Planejado, v0.2 |
@@ -70,7 +70,7 @@ O programa já lê o Inertia e reconhece os outros pela marca padrão. Eles saem
 O que fica de fora:
 
 - **Uma aplicação sem renderização no servidor** não tem payload de hidratação. Os dados vêm de chamadas de API, que o `hydraleak` não examina.
-- **Os dados que o Inertia deixa para depois** (`Inertia::defer`). O programa diz que a página foi examinada em parte e mostra o nome deles. Há [um jeito de salvar a página com tudo](docs/reference/how-it-works.md#como-ver-o-resto).
+- **Os dados que o Inertia deixa para depois** (`Inertia::defer`). O programa diz que a página foi examinada em parte e mostra o nome deles. Há [um jeito de salvar a página com tudo](docs/reference/how-it-works.md#como-ver-o-resto). O mesmo vale para uma página de espera do Next.js (`fallback: true`).
 - **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou. Ele vai dizer que ela foi examinada em parte e mostrar o endereço, sem buscá-lo.
 
 **O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave ou um token já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.

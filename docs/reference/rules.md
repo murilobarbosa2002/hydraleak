@@ -55,13 +55,15 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 
 ## Como conferir um achado
 
-**Situação:** Existe, em páginas do Inertia. O que esta seção diz do Livewire e do Nuxt é planejado.
+**Situação:** Existe, em páginas do Inertia e do Next.js com Pages Router. O que esta seção diz do Livewire e do Nuxt é
+planejado.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
 do caminho, como `password`, e responda:
 
 1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um JWT pode ser uma chave pública, e
-   `logo@2x.png` tem a forma de um e-mail.
+   `logo@2x.png` tem a forma de um e-mail. No Next.js, um achado em `query` só repete a URL que você pediu, a não ser
+   que o servidor ponha algo ali.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.

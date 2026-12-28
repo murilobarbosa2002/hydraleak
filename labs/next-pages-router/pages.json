@@ -1,0 +1,5 @@
+{
+  "next-16-fallback-safe.html": "http://127.0.0.1:8116/orders/104",
+  "next-16-leaky.html": "http://127.0.0.1:8116/account",
+  "next-16-safe.html": "http://127.0.0.1:8116/safe-account"
+}

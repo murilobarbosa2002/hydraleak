@@ -11,6 +11,7 @@ use hydraleak::rules::Rules;
 fn folder_of(framework: Framework) -> &'static str {
     match framework {
         Framework::Inertia => "inertia",
+        Framework::NextPagesRouter => "next-pages-router",
     }
 }
 
@@ -57,12 +58,13 @@ fn each_page_is_recognized_only_by_the_extractor_of_its_framework() {
     }
 }
 
-fn read_paths_of_the_props(page: &str) -> Vec<String> {
+fn read_paths_of_the_props(framework: Framework, page: &str) -> Vec<String> {
     let page = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/inertia")
+        .join("../../testdata")
+        .join(folder_of(framework))
         .join(page);
     let html = fs::read_to_string(page).unwrap();
-    let Extraction::Recognized(readings) = Framework::Inertia.extract(&html) else {
+    let Extraction::Recognized(readings) = framework.extract(&html) else {
         panic!("a página não foi reconhecida");
     };
     let content = &readings[0].as_ref().unwrap().content;
@@ -99,7 +101,11 @@ fn the_leaky_pages_of_inertia_have_the_whole_user_in_two_places() {
         "props.user.remember_token",
     ];
     for page in ["adapter-2-leaky.html", "adapter-3-leaky.html"] {
-        assert_eq!(read_paths_of_the_props(page), expected, "{page}");
+        assert_eq!(
+            read_paths_of_the_props(Framework::Inertia, page),
+            expected,
+            "{page}"
+        );
     }
 }
 
@@ -116,7 +122,11 @@ fn the_safe_pages_of_inertia_have_only_what_the_screen_shows() {
         "props.user.name",
     ];
     for page in ["adapter-2-safe.html", "adapter-3-safe.html"] {
-        assert_eq!(read_paths_of_the_props(page), expected, "{page}");
+        assert_eq!(
+            read_paths_of_the_props(Framework::Inertia, page),
+            expected,
+            "{page}"
+        );
     }
 }
 
@@ -174,4 +184,63 @@ fn the_leaky_pages_of_inertia_give_these_findings() {
     for (name, html) in pages {
         assert_eq!(find_in_page(&html, Framework::Inertia), expected, "{name}");
     }
+}
+
+#[test]
+fn the_pages_of_next_have_the_data_inside_the_props_of_the_page() {
+    let leaky = read_paths_of_the_props(Framework::NextPagesRouter, "next-16-leaky.html");
+    let user = [
+        "document",
+        "email",
+        "id",
+        "is_admin",
+        "name",
+        "password",
+        "remember_token",
+    ];
+    for place in ["user", "orders[0].customer"] {
+        for field in user {
+            let path = format!("props.pageProps.{place}.{field}");
+            assert!(leaky.contains(&path), "{path}");
+        }
+    }
+    let safe = [
+        "props.__N_SSP",
+        "props.pageProps",
+        "props.pageProps.orders",
+        "props.pageProps.orders[0]",
+        "props.pageProps.orders[0].id",
+        "props.pageProps.orders[0].note",
+        "props.pageProps.orders[0].total",
+        "props.pageProps.user",
+        "props.pageProps.user.name",
+    ];
+    assert_eq!(
+        read_paths_of_the_props(Framework::NextPagesRouter, "next-16-safe.html"),
+        safe
+    );
+}
+
+#[test]
+fn the_leaky_page_of_next_gives_these_findings() {
+    let expected = [
+        ("cpf-value", "orders[0].customer.document"),
+        ("email-value", "orders[0].customer.email"),
+        ("admin-flag", "orders[0].customer.is_admin"),
+        ("password", "orders[0].customer.password"),
+        ("password-hash-value", "orders[0].customer.password"),
+        ("access-token", "orders[0].customer.remember_token"),
+        ("cpf-value", "user.document"),
+        ("email-value", "user.email"),
+        ("password", "user.password"),
+        ("password-hash-value", "user.password"),
+        ("access-token", "user.remember_token"),
+    ]
+    .map(|(rule, path)| (rule.to_owned(), format!("props.pageProps.{path}")));
+    let pages = read_saved_pages().remove("next-pages-router").unwrap();
+    let (_, html) = pages
+        .into_iter()
+        .find(|(name, _)| name == "next-16-leaky.html")
+        .unwrap();
+    assert_eq!(find_in_page(&html, Framework::NextPagesRouter), expected);
 }

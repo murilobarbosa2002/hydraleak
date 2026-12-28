@@ -5,8 +5,8 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 
 ## O caminho de uma página
 
-**Situação:** Existe para uma página salva do Inertia, com as regras de hoje. Falta código para baixar, para extrair os
-outros frameworks e para os formatos `jsonl` e `wlbr`
+**Situação:** Existe para uma página salva do Inertia ou do Next.js com Pages Router, com as regras de hoje. Falta
+código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
@@ -83,17 +83,18 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 
 ## Uma página examinada em parte
 
-**Situação:** Existe para o Inertia
+**Situação:** Existe para o Inertia e o Next.js com Pages Router
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)).
 Para o Nuxt, está decidido, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 O `--format wlbr` ainda não tem código.
 
 O HTML pode não trazer todos os dados. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
-dele, ou diz o nome de um dado que falhou no servidor. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou
-`swr` só traz o endereço dos dados, em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
+dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback: true`, a página de espera chega com
+`pageProps` vazio. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
+em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o nome ou o endereço;
+- diz que a página foi "examinada em parte" e mostra o nome ou o endereço. No Next.js, o nome é sempre `pageProps`;
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -134,10 +135,32 @@ testada. No Phoenix 3.4.0, não funciona.
   vieram: a sessão venceu e essa é a tela de login, ou o nome estava errado. As duas podem sair com 0, sem aviso, se a
   página não tiver um dado adiado.
 - **O arquivo novo ainda pode sair em parte.** Um dado de `Inertia::defer(..., rescue: true)` que falha no servidor não
-  vem, e o programa diz o nome dele.  Salvar de novo só ajuda se a falha passar.
+  vem, e o programa diz o nome dele. Salvar de novo só ajuda se a falha passar.
 - **É mais uma requisição ao sistema testado,** e o servidor calcula todos os dados dela de uma vez.
 - **Cuidado com um cache na frente do site.** A resposta tem a mesma URL e é HTML: um cache que guarde a página de todos
   poderia guardar essa, com os dados a mais. No lab, o Laravel mandou `Cache-Control: no-cache, private`.
+
+**No Next.js,** salvar a mesma página de novo não basta: no lab, ela veio vazia três vezes seguidas. Há dois jeitos, e
+os dois foram testados em 2026-12-28 contra o [lab](../../labs/README.md), com o `next start` da 16.5.3:
+
+```bash
+# Um robô de busca recebe a página inteira
+curl --fail --silent --show-error --user-agent Googlebot \
+  --output pedido-inteiro.html https://loja.exemplo/orders/104
+
+# Ou peça os dados, que fazem o servidor gerar a página, e salve-a de novo
+curl --fail --silent --show-error --output pedido.json https://loja.exemplo/_next/data/lab/orders/104.json
+curl --fail --silent --show-error --output pedido-inteiro.html https://loja.exemplo/orders/104
+```
+
+- **No endereço dos dados,** `lab` é o `buildId`, que está no payload. Se o site tem idiomas ou um prefixo, eles entram
+  no caminho, e isso não foi testado.
+- **O segundo jeito pede outro endereço:** só o use se a sua autorização o inclui. O primeiro pede a mesma URL, mas
+  aparece nos registros do site como um buscador.
+- **O JSON salvo não serve de entrada:** o `hydraleak` lê a página, e não o `.json`.
+- **Os dois fazem o servidor calcular os dados,** e ele pode guardar a página pronta no cache, para todos.
+- **Confira que `isFallback` é `false`** no arquivo novo. Um site na frente pode recusar o nome de um robô ou responder
+  de outro jeito.
 
 ## O que a ferramenta não vê
 
@@ -153,6 +176,9 @@ código.
 | Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | Um dado opcional do Inertia, de `Inertia::optional()` | A página não diz que ele existe, e o programa não tem como avisar | [Salve a página com o cabeçalho a mais](#como-ver-o-resto), que o traz |
+| Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | Leia a resposta da API com outra ferramenta |
+| Que a página é a que você queria | Uma página de erro do Next.js, como a 404, tem payload e sai como lida | Salve com `curl --fail`, que recusa uma resposta com erro |
+| Um JSON guardado como texto dentro do payload | Para as regras, ele é um texto só | Leia o payload à mão |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
