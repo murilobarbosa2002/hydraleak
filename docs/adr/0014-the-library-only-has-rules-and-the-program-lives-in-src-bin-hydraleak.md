@@ -57,6 +57,8 @@ crates/hydraleak/
   src/lib.rs                  as travas
   src/extraction.rs           o que um extrator devolve
   src/framework.rs            a lista dos frameworks
+  src/unread_framework.rs     os frameworks conhecidos e ainda não lidos
+  src/html_pieces.rs          as tags e os scripts de uma página
   src/inertia.rs              o extrator do Inertia
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
@@ -77,7 +79,7 @@ O que está planejado já tem lado:
 
 | Parte | Lado |
 | --- | --- |
-| Reconhecer e extrair os outros frameworks | Biblioteca, com um arquivo por framework |
+| Extrair os outros frameworks | Biblioteca, com um arquivo por framework |
 | As regras que olham a forma do valor | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |

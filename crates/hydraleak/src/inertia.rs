@@ -1,21 +1,14 @@
-use html5gum::{DefaultEmitter, Error, StartTag, State, Token, Tokenizer};
 use serde_json::Value;
 
 use crate::extraction::{Extraction, Payload, Unreadable};
+use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
 
 const MARK: &str = "data-page";
-const SCRIPT: &[u8] = b"script";
-const JSON_TYPE: &[u8] = b"application/json";
-const DRAWINGS: [&[u8]; 2] = [b"svg", b"math"];
+const JSON_TYPE: &str = "application/json";
 const COMPONENT: &str = "component";
 const PROPS: &str = "props";
 const WHERE_THE_DATA_STARTS: &[&[&str]] = &[&[PROPS], &["flash"]];
 const LARGEST_PAYLOADS_OF_A_PAGE: usize = 10 * 1024 * 1024;
-
-enum PageObject {
-    InTheAttribute(String),
-    InTheScript,
-}
 
 #[must_use]
 pub fn extract(html: &str) -> Extraction {
@@ -36,77 +29,31 @@ pub fn extract(html: &str) -> Extraction {
 
 fn find_page_objects(html: &str) -> Vec<Result<String, Unreadable>> {
     let mut found = Vec::new();
-    let mut open_script: Option<String> = None;
-    let mut open_drawings = 0_usize;
-    let mut is_cut_inside_a_tag = false;
-    let mut end_of_last_token = 0;
-    let mut emitter = DefaultEmitter::<usize>::new_with_span();
-    emitter.naively_switch_states(true);
-    let mut tokenizer = Tokenizer::new_with_emitter(html, emitter);
-    while let Some(Ok(token)) = tokenizer.next() {
-        end_of_last_token = match token {
-            Token::StartTag(tag) => {
-                let is_closed = tag.self_closing && open_drawings > 0;
-                if is_closed {
-                    tokenizer.set_state(State::Data);
-                }
-                match find_page_object(&tag) {
-                    Some(PageObject::InTheAttribute(text)) => found.push(Ok(text)),
-                    Some(PageObject::InTheScript) if !is_closed => {
-                        open_script = Some(String::new());
-                    }
-                    Some(PageObject::InTheScript) | None => {}
-                }
-                if is_drawing(&tag.name) && !tag.self_closing {
-                    open_drawings += 1;
-                }
-                tag.span.end
-            }
-            Token::EndTag(tag) => {
-                found.extend(open_script.take().map(Ok));
-                if is_drawing(&tag.name) {
-                    open_drawings = open_drawings.saturating_sub(1);
-                }
-                tag.span.end
-            }
-            Token::String(text) => {
-                if let Some(script) = &mut open_script {
-                    script.push_str(&String::from_utf8_lossy(&text));
-                }
-                text.span.end
-            }
-            Token::Error(error) => {
-                is_cut_inside_a_tag |= error.value == Error::EofInTag;
-                end_of_last_token
-            }
-            Token::Comment(comment) => comment.span.end,
-            Token::Doctype(doctype) => doctype.span.end,
-            Token::ProcessingInstruction(instruction) => instruction.span.end,
-        };
-    }
-    let unfinished_tag = html.get(end_of_last_token..).unwrap_or(html);
-    let is_mark_cut = is_cut_inside_a_tag && unfinished_tag.to_ascii_lowercase().contains(MARK);
-    if is_mark_cut || open_script.is_some() {
-        found.push(Err(Unreadable::CutShort));
-    }
+    read_pieces(html, |piece| match piece {
+        Piece::Tag(tag) => found.extend(find_page_object(&tag).map(Ok)),
+        Piece::Script(tag, code) if holds_a_page_object(&tag) => found.push(Ok(code)),
+        Piece::CutScript(tag, _) if holds_a_page_object(&tag) => {
+            found.push(Err(Unreadable::CutShort));
+        }
+        Piece::CutTag(tag) if tag.to_ascii_lowercase().contains(MARK) => {
+            found.push(Err(Unreadable::CutShort));
+        }
+        Piece::Script(..) | Piece::CutScript(..) | Piece::CutTag(_) => {}
+    });
     found
 }
 
-fn is_drawing(tag_name: &[u8]) -> bool {
-    DRAWINGS.contains(&tag_name)
+fn find_page_object(tag: &Tag) -> Option<String> {
+    let text = tag.attribute(MARK).filter(|_| !tag.is_a(SCRIPT))?;
+    (text.trim_start().starts_with('{') && text.contains(&format!("\"{COMPONENT}\"")))
+        .then(|| text.into_owned())
 }
 
-fn find_page_object(tag: &StartTag<usize>) -> Option<PageObject> {
-    let value = tag.attributes.get(MARK.as_bytes())?;
-    if *tag.name == *SCRIPT {
-        let script_type = tag.attributes.get(b"type".as_slice())?;
-        return script_type
-            .eq_ignore_ascii_case(JSON_TYPE)
-            .then_some(PageObject::InTheScript);
-    }
-    let text = String::from_utf8_lossy(value).into_owned();
-    (text.trim_start().starts_with('{') && text.contains(&format!("\"{COMPONENT}\"")))
-        .then_some(PageObject::InTheAttribute(text))
+fn holds_a_page_object(script: &Tag) -> bool {
+    script.attribute(MARK).is_some()
+        && script
+            .attribute("type")
+            .is_some_and(|script_type| script_type.eq_ignore_ascii_case(JSON_TYPE))
 }
 
 fn read_payload(text: &str) -> Result<Payload, Unreadable> {
@@ -280,6 +227,15 @@ mod tests {
         ] {
             assert_eq!(extract(html), Extraction::AnotherFramework, "{html}");
         }
+    }
+
+    #[test]
+    fn a_cut_in_the_closing_tag_of_a_script_is_one_failure_or_none() {
+        let whole = r#"{"component":"A","props":{}}"#;
+        let page = in_a_script(whole).replace("</script>", "</script data-page");
+        assert_eq!(extract(&page), unreadable(Unreadable::CutShort));
+        let common = "<script>iniciar()</script data-page";
+        assert_eq!(extract(common), Extraction::AnotherFramework);
     }
 
     #[test]

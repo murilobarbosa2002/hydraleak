@@ -8,8 +8,8 @@ marcado como planejado não tem código.
 
 ## O fluxo de dados
 
-O caminho de cada página. Falta código para baixar, para os outros frameworks, para as regras de valor e para os outros
-formatos:
+O caminho de cada página. Falta código para baixar, para extrair os outros frameworks, para as regras de valor e para os
+outros formatos:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
@@ -44,6 +44,8 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O que o programa faz ao rodar, e as mensagens de uso errado | `src/bin/hydraleak/main.rs`: `main` |
 | O que um extrator devolve, ou os motivos de uma falha de leitura | `src/extraction.rs`: `Extraction`, `Payload` e `Unreadable` |
 | Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
+| Que framework é conhecido e ainda não é lido, ou a marca dele | `src/unread_framework.rs`: `UnreadFramework` |
+| Como as tags e os scripts são separados, inclusive numa página cortada | `src/html_pieces.rs`: `read_pieces` |
 | Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia ou ilegível | `src/examination.rs`: `examine_page` |
@@ -76,7 +78,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, o extrator do Inertia, o passo que percorre as chaves, as regras de nome de chave e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, o extrator do Inertia, o passo que percorre as chaves, as regras de nome de chave e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a

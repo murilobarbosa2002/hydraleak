@@ -52,8 +52,9 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    não lê arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as
    chaves e escrever o caminho de cada uma é um passo comum a todos, em `places.rs`. O HTML vem de um servidor em que
    ninguém confia: há um limite de tamanho e de profundidade, e a falha não leva o trecho em que ocorreu, porque ele é
-   dado da página. Depois, acrescente o framework ao `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de
-   `testdata/` dele ao `tests/extractors.rs`.
+   dado da página. Separe as tags com `read_pieces`, em `html_pieces.rs`, que já cuida de SVG, comentário e página
+   cortada. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao `enum` `Framework` e à lista `ALL`, em
+   `framework.rs`, e a pasta de `testdata/` dele ao `tests/extractors.rs`.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
@@ -69,6 +70,7 @@ primeiro o que o framework manda.
 | A página que vaza | O framework é reconhecido, o payload sai inteiro, com a rota, e cada chave tem o caminho certo, como `props.orders[0].customer.password` |
 | A página segura | O payload sai, e nenhuma regra aponta nada nele. É o teste de falso positivo |
 | A página de outro framework | O extrator não a reconhece como dele |
+| A marca do framework, antes de ele ter extrator | `unread_framework.rs` o reconhece pela tag, pelo atributo ou pelo código do `<script>`, e não por um texto que fala da marca |
 | A página cortada em cada posição | Antes da marca, ela é de outro framework. Da marca ao fim do payload, é uma falha. Depois, o payload sai inteiro |
 | Um payload malformado, aninhado demais ou grande demais | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
 | Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |
@@ -100,11 +102,11 @@ guarda os dois casos ([fontes](../framework-sources.md)).
 | v0.2 | SvelteKit, Angular e o Next.js com App Router, que usa o payload RSC |
 | v0.3 | SolidStart. Em estudo: Remix e React Router, Astro, Leptos e React on Rails |
 
-**Na v0.1, uma página do App Router é reconhecida e sai como não lida**
-([códigos](../reference/command-line.md#códigos-de-saída)), como a de todo framework que o programa conhece e ainda não
-lê. Tratá-la como página de outro framework a esconderia: ao lado de uma página lida, ela passaria por limpa. O React
-não documenta o formato do RSC. O payload vem em pedaços, em várias tags `<script>`, e o tipo de cada linha só foi lido
-no código do React 19.2.0 ([fontes](../framework-sources.md#nextjs-app-router)).
+**Os outros frameworks da tabela já são reconhecidos pela marca padrão, e a página sai como não lida até o extrator
+existir** ([códigos](../reference/command-line.md#códigos-de-saída)). Tratá-la como desconhecida a esconderia: ao lado
+de uma página lida, ela passaria por limpa. O App Router fica assim na v0.1 inteira. O React não documenta o formato do
+RSC. O payload vem em pedaços, em várias tags `<script>`, e o tipo de cada linha só foi lido no código do React 19.2.0
+([fontes](../framework-sources.md#nextjs-app-router)).
 
 ## Como entra uma regra
 

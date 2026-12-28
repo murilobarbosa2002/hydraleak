@@ -4,13 +4,17 @@ use crate::extraction::{Extraction, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
 use crate::rules::Rules;
+use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Examination<'r> {
     Empty,
     NotText,
     UnknownFramework,
-    Recognized(Vec<FrameworkInPage<'r>>),
+    Recognized {
+        read: Vec<FrameworkInPage<'r>>,
+        unread: Vec<UnreadFramework>,
+    },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -32,12 +36,13 @@ pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
         return Examination::Empty;
     }
     let mut search = PageSearch::new(rules);
-    let recognized: Vec<_> = Framework::ALL
+    let read: Vec<_> = Framework::ALL
         .into_iter()
         .filter_map(|framework| examine_framework(framework, &html, &mut search))
         .collect();
-    if !recognized.is_empty() {
-        Examination::Recognized(recognized)
+    let unread = find_unread_frameworks(&html);
+    if !read.is_empty() || !unread.is_empty() {
+        Examination::Recognized { read, unread }
     } else if bytes == Bytes::AllRead && !html.contains('\0') {
         Examination::UnknownFramework
     } else {
@@ -120,13 +125,14 @@ mod tests {
 
     fn paths_in(page: &[u8]) -> Vec<Result<Vec<String>, Unreadable>> {
         let rules = Rules::of_the_project().unwrap();
-        let Examination::Recognized(frameworks) = examine_page(page, &rules) else {
+        let Examination::Recognized { read, unread } = examine_page(page, &rules) else {
             panic!("a página não foi reconhecida");
         };
-        assert_eq!(frameworks.len(), 1);
-        assert_eq!(frameworks[0].framework, Framework::Inertia);
+        assert_eq!(unread, []);
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].framework, Framework::Inertia);
         let path_of = |finding: &Finding| finding.path.clone().unwrap();
-        frameworks[0]
+        read[0]
             .payloads
             .iter()
             .map(|payload| {

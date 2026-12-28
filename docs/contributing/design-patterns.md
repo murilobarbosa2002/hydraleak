@@ -74,9 +74,10 @@ Um newtype é uma `struct` com um campo só, privado, criada por uma função qu
   [`Deref`](https://rust-unofficial.github.io/patterns/anti_patterns/deref.html), que abre todos os métodos do tipo de
   dentro.
 
-Hoje o código não tem nenhum. O caso mais perto é `Place`, em `places.rs`: ele guarda os passos, e só `path` escreve o
-texto. Guardado como `String`, com os nomes juntados por ponto, o caminho de `{"user.email": 1}` seria igual ao de
-`{"user": {"email": 1}}`. Ele não é um newtype porque leva também o valor.
+`Tag`, em `html_pieces.rs`, é um: ele esconde o tipo da `html5gum`, e quem o usa só vê `is_a` e `attribute`. `Place`, em
+`places.rs`, é parecido e não é um: ele guarda os passos, e só `path` escreve o texto. Guardado como `String`, com os
+nomes juntados por ponto, o caminho de `{"user.email": 1}` seria igual ao de `{"user": {"email": 1}}`. Ele não é um
+newtype porque leva também o valor.
 
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
 
@@ -118,7 +119,7 @@ que está nela. O `wlbr` teve o mesmo caso com os comandos `generate` e `combine
 avisam. O que tinham em comum coube em funções comuns, em
 [`text_files.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/bin/wlbr/text_files.rs):
 `is_in_sync` compara, `write_list` grava, e as mensagens iguais saem de `describe_written` e `describe_outdated`. O
-resto é de cada um. Aqui, uma candidata é a função que acha o texto de uma tag, quando o segundo extrator precisar dela.
+resto é de cada um. Aqui, a parte comum é `read_pieces`, em `html_pieces.rs`, que separa as tags e os scripts.
 
 ## Quando não usar
 

@@ -235,6 +235,75 @@ fn a_page_without_a_known_framework_only_gives_2_when_no_other_was_read() {
 }
 
 #[test]
+fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
+    let next = br#"<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>"#;
+    let two = br#"<div wire:snapshot="{}"></div><script>window.__NUXT__={}</script>"#;
+    let folder = folder_with(
+        "known",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("next.html", next),
+            ("two.html", two),
+        ],
+    );
+    for (page, message) in [
+        (
+            "next.html",
+            "não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão\n",
+        ),
+        (
+            "two.html",
+            "não lida: two.html: Livewire e Nuxt ainda não são lidos por esta versão\n",
+        ),
+    ] {
+        let answer = examine(&folder, &["clean.html", page]);
+        assert_eq!(answer.messages, message);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(
+            answer.results,
+            "2 páginas: 1 lida, 1 não lida, 0 sem framework conhecido. 0 achados\n"
+        );
+    }
+}
+
+#[test]
+fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
+    let livewire = r#"<div wire:snapshot="{&quot;data&quot;:{&quot;password&quot;:&quot;valor-ficticio&quot;}}"></div>"#;
+    let (clean, leak) = ([CLEAN, livewire].concat(), [LEAK, livewire].concat());
+    let cut = [livewire, CUT].concat();
+    let folder = folder_with(
+        "in-part",
+        &[
+            ("clean.html", clean.as_bytes()),
+            ("leak.html", leak.as_bytes()),
+            ("cut.html", cut.as_bytes()),
+        ],
+    );
+    let answer = examine(&folder, &["clean.html"]);
+    assert_eq!(answer.code, Some(2));
+    assert_eq!(
+        answer.messages,
+        "não lida: clean.html: Livewire ainda não é lido por esta versão\n"
+    );
+    let answer = examine(&folder, &["leak.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "não lida: leak.html: Livewire ainda não é lido por esta versão\n"
+    );
+    assert!(
+        answer
+            .results
+            .starts_with("high    password      Inertia  leak.html  props.password\n")
+    );
+    assert!(answer.results.contains("1 página: 0 lidas, 1 não lida,"));
+    assert_eq!(
+        examine(&folder, &["cut.html"]).messages,
+        "não lida: cut.html: 1 de 1 payload do Inertia não foi lido (cortado); Livewire ainda não é lido por esta versão\n"
+    );
+}
+
+#[test]
 fn the_payload_has_a_number_when_the_page_has_more_than_one() {
     let page = [CUT, "</script>", LEAK].concat();
     let folder = folder_with("numbers", &[("a.html", page.as_bytes())]);

@@ -45,8 +45,7 @@ falhou não passar por página limpa.
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia é lido. Uma página de outro framework sai como "sem framework conhecido", e ao lado de uma
-lida não muda o código. A opção `--format` e a lista de URLs não existem.
+**Limites.** Só o Inertia é lido. A opção `--format` e a lista de URLs não existem.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
@@ -74,8 +73,7 @@ reconhecida. Entram duas dependências: a `html5gum`, que separa as tags do HTML
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
 **Limites.** Só páginas do adaptador Laravel foram testadas. Os payloads de uma página somam no máximo 10 MiB, e um JSON
-com 128 níveis ou mais não é lido. O fuzzing ainda não está nos testes. Está decidido que um framework conhecido e ainda
-não lido sai como não lido, e isso não tem código.
+com 128 níveis ou mais não é lido. O fuzzing ainda não está nos testes.
 
 **Testes.** As quatro páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
@@ -141,6 +139,34 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
 **Para quem usa:** senha, token, segredo, segundo fator e CPF são apontados pelo nome da chave.
+
+### Um framework conhecido e ainda não lido
+
+O programa reconhece onze formatos que ainda não lê, do Livewire e do Next.js ao Astro e ao React on Rails. A página sai
+como não lida, com o nome do framework.
+
+**Por quê.** Tratada como desconhecida, uma página do Next.js ao lado de uma lida dava o código 0, e ninguém a tinha
+examinado.
+
+**Como funciona.** Cada framework tem as marcas que a documentação ou o código dele mostram, como o `id`
+`__NEXT_DATA__`. A marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página
+do Inertia. O extrator do Inertia e esta busca separam as tags do mesmo jeito, em `html_pieces.rs`.
+
+**Onde está.** `unread_framework.rs` e `html_pieces.rs`, em `crates/hydraleak/src`.
+
+**Limites.** Só a marca do Inertia foi vista num lab. Uma marca trocada pela aplicação, como o `APP_ID` do Angular ou o
+`globalName` do Nuxt 2, não é reconhecida. Um site que põe um componente do Livewire no layout nunca sai com 0 até o
+extrator dele existir.
+
+**Testes.** Uma página para cada marca, os textos que só falam dela, os nomes parecidos, a página cortada e a que
+mistura dois frameworks. Um teste confere que a página de fontes e o código têm os mesmos frameworks.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
+
+**Para quem usa:** uma página do Next.js, do Nuxt ou do Livewire diz que ainda não é lida, e o código é 2 se não houver
+achado.
 
 ## Build e publicação
 
@@ -262,12 +288,11 @@ sem versão marcada.
 **Por quê.** O React não documenta o formato do RSC, e o leitor dele atrasaria os quatro extratores da v0.1. Quem usa um
 proxy já pode salvar a página. Pedir uma página por vez põe menos carga no alvo.
 
-**Como funciona.** Uma página do App Router vai ser reconhecida e sair como não lida, para não passar por limpa. O
-código segue a regra de [toda página não lida](../reference/command-line.md#códigos-de-saída).
+**Como funciona.** Uma página do App Router é reconhecida e sai como não lida, para não passar por limpa. O código segue
+a regra de [toda página não lida](../reference/command-line.md#códigos-de-saída).
 
 **Onde está.** As emendas nos ADRs 0014 e 0016, o `README.md`, `docs/reference` e as páginas de arquitetura, segurança e
 extratores e regras.
 
-**Limites.** Nada disso está em código. Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight`
-bastam para reconhecer a página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande
-de URLs vai demorar.
+**Limites.** Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight` bastam para reconhecer a
+página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande de URLs vai demorar.

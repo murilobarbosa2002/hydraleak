@@ -5,7 +5,7 @@ Histórico técnico do `hydraleak`, para quem desenvolve e mantém o projeto. Ca
 
 | Versão | Data | Situação | Resumo | Mudanças |
 | --- | --- | --- | --- | --- |
-| [Não lançado](docs/releases/unreleased.md) | — | Em desenvolvimento | A base do projeto: o `hydraleak` examina páginas salvas do Inertia e aponta dados sensíveis pelo nome da chave. Entram também as convenções, os hooks, o CI e a publicação de versões. | Adicionado: 5<br>Build e publicação: 1<br>Testes: 1<br>Documentação: 4 |
+| [Não lançado](docs/releases/unreleased.md) | — | Em desenvolvimento | A base do projeto: o `hydraleak` examina páginas salvas do Inertia e aponta dados sensíveis pelo nome da chave. Entram também as convenções, os hooks, o CI e a publicação de versões. | Adicionado: 6<br>Build e publicação: 1<br>Testes: 1<br>Documentação: 4 |
 
 Este arquivo é gerado por `just changelog-index`; não o edite à mão. Como registrar uma mudança e fechar uma versão
 está no [guia das páginas](docs/releases/README.md). O texto para quem usa o projeto está nas linhas `Para quem usa`
