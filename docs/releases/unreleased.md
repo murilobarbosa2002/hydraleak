@@ -152,9 +152,10 @@ A biblioteca aponta o dado sensível pelo nome da chave, com seis regras: `passw
 Burp e a templates Nuclei, e mudá-lo depois quebraria os três.
 
 **Como funciona.** O nome da chave é partido em palavras e comparado com as da regra, então `desenha` não é `senha`. Um
-valor que não entrega nada, como nulo ou mascarado, e um rótulo de tradução não são achados. Cada regra traz exemplos do
-que acha e do que ignora, e o arquivo inteiro é recusado se um deles não bate. Um achado nunca é cortado: numa página
-feita para esgotar a memória, o que falta é o caminho dele.
+valor que não entrega nada, como nulo, mascarado ou o texto `undefined`, que o superjson usa para um campo escondido, e
+um rótulo de tradução não são achados. Cada regra traz exemplos do que acha e do que ignora, e o arquivo inteiro é
+recusado se um deles não bate. Um achado nunca é cortado: numa página feita para esgotar a memória, o que falta é o
+caminho dele.
 
 Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 

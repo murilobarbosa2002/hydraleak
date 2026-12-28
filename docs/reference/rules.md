@@ -42,8 +42,8 @@ As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados, nem `password_reset_url`.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número.
-- **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1 ou mascarado, como
-  `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
+- **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
+  como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`.
