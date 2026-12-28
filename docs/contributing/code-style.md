@@ -3,9 +3,9 @@
 O `rustfmt` e o `clippy` (nível `pedantic`, sem avisos) cuidam da forma. Esta página trata do que eles não veem. Ela
 é para código novo: não reescreva uma linha que ninguém pediu para mudar só para segui-la.
 
-**De onde vêm os exemplos.** O `hydraleak` quase não tem código. Um exemplo sem indicação é inventado e mostra só a
-forma. Um que cita o `wlbr`, o CLI do projeto irmão, existe: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do
-programa, em [`bin/wlbr`][wlbr-bin].
+**De onde vêm os exemplos.** O `hydraleak` tem pouco código. Um exemplo sem indicação é inventado e mostra só a forma.
+Um que cita o `wlbr`, o CLI do projeto irmão, existe: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do programa,
+em [`bin/wlbr`][wlbr-bin].
 
 [wlbr]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src
 [wlbr-bin]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src/bin/wlbr
@@ -44,8 +44,8 @@ num lugar e fica velho no outro.
 | O valor | Vira | Exemplo |
 | --- | --- | --- |
 | Diz em qual de poucos casos se está, e o código decide por ele | Um `enum`, com um `match` sem `_ =>` que engula um caso novo | `OutputFormat::Text`. No `wlbr`, `TermKind` e `SensitiveData` |
-| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `MAX_PAYLOAD_DEPTH`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
-| É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `NUXT_SCRIPT_ID`, com `__NUXT_DATA__`, e `INERTIA_ATTRIBUTE`, com `data-page` |
+| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_PAGE`, em `inertia.rs`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
+| É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `MARK`, em `inertia.rs`, com `data-page` |
 | São vários do mesmo tipo, e alguém percorre todos ou usa a ordem | Uma `const` com a lista ou a tabela | `CPF_WEIGHTS`, no `wlbr` |
 | É uma frase com um dado dentro, dita em mais de um lugar | Uma função que a monta | `describe_reading`, no `wlbr` |
 | Já tem nome na biblioteca padrão ou numa crate | O nome de lá | `ExitCode::FAILURE`, em `bin/hydraleak/main.rs`, em vez de `ExitCode::from(1)` |

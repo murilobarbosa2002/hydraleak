@@ -6,8 +6,8 @@ os desta página só valem quando deixam uma mudança mais fácil de achar, de t
 Onde cada coisa fica está em [arquitetura](architecture.md). A forma do código está em [estilo](code-style.md), e as
 soluções prontas, em [design patterns](design-patterns.md). Aqui está como julgar um caso.
 
-**De onde vêm os exemplos.** O `hydraleak` ainda não tem extrator nem regra. Um item que começa por **Exemplo** é
-inventado, e o código real pode usar outros nomes. Um que cita o `wlbr` existe: é o CLI do projeto irmão,
+**De onde vêm os exemplos.** O `hydraleak` só tem o extrator do Inertia, e nenhuma regra. Um item que começa por
+**Exemplo** é inventado, e o código real pode usar outros nomes. Um que cita o `wlbr` existe: é o CLI do projeto irmão,
 [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma arquitetura, e o link leva ao
 arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
 
@@ -70,10 +70,11 @@ uma pessoa que pede a mudança. "Fazer uma coisa só" é outra regra, a das fun�
 
 **O, aberto e fechado.** Acrescente comportamento sem mexer no código que já está certo.
 
-- **Segue (planejado):** um framework novo é um arquivo novo, e uma regra nova é uma entrada em `rules/rules.yaml`.
-- **Aceito:** um framework novo também entra no lugar que lista todos, porque alguém precisa saber que ele existe.
-- Confere: o compilador, se os frameworks forem um `enum`, porque um caso esquecido não compila, e o `clippy`, que
-  recusa um `_` no `match` de um `enum`.
+- **Segue:** um framework novo é um arquivo novo, como o `inertia.rs`. Uma regra nova será uma entrada em
+  `rules/rules.yaml` (planejado).
+- **Aceito:** um framework novo também entra no `enum` `Framework`, porque alguém precisa saber que ele existe.
+- Confere: o compilador, porque um caso esquecido no `match` não compila, e o `clippy`, que recusa um `_` no `match` de
+  um `enum`. A lista `Framework::ALL`, quem confere é o `tests/extractors.rs`.
 - Não crie um sistema de plugins para um conjunto pequeno e fechado, como os frameworks que o binário conhece.
 
 **L, substituição de Liskov.** Quem usa uma interface não pode ser surpreendido por uma implementação dela. Vale para
@@ -97,8 +98,8 @@ qualquer contrato, e não só para herança.
 
 **D, inversão de dependência.** A regra não depende do detalhe. A dependência aponta para a regra.
 
-- **Exemplo que segue:** um extrator recebe o texto da página e não sabe se ele veio da rede ou de `testdata/`. É por
-  isso que o teste dele não precisa de um servidor. No `wlbr`, `find_problems`, em
+- **Segue:** `extract`, em `inertia.rs`, recebe o texto da página e não sabe se ele veio da rede ou de `testdata/`. É
+  por isso que o teste dele não precisa de um servidor. No `wlbr`, `find_problems`, em
   [`verify.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/verify.rs), recebe bytes
   pelo mesmo motivo.
 - **Exemplo que fere:** uma lista de chaves que não são problema escrita em `bin/hydraleak/`. Quem usar as regras por

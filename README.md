@@ -21,7 +21,7 @@ As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-appl
 ## Como vai funcionar (planejado)
 
 1. **Você passa as URLs,** uma por linha, pela entrada padrão. O programa só requisita essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma página que você já salvou entra com `--html pagina.html`, e aí ele não usa a rede.
-2. **Ele reconhece o framework** pela resposta e extrai o payload do HTML.
+2. **Ele reconhece o framework** pelo HTML e extrai o payload.
 3. **Ele percorre todas as chaves,** inclusive as aninhadas, e aplica regras sobre o nome da chave (`password`, `senha`, `remember_token`, `cpf`, `is_admin`) e sobre o valor (hash bcrypt, JWT, CPF válido, e-mail). As regras ficam num arquivo YAML, e você vai poder usar as suas.
 4. **Ele mostra cada achado,** em texto ou JSONL, com a URL ou o arquivo, o framework, o caminho da chave (`props.auth.user.password`), a regra e a severidade. Um terceiro formato, `--format wlbr`, escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br).
 
@@ -35,11 +35,11 @@ Um achado vai ser um ponto para conferir, e não uma falha confirmada: a ferrame
 
 ## Frameworks
 
-Nenhum é lido hoje. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
+O programa ainda não lê nenhum. O extrator do Inertia já está no código, e falta o programa usá-lo. A tabela diz onde cada um põe os dados, como evitar o vazamento e em que versão do `hydraleak` ele está planejado. Os links da documentação oficial e a data de cada consulta estão em [`docs/framework-sources.md`](docs/framework-sources.md).
 
 | Framework | Onde os dados ficam | Como evitar o vazamento | Situação |
 | --- | --- | --- | --- |
-| Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Planejado, v0.1 |
+| Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Planejado, v0.1. O extrator está no código, e o programa ainda não o usa |
 | Livewire | JSON no atributo `wire:snapshot` de cada componente (`wire:initial-data` na versão 2), com as propriedades públicas | Pôr numa propriedade pública só o que a página pode mostrar. O `#[Locked]` impede que o navegador altere o valor, mas não o esconde | Planejado, v0.1 |
 | Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Planejado, v0.1 |
 | Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado, v0.2. Na v0.1, a página é reconhecida e sai como não lida |

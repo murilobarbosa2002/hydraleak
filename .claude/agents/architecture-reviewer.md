@@ -59,9 +59,8 @@ Procure:
   de constantes; um teste que importa a constante que devia conferir. As exceções estão em "Literais", de
   `code-style.md`: um `0` ou um `1` que conta e o que a linha já explica não são achado, mas `ExitCode::from(1)` é.
 - **Cerimônia:** `trait` com uma implementação só, camada que apenas repassa, tipo sem regra a garantir, opção que
-  ninguém pediu. O excesso é um achado tanto quanto a falta. Que os extratores tenham a mesma
-  interface está decidido. A forma dela em Rust não: uma `trait` com um extrator só segue a regra de
-  `design-patterns.md`.
+  ninguém pediu. O excesso é um achado tanto quanto a falta. A interface dos extratores está no
+  ADR-0018: um `enum` com `match`, e não uma `trait`.
 - **Teste que não prova:** passa sem a mudança, ou só repete a estrutura do código por dentro. Um extrator testado só
   com a página que vaza não prova que ele deixa a segura em paz.
 - **Página que ficou velha:** a tabela de `architecture.md`, `docs/contributing/extractors-and-rules.md`,

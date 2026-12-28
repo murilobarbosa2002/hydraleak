@@ -1,0 +1,54 @@
+use std::fmt;
+
+use serde_json::Value;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Extraction {
+    AnotherFramework,
+    Recognized(Vec<Result<Payload, Unreadable>>),
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Payload {
+    pub content: Value,
+    pub route: Option<String>,
+    pub data_starts_at: &'static [&'static [&'static str]],
+}
+
+impl fmt::Debug for Payload {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Payload")
+            .field("data_starts_at", &self.data_starts_at)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unreadable {
+    CutShort,
+    InvalidJson,
+    UnexpectedShape,
+    TooLarge,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn debugging_a_payload_does_not_show_what_the_page_has() {
+        let payload = Payload {
+            content: json!({"props": {"password": "senha-ficticia"}}),
+            route: Some("/conta/token-ficticio".to_owned()),
+            data_starts_at: &[&["props"]],
+        };
+        let shown = format!("{:?}", Extraction::Recognized(vec![Ok(payload)]));
+        assert!(
+            !shown.contains("ficticia") && !shown.contains("ficticio"),
+            "{shown}"
+        );
+    }
+}

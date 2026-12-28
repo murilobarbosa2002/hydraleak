@@ -12,8 +12,9 @@ URLs, que baixa, ou páginas já salvas, reconhece o framework, extrai o payload
 ali. O repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma
 página real chegar a ele.
 
-**Hoje o programa é só o esqueleto,** com `--help` e `--version`. Existem também o lab do Inertia e as páginas dele, em
-`labs/` e `testdata/`. A leitura de páginas, os extratores e as regras são planejados, e nenhuma versão foi publicada.
+**Hoje o programa só responde a `--help` e `--version`.** A biblioteca tem o extrator do Inertia, com o lab e as páginas
+dele, e o programa ainda não o chama. A leitura de páginas, os outros extratores e as regras são planejados, e nenhuma
+versão foi publicada.
 Uma página que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com

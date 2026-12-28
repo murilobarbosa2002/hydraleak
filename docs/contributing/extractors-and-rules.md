@@ -5,9 +5,9 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje existem o lab do Inertia e as páginas dele, em `labs/inertia` e `testdata/inertia`.** Não há extrator, regra nem
-a pasta `rules/`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos
-são inventados.
+**Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. O programa
+ainda não o chama, e não há regra nem a pasta `rules/`. O que está abaixo é o caminho que cada um segue. Os nomes de
+chave, de regra e de página nos exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -16,7 +16,7 @@ são inventados.
 | `rules/rules.yaml` (planejado) | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
 | `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
 | `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
-| Um arquivo Rust por framework, na biblioteca (planejado) | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
+| Um arquivo Rust por framework, na biblioteca, como `crates/hydraleak/src/inertia.rs` | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
 | [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados no HTML, com a fonte oficial e a data. Esta página já existe |
 
 **Nunca edite um HTML de `testdata/` à mão.** Mude o app em `labs/` e salve a página de novo. Um HTML ajustado para o
@@ -47,10 +47,13 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    cada arquivo antes do commit: um servidor de desenvolvimento pode escrever nele o caminho de uma pasta sua ou o nome
    da sua máquina.
 5. **Escreva o extrator** no arquivo dele, com a mesma interface dos outros: reconhecer a página e extrair o payload.
-   Ele recebe o texto da página e os cabeçalhos da resposta, e devolve o payload como dado. Não baixa nada, não lê
-   arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as chaves
-   e guardar o caminho de cada uma é um passo comum a todos. O HTML vem de um servidor em que ninguém confia: há um
-   limite de tamanho e de profundidade, e a mensagem de erro não cita o trecho que falhou, porque ele é dado da página.
+   Ele recebe o texto da página e devolve uma `Extraction`
+   ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). Não baixa nada,
+   não lê arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as
+   chaves e guardar o caminho de cada uma é um passo comum a todos. O HTML vem de um servidor em que ninguém confia: há
+   um limite de tamanho e de profundidade, e a falha não leva o trecho em que ocorreu, porque ele é dado da página.
+   Depois, acrescente o framework ao `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de `testdata/`
+   dele ao `tests/extractors.rs`.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
@@ -63,11 +66,13 @@ primeiro o que o framework manda.
 
 | O caso | O que prova |
 | --- | --- |
-| A página que vaza | O framework é reconhecido, o payload sai inteiro, e a chave aninhada tem o caminho certo, como `props.auth.user.password` |
+| A página que vaza | O framework é reconhecido, e o payload sai inteiro, com a rota. Quando o passo de percorrer as chaves existir, também o caminho de uma chave aninhada, como `props.auth.user.password` |
 | A página segura | O payload sai, e nenhuma regra aponta nada nele. É o teste de falso positivo |
 | A página de outro framework | O extrator não a reconhece como dele |
-| Um payload cortado ou malformado | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
-| Entrada qualquer, por fuzzing | Nenhum HTML derruba a ferramenta |
+| A página cortada em cada posição | Antes da marca, ela é de outro framework. Da marca ao fim do payload, é uma falha. Depois, o payload sai inteiro |
+| Um payload malformado, aninhado demais ou grande demais | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
+| Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |
+| Entrada qualquer, por [fuzzing](testing.md#fuzzing) (planejado) | Nenhum HTML derruba a ferramenta |
 
 **Um extrator dá três respostas diferentes:** a página não é deste framework, é e o payload saiu (mesmo vazio), ou é e
 ele não conseguiu ler. A terceira é uma falha, e o programa tem de dizê-la: quem recebe um relatório vazio entende que a
@@ -96,10 +101,10 @@ guarda os dois casos ([fontes](../framework-sources.md)).
 | v0.3 | SolidStart. Em estudo: Remix e React Router, Astro, Leptos e React on Rails |
 
 **Na v0.1, uma página do App Router é reconhecida e sai como não lida**
-([códigos](../reference/command-line.md#códigos-de-saída)). Tratá-la como página de outro framework a esconderia: ao
-lado de uma página lida, ela passaria por limpa. O React não documenta o formato do RSC. O payload vem em pedaços, em
-várias tags `<script>`, e o tipo de cada linha só foi lido no código do React 19.2.0
-([fontes](../framework-sources.md#nextjs-app-router)).
+([códigos](../reference/command-line.md#códigos-de-saída)), como a de todo framework que o programa conhece e ainda não
+lê. Tratá-la como página de outro framework a esconderia: ao lado de uma página lida, ela passaria por limpa. O React
+não documenta o formato do RSC. O payload vem em pedaços, em várias tags `<script>`, e o tipo de cada linha só foi lido
+no código do React 19.2.0 ([fontes](../framework-sources.md#nextjs-app-router)).
 
 ## Como entra uma regra
 

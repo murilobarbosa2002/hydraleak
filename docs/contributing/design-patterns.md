@@ -6,7 +6,7 @@ O nome de um padrão ajuda a conversar, mas não justifica código. O
 [catálogo de padrões do Rust](https://rust-unofficial.github.io/patterns/patterns/index.html) avisa que os recursos da
 linguagem dispensam muitos deles, e que padrão demais só acrescenta complexidade.
 
-**De onde vêm os exemplos.** O `hydraleak` quase não tem código. O que está marcado como planejado ainda não foi
+**De onde vêm os exemplos.** O `hydraleak` tem pouco código. O que está marcado como planejado ainda não foi
 escrito, e o que está marcado como exemplo é inventado, com nomes que o código real pode não usar. Os do `wlbr`, o CLI
 do projeto irmão, existem: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do programa, em [`bin/wlbr`][wlbr-bin].
 Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
@@ -18,16 +18,16 @@ Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 
 | Problema | Padrão | Onde |
 | --- | --- | --- |
-| Uma decisão que não precisa de rede, de disco nem de tela | Função pura | Reconhecer, extrair e aplicar regras (planejado). No `wlbr`, `contains_personal_data` e `build_target_lists` |
+| Uma decisão que não precisa de rede, de disco nem de tela | Função pura | `extract`, em `inertia.rs`. Aplicar regras é planejado. No `wlbr`, `contains_personal_data` e `build_target_lists` |
 | Um processamento em etapas | Linha de montagem: cada etapa recebe o que a anterior devolveu | Baixar, reconhecer, extrair, aplicar as regras e relatar (planejado) |
-| Muitos formatos de fora para a mesma pergunta | Cada extrator converte o formato do framework numa forma só, e as regras só conhecem essa | Os extratores (planejado) |
+| Muitos formatos de fora para a mesma pergunta | Cada extrator converte o formato do framework numa forma só, e as regras só conhecem essa | `Payload`, em `extraction.rs`, que todo extrator devolve |
 | Dado que pode ser calculado | Derivado: calculado, nunca guardado à mão | O `CHANGELOG.md`, que sai de `docs/releases/` |
 | Garantir que o derivado está em dia | Comparar o que está no Git com o que seria gerado | `just changelog-check`, no CI |
 | Uma saída que pode levar um dado sensível | Apontar onde o dado está, sem copiar o valor | O relatório: URL, framework, caminho da chave, regra e severidade (planejado). No `wlbr`, o aviso do `target` diz a linha, e não o dado |
 | Um texto de fora que o resto do código vai usar | [Analise, não valide](#analise-não-valide): a entrada vira um tipo | Exemplo: cada linha do stdin vira uma `Url`. No `wlbr`, `parse_url` devolve `Option<Url>` |
 | Uma propriedade que vale para qualquer entrada | Teste de propriedades e [fuzzing](testing.md#fuzzing) | Nenhum HTML derruba um extrator (planejado). No `wlbr`, todo CPF válido é detectado (`proptest`) |
 | Um comportamento que muda sem mudar o código | Dado num arquivo, lido por uma função só | As regras, em `rules/rules.yaml` (planejado) |
-| Um índice escrito à mão que precisa citar todos os arquivos | Um teste compara o índice com a pasta | Aqui, nenhum ainda. No `wlbr`, `tests/frameworks.rs` confere `docs/framework-sources.md` |
+| Um índice escrito à mão que precisa citar todos os arquivos | Um teste compara o índice com a pasta | `tests/extractors.rs` compara `Framework::ALL` com as pastas de `testdata/`. No `wlbr`, `tests/frameworks.rs` confere `docs/framework-sources.md` |
 
 ## Antes de criar uma `trait`
 
@@ -44,10 +44,9 @@ Fique com a primeira opção que resolve:
    Com ela, não é preciso esperar a terceira ocorrência que o [estilo](code-style.md#compartilhar) pede. Hoje não há
    nenhuma.
 
-**A interface dos extratores passa por esta lista.** Todos terão a mesma, reconhecer e extrair, e o conjunto deles é
-conhecido na compilação. A forma dela em Rust não está decidida: pode ser um `enum` dos frameworks, com um
-`match`, ou uma `trait`. Com um extrator só, a `trait` não cumpre o item 5. Quem escrever o primeiro mostra a escolha na
-issue, antes de implementar.
+**A interface dos extratores é o item 2.** O conjunto dos frameworks é conhecido na compilação: `Framework`, em
+`framework.rs`, é um `enum`, e um `match` chama o extrator de cada um
+([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)).
 
 ## Analise, não valide
 
@@ -86,7 +85,7 @@ Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `
 - **Exemplo daqui, a saída:** texto, JSONL e `wlbr` são casos de um `OutputFormat`, como `OutputFormat::Text`. Um
   `is_json` não teria lugar para o terceiro formato
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
-- **Exemplo daqui, a resposta de um extrator:** não é deste framework, o payload saiu, ou não deu para ler. Dois `bool`
+- **`Extraction`, em `extraction.rs`:** a página não é deste framework, o payload saiu, ou não deu para ler. Dois `bool`
   dariam uma quarta combinação, a de um payload que saiu de uma página que não é do framework.
 
 ## Os padrões clássicos
@@ -101,7 +100,7 @@ of Responsibility e Factory Method, a ligação com o nome do padrão é nossa, 
 | Command | [Um `enum` de subcomandos e um `match`](https://docs.rs/clap/latest/clap/_derive/_tutorial/index.html) | `Command`, em `cli.rs`, e `run`, em `main.rs`, no `wlbr`. O `hydraleak` não tem subcomandos hoje: o `Cli`, em `cli.rs`, só tem a ajuda e a versão. Sem `trait` com `execute`: nada é enfileirado nem desfeito |
 | Iterator | [Adaptadores em cadeia](https://doc.rust-lang.org/book/ch13-02-iterators.html) | `combine`, em `combine.rs`, no `wlbr`. Com vários acumuladores, o `for` se lê melhor, como em `build_target_lists` |
 | Decorator | [Um adaptador em volta de outro iterador](https://doc.rust-lang.org/std/iter/index.html) | Cada `.filter(...)` do mesmo `combine`. Um filtro a mais é uma linha a mais, com uma função que tem nome |
-| Adapter | Uma função pura que converte o formato de fora no nosso | Cada extrator (planejado). No `wlbr`, `decode_file`, em `text_decoding.rs`: UTF-8, UTF-16 e Latin-1 viram `String`, e a regra só conhece texto |
+| Adapter | Uma função pura que converte o formato de fora no nosso | `extract`, em `inertia.rs`: a página vira uma `Extraction`, com um `Payload` ou uma falha para cada payload achado. No `wlbr`, `decode_file`, em `text_decoding.rs`: UTF-8, UTF-16 e Latin-1 viram `String`, e a regra só conhece texto |
 | Facade | O que o módulo deixa `pub` | `target.rs`, no `wlbr`, só expõe `build_target_lists` e `TargetLists`. Não use `pub use` para isso: num código que não é publicado como biblioteca, ele só [cria dois caminhos para o mesmo item](https://rust-analyzer.github.io/book/contributing/style.html) |
 | Chain of Responsibility | Uma sequência de `if` com saída cedo, ou [`find_map`](https://doc.rust-lang.org/std/iter/trait.Iterator.html) | `pluralize`, em `variations.rs`, no `wlbr`: a primeira regra que serve responde. Uma regra nova tem de entrar na ordem certa |
 | Factory Method | [Uma função associada ao tipo](https://rust-lang.github.io/api-guidelines/predictability.html#c-ctor), como `new`, ou `TryFrom` quando a conversão pode falhar | Nenhum tipo nosso tem uma hoje. Exemplo: a função que cria o conjunto de regras a partir do texto do YAML, e devolve um erro se ele estiver malformado |
@@ -111,7 +110,7 @@ Estes três não entram hoje:
 
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
-| Builder | A única `struct` nossa, `Cli`, não tem campos. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
+| Builder | As `struct` nossas são pequenas: `Cli` não tem campos, e `Payload` tem três, todos obrigatórios. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
 | State | O programa roda uma vez e termina: nenhum objeto muda de estado | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 

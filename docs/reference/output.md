@@ -93,7 +93,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O valor que está na página | No formato `wlbr` | Decidido, sem código |
 | O valor que está na página | Nos formatos `text` e `jsonl` | Planejado |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
-| O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Planejado |
+| O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Decidido, sem código no programa ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)) |
 | Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
 
 **O que pode sair mesmo assim,** no resultado ou nas mensagens:

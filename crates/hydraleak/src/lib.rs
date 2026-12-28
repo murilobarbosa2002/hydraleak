@@ -6,3 +6,7 @@
     clippy::print_stdout,
     reason = "a biblioteca só tem regras: disco, tela, ambiente, relógio e rede ficam em src/bin/hydraleak"
 )]
+
+pub mod extraction;
+pub mod framework;
+mod inertia;

@@ -1,8 +1,8 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o esqueleto do `hydraleak`, que só mostra a ajuda e a versão, com as convenções, os
-  hooks, o CI e a publicação de versões. Ele ainda não examina páginas.
+- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia, que o programa
+  ainda não usa, as convenções, os hooks, o CI e a publicação de versões.
 
 ## Adicionado
 
@@ -15,13 +15,12 @@ com o código 1. Com um argumento inválido, ele diz isso em português e sai co
 o primeiro extrator entra numa estrutura já definida.
 
 **Como funciona.** O pacote tem duas partes. A biblioteca só tem regras, e o `clippy` recusa nela disco, tela, ambiente,
-relógio e rede. O programa fica em `src/bin/hydraleak`. A biblioteca ainda está vazia. A mensagem de argumento inválido
-não repete o que foi digitado, porque pode ser uma URL com um token.
+relógio e rede. O programa fica em `src/bin/hydraleak`. A mensagem de argumento inválido não repete o que foi digitado,
+porque pode ser uma URL com um token.
 
 **Onde está.** `crates/hydraleak` e `clippy.toml`.
 
-**Limites.** Não há extrator, regra nem leitura de URL. A
-mensagem de argumento inválido não diz qual argumento foi recusado.
+**Limites.** Não há regra nem leitura de URL. A mensagem de argumento inválido não diz qual argumento foi recusado.
 
 **Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas, a execução sem opções
 e o argumento inválido, com um token fictício que não pode aparecer.
@@ -31,6 +30,35 @@ e o argumento inválido, com um token fictício que não pode aparecer.
 [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md).
 
 **Para quem usa:** ainda não há o que usar. O programa mostra a ajuda e a versão, e avisa que não examina páginas.
+
+### O extrator do Inertia
+
+A biblioteca reconhece uma página do Inertia e devolve o payload como dado, com a rota da página e os pontos em que os
+dados da aplicação começam, `props` e `flash`. O programa ainda não o chama.
+
+**Por quê.** É o primeiro extrator, e a forma dele vira a dos outros. O payload do Inertia é JSON, sem formato próprio,
+e a interface pôde ser decidida sem essa dificuldade.
+
+**Como funciona.** O extrator procura a tag `<script data-page>` e o atributo `data-page`, sem deduzir a versão do
+adaptador. Cada payload é lido, ou sai com o motivo da falha: cortado, JSON inválido, forma inesperada ou grande demais.
+Uma página cortada depois da marca e antes do fim do payload sai como falha. Cortada antes da marca, ela não é
+reconhecida. Entram duas dependências: a `html5gum`, que separa as tags do HTML, e a `serde_json`.
+
+**Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
+
+**Limites.** Só páginas do adaptador Laravel foram testadas. Os payloads de uma página somam no máximo 10 MiB, e um JSON
+com 128 níveis ou mais não é lido. O fuzzing ainda não está nos testes. Está decidido que um framework conhecido e ainda
+não lido sai como não lido, e isso não tem código.
+
+**Testes.** As quatro páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
+posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
+`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há um extrator e uma pasta.
+
+**Referências.** [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) e as
+emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
+
+**Para quem usa:** nada muda ainda. O extrator existe, e falta o programa usá-lo.
 
 ## Build e publicação
 
@@ -61,7 +89,7 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege na máqui
 
 ## Testes
 
-### O lab do Inertia e as páginas que o extrator vai ler
+### O lab do Inertia e as páginas que o extrator lê
 
 `labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva
 quatro páginas em `testdata/inertia` e o derruba.
@@ -86,7 +114,7 @@ saíram iguais com as imagens refeitas do zero.
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 17 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 18 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`.
@@ -97,8 +125,8 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** As páginas sobre extratores e regras descrevem o que foi planejado, e não o que existe. O caminho por um
-fork não foi testado neste repositório, de hashes SHA-256.
+**Limites.** Fora o extrator do Inertia, as páginas sobre extratores e regras descrevem o que foi planejado. O caminho
+por um fork não foi testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 
