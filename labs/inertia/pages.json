@@ -1,6 +1,8 @@
 {
+  "adapter-2-deferred-safe.html": "http://127.0.0.1:8102/conta-adiada",
   "adapter-2-leaky.html": "http://127.0.0.1:8102/conta",
   "adapter-2-safe.html": "http://127.0.0.1:8102/conta-segura",
+  "adapter-3-deferred-safe.html": "http://127.0.0.1:8103/conta-adiada",
   "adapter-3-leaky.html": "http://127.0.0.1:8103/conta",
   "adapter-3-safe.html": "http://127.0.0.1:8103/conta-segura"
 }

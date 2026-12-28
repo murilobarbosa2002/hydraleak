@@ -14,6 +14,8 @@ use crate::EXAMINATION_FAILED;
 use crate::reading::STANDARD_INPUT;
 
 const LONGEST_SEVERITY: usize = "medium".len();
+const MOST_NAMES_SHOWN: usize = 10;
+const MOST_BYTES_OF_A_NAME_SHOWN: usize = 100;
 const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
     se a página veio comprimida, salve-a com curl --compressed";
 
@@ -21,6 +23,7 @@ pub struct Report<W> {
     results: W,
     longest_rule: usize,
     read: usize,
+    in_part: usize,
     unread: usize,
     unknown: usize,
     findings: BTreeMap<Severity, usize>,
@@ -32,6 +35,7 @@ impl<W: Write> Report<W> {
             results,
             longest_rule: rules.longest_id(),
             read: 0,
+            in_part: 0,
             unread: 0,
             unknown: 0,
             findings: BTreeMap::new(),
@@ -47,15 +51,19 @@ impl<W: Write> Report<W> {
                 say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
             }
             Examination::Recognized { read, unread } => {
-                let reasons: Vec<_> = read
+                let left_out: Vec<_> = read.iter().filter_map(describe_left_out).collect();
+                let mut reasons: Vec<_> = read
                     .iter()
                     .filter_map(describe_failures)
                     .chain(describe_unread(unread))
                     .collect();
-                if reasons.is_empty() {
+                if !reasons.is_empty() {
+                    reasons.extend(left_out);
+                    self.add_unread(page, &reasons.join("; "));
+                } else if left_out.is_empty() {
                     self.read += 1;
                 } else {
-                    self.add_unread(page, &reasons.join("; "));
+                    self.add_in_part(page, &left_out.join("; "));
                 }
                 for framework in read {
                     self.write_findings(page, framework)?;
@@ -71,8 +79,16 @@ impl<W: Write> Report<W> {
         say_if_someone_listens(&format!("não lida: {}: {reason}", show_name(page)));
     }
 
+    fn add_in_part(&mut self, page: &Path, reason: &str) {
+        self.in_part += 1;
+        say_if_someone_listens(&format!(
+            "examinada em parte: {}: {reason}",
+            show_name(page)
+        ));
+    }
+
     pub fn finish(&mut self) -> io::Result<()> {
-        let pages = self.read + self.unread + self.unknown;
+        let pages = self.read + self.in_part + self.unread + self.unknown;
         let findings = self.count_findings();
         let by_severity: Vec<_> = self
             .findings
@@ -86,9 +102,10 @@ impl<W: Write> Report<W> {
         };
         writeln!(
             self.results,
-            "{}: {}, {}, {} sem framework conhecido. {}{detail}",
+            "{}: {}, {} em parte, {}, {} sem framework conhecido. {}{detail}",
             count(pages, "página", "páginas"),
             count(self.read, "lida", "lidas"),
+            self.in_part,
             count(self.unread, "não lida", "não lidas"),
             self.unknown,
             count(findings, "achado", "achados"),
@@ -97,7 +114,7 @@ impl<W: Write> Report<W> {
     }
 
     pub fn exit_code(&self) -> ExitCode {
-        if self.count_findings() == 0 && self.unread == 0 && self.read > 0 {
+        if self.count_findings() == 0 && self.in_part + self.unread == 0 && self.read > 0 {
             ExitCode::SUCCESS
         } else {
             self.exit_code_when_cut()
@@ -200,6 +217,33 @@ fn describe_unread(frameworks: &[UnreadFramework]) -> Option<String> {
         format!(
             "{} e {last} ainda não são lidos por esta versão",
             others.join(", ")
+        )
+    })
+}
+
+fn describe_left_out(examined: &FrameworkInPage) -> Option<String> {
+    let names: Vec<_> = examined
+        .left_out
+        .iter()
+        .take(MOST_NAMES_SHOWN)
+        .map(|name| escape_what_the_terminal_would_obey(name))
+        .map(|name| {
+            if name.trim().is_empty() || name.len() > MOST_BYTES_OF_A_NAME_SHOWN {
+                "(nome omitido)".to_owned()
+            } else {
+                name
+            }
+        })
+        .collect();
+    let more = match examined.left_out.len() - names.len() {
+        0 => String::new(),
+        hidden => format!(" e mais {hidden}"),
+    };
+    (!names.is_empty()).then(|| {
+        format!(
+            "o {} busca depois: {}{more}",
+            examined.framework.name(),
+            names.join(", ")
         )
     })
 }

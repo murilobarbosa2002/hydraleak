@@ -106,11 +106,11 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte e o `--format` não têm código.
+A página examinada em parte existe para o Inertia. O `--format` não tem código.
 
 | Código | Quando |
 | --- | --- |
-| 0 | Pelo menos uma página foi lida, nada falhou e não há achado |
+| 0 | Pelo menos uma página foi lida, nada falhou nem ficou em parte, e não há achado |
 | 1 | Há achado, mesmo que outra página tenha falhado |
 | 2 | Não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) ou nenhuma foi reconhecida. Também quando o comando está errado ou o resultado não pôde ser escrito |
 
@@ -136,7 +136,7 @@ saída, e não pelo texto da mensagem, que pode mudar entre versões.
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| "Examinada em parte", com o endereço dos dados | Decidido, sem código |
+| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia. Para o Nuxt, com o endereço, está decidido, sem código |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo | Existe |
@@ -148,14 +148,16 @@ não lida: pedidos.html: 1 de 1 payload do Inertia não foi lido (cortado)
 não lida: vazio.html: o arquivo está vazio
 não lida: paginas: é uma pasta; passe os arquivos dela
 não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão
+examinada em parte: conta.html: o Inertia busca depois: orders, stats
 sem framework conhecido: sobre.html
 ```
 
 O motivo de um payload é um destes: `cortado`, `JSON inválido`, `forma inesperada`, `grande demais` ou `aninhado
 demais`.
 
-**Trate as mensagens como o resultado.** Uma delas pode trazer a URL, com o token que ela levar, ou o endereço dos
-dados. O que não deve aparecer, e o que pode, está em [o que não deve sair](output.md#o-que-não-deve-sair).
+**Trate as mensagens como o resultado.** Uma delas pode trazer a URL, com o token que ela levar, ou o nome ou o endereço
+dos dados que faltam. O que não deve aparecer, e o que pode, está em [o que não deve
+sair](output.md#o-que-não-deve-sair).
 
 ## Exemplos num terminal
 
@@ -209,8 +211,10 @@ exit "$code"
 ```
 
 - **Trate o 2 como falha.** Ignorá-lo deixa o CI verde quando nada foi examinado.
-- **Deixe fora deste passo uma página do Nuxt que só traz o endereço dos dados.** Ela é
-  [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) e nunca sai com 0, mesmo sem vazamento. Confira o
+- **Uma página do Inertia que busca dados depois sai com 2,** mesmo sem vazamento. Ponha no `curl` o [cabeçalho que traz
+  tudo](how-it-works.md#como-ver-o-resto), e o código volta a dizer se há achado.
+- **Deixe fora deste passo uma página do Nuxt que só traz o endereço dos dados.** Ela é [examinada em
+  parte](how-it-works.md#uma-página-examinada-em-parte) e nunca sai com 0, mesmo sem vazamento. Confira o
   `_payload.json` à parte.
 - **Use dados inventados, e chaves que só existem no CI.** Uma chave que a aplicação ponha no payload vai para o
   `conta.html`.

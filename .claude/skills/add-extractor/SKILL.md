@@ -14,9 +14,9 @@ request traz um framework só.
      hidratação: os dados vêm de chamadas de API, que ficam fora desta ferramenta.
    - Um extrator que já existe serve? O Inertia, por exemplo, usa o mesmo page object com servidores em linguagens
      diferentes.
-   - O payload está num segundo arquivo, que a página pede depois, como o `_payload.json` do Nuxt? O programa nunca o
-     busca (ADR-0016): o extrator devolve o endereço junto com o que veio no HTML, e a página sai como examinada em
-     parte (ADR-0017).
+   - A página pede uma parte dos dados depois, num segundo arquivo, como o `_payload.json` do Nuxt, ou numa segunda
+     requisição, como o `deferredProps` do Inertia? O programa nunca a busca (ADR-0016): o extrator devolve o endereço ou
+     o nome em `left_out`, junto com o que veio no HTML, e a página sai como examinada em parte (ADR-0017).
    - Que versões do framework entram, e em que versão do `hydraleak`?
    - Ele cabe na interface do ADR-0018? Se precisa de mais, como os cabeçalhos da resposta, mostre a mudança antes de
      implementar.

@@ -15,10 +15,10 @@ outros frameworks e para os formatos `jsonl` e `wlbr`
 | 1. Ler a entrada | Os arquivos de `--html`, ou a lista de URLs | As páginas a examinar |
 | 2. Baixar, só quando a entrada é uma lista de URLs | Uma URL da lista | O HTML e os cabeçalhos da resposta |
 | 3. Reconhecer | O HTML | O framework, ou nenhum conhecido |
-| 4. Extrair | O HTML de um framework reconhecido | Cada payload de hidratação como dado, com a rota, se a página a diz, e o endereço dos dados que faltam no HTML, ou a falha de leitura dele |
+| 4. Extrair | O HTML de um framework reconhecido | Cada payload de hidratação como dado, com a rota, se a página a diz, e o nome ou o endereço dos dados que faltam no HTML, ou a falha de leitura dele |
 | 5. Percorrer | O payload | Cada chave e cada item de lista, com o valor e o caminho dele |
 | 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra e a severidade |
-| 7. Relatar | Os achados, os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
+| 7. Relatar | Os achados, os nomes ou os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
 
 - **Nada volta ao passo 2.** Um endereço achado na página é dado, e nunca vira requisição.
 - **O JavaScript da página não é executado.** O payload é lido como texto.
@@ -83,22 +83,61 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 
 ## Uma página examinada em parte
 
-**Situação:** Decidido, sem código
+**Situação:** Existe para o Inertia
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)).
+Para o Nuxt, está decidido, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+O `--format wlbr` ainda não tem código.
 
-O HTML pode trazer só o endereço dos dados. Isso acontece no padrão do Nuxt 3.21 e 4.7, numa rota pré-renderizada, `isr`
-ou `swr`, que grava os dados em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Nesse caso, o programa:
+O HTML pode não trazer todos os dados. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
+dele. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados, em
+`_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o endereço;
+- diz que a página foi "examinada em parte" e mostra o nome ou o endereço;
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
-- nunca busca o endereço.
+- nunca busca o que faltou.
 
-Uma página do Nuxt sem os dados nunca sai com 0, mesmo sem vazamento. Para ver o resto, leia o `_payload.json` à mão, se
-a sua autorização inclui esse endereço.
+```text
+$ hydraleak --html conta.html
+examinada em parte: conta.html: o Inertia busca depois: orders, stats
+1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+A mensagem mostra dez nomes, e diz quantos mais existem. Um nome em branco ou com mais de 100 bytes sai como `(nome
+omitido)`.
 
 Se o HTML traz os dados e também o endereço, como no Nuxt 4 com `payloadExtraction` em `'client'`, a página conta como
 lida.
+
+### Como ver o resto
+
+**No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço.
+
+**No Inertia,** salve a mesma URL, [do mesmo jeito](command-line.md#entrada), com um cabeçalho a mais, que traz o nome
+do componente da página:
+
+```bash
+curl --fail --silent --show-error --header 'X-Inertia-Partial-Component: Account' \
+  --output conta-inteira.html https://loja.exemplo/conta
+hydraleak --html conta-inteira.html
+```
+
+O nome está em `component`, no payload. Se ele tiver `\/`, como em `Users\/Index`, escreva `Users/Index`. O servidor
+manda no HTML todos os dados de uma vez, também os opcionais, que a página não anuncia. Testado em 2026-12-28 contra o
+[lab](../../labs/README.md), com o adaptador Laravel 2.0.28 e o 3.8.0. **O Inertia não documenta esse uso,** e uma
+versão nova pode mudar isso. Nos adaptadores Rails 3.24.0 e Django 2.0.0, a comparação é a mesma, lida no código e não
+testada. No Phoenix 3.4.0, não funciona.
+
+- **Confira o `component` do arquivo novo: ele tem de ser igual ao nome que você mandou.** Se for outro, os dados não
+  vieram: a sessão venceu e essa é a tela de login, ou o nome estava errado. As duas podem sair com 0, sem aviso, se a
+  página não tiver um dado adiado.
+- **Procure `rescuedProps` no arquivo novo.** Se ele existir, o servidor falhou ao calcular os dados com esses nomes, e
+  eles não vieram. O programa ainda não avisa. É o que acontece com `Inertia::defer(..., rescue: true)`, visto no lab
+  com o 3.8.0.
+- **É mais uma requisição ao sistema testado,** e o servidor calcula todos os dados dela de uma vez.
+- **Cuidado com um cache na frente do site.** A resposta tem a mesma URL e é HTML: um cache que guarde a página de todos
+  poderia guardar essa, com os dados a mais. No lab, o Laravel mandou `Cache-Control: no-cache, private`.
 
 ## O que a ferramenta não vê
 
@@ -113,13 +152,14 @@ código.
 | --- | --- | --- |
 | Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
+| Um dado opcional do Inertia, de `Inertia::optional()` | A página não diz que ele existe, e o programa não tem como avisar | [Salve a página com o cabeçalho a mais](#como-ver-o-resto), que o traz |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece, ou que trocou a marca padrão, como o Angular com outro `APP_ID` ou o Nuxt 2 com `globalName` | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
-| Os nomes em `deferredProps`, no topo do payload do Inertia | São os nomes do que a página busca depois, e um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página |
+| Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 

@@ -106,7 +106,7 @@ medium  email-value          Inertia  adapter-3-leaky.html  props.user.email
 high    password             Inertia  adapter-3-leaky.html  props.user.password
 high    password-hash-value  Inertia  adapter-3-leaky.html  props.user.password
 high    access-token         Inertia  adapter-3-leaky.html  props.user.remember_token
-2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 20 achados: 12 high, 8 medium
+2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 20 achados: 12 high, 8 medium
 "
     );
 }
@@ -121,7 +121,7 @@ fn the_safe_pages_have_no_findings_and_nothing_to_say() {
     assert_eq!(answer.messages, "");
     assert_eq!(
         answer.results,
-        "2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+        "2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
     );
 }
 
@@ -136,7 +136,7 @@ fn the_last_line_counts_each_severity() {
             .starts_with("medium  cpf                  Inertia  a.html  props.cpf\n")
     );
     assert!(answer.results.ends_with(
-        "\n1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium\n"
+        "\n1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium\n"
     ));
 }
 
@@ -193,7 +193,7 @@ fn a_page_that_was_not_read_gives_2_even_beside_a_clean_one() {
             assert_eq!(answer.code, Some(2), "{page}");
             assert_eq!(
                 answer.results,
-                "2 páginas: 1 lida, 1 não lida, 0 sem framework conhecido. 0 achados\n",
+                "2 páginas: 1 lida, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados\n",
                 "{page}"
             );
         }
@@ -239,7 +239,7 @@ fn a_page_without_a_known_framework_only_gives_2_when_no_other_was_read() {
     assert_eq!(alone.messages, "sem framework conhecido: other.html\n");
     assert_eq!(
         alone.results,
-        "1 página: 0 lidas, 0 não lidas, 1 sem framework conhecido. 0 achados\n"
+        "1 página: 0 lidas, 0 em parte, 0 não lidas, 1 sem framework conhecido. 0 achados\n"
     );
     let beside = examine(&folder, &["other.html", "clean.html"]);
     assert_eq!(beside.code, Some(0));
@@ -273,7 +273,7 @@ fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
         assert_eq!(answer.code, Some(2));
         assert_eq!(
             answer.results,
-            "2 páginas: 1 lida, 1 não lida, 0 sem framework conhecido. 0 achados\n"
+            "2 páginas: 1 lida, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados\n"
         );
     }
 }
@@ -308,11 +308,154 @@ fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
             .results
             .starts_with("high    password             Inertia  leak.html  props.password\n")
     );
-    assert!(answer.results.contains("1 página: 0 lidas, 1 não lida,"));
+    assert!(
+        answer
+            .results
+            .contains("1 página: 0 lidas, 0 em parte, 1 não lida,")
+    );
     assert_eq!(
         examine(&folder, &["cut.html"]).messages,
         "não lida: cut.html: 1 de 1 payload do Inertia não foi lido (cortado); Livewire ainda não é lido por esta versão\n"
     );
+}
+
+#[test]
+fn the_pages_of_the_lab_that_leave_data_for_later_are_examined_in_part() {
+    let pages = [
+        "adapter-2-deferred-safe.html",
+        "adapter-3-deferred-safe.html",
+    ];
+    let answer = examine(&lab_pages(), &pages);
+    assert_eq!(answer.code, Some(2));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: adapter-2-deferred-safe.html: o Inertia busca depois: orders, stats
+examinada em parte: adapter-3-deferred-safe.html: o Inertia busca depois: orders, stats
+"
+    );
+    assert_eq!(
+        answer.results,
+        "2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
+fn with_names_for_later(page: &str, names: &[String]) -> String {
+    let names = serde_json::to_string(names).unwrap();
+    page.replace(
+        r#""props""#,
+        &format!(r#""deferredProps":{{"default":{names}}},"props""#),
+    )
+}
+
+#[test]
+fn a_page_examined_in_part_gives_2_even_beside_a_clean_one() {
+    let later = with_names_for_later(CLEAN, &["orders".to_owned()]);
+    let folder = folder_with(
+        "later-beside-clean",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("later.html", later.as_bytes()),
+        ],
+    );
+    for pages in [["clean.html", "later.html"], ["later.html", "clean.html"]] {
+        let answer = examine(&folder, &pages);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(
+            answer.messages,
+            "examinada em parte: later.html: o Inertia busca depois: orders\n"
+        );
+        assert_eq!(
+            answer.results,
+            "2 páginas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+        );
+    }
+}
+
+#[test]
+fn a_finding_wins_over_the_data_left_for_later() {
+    let page = with_names_for_later(LEAK, &["orders".to_owned()]);
+    let folder = folder_with("later-and-finding", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: a.html: o Inertia busca depois: orders\n"
+    );
+    assert_eq!(
+        answer.results,
+        "high    password             Inertia  a.html  props.password
+1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+"
+    );
+}
+
+#[test]
+fn what_was_not_read_wins_over_the_data_left_for_later() {
+    let later = with_names_for_later(CLEAN, &["orders".to_owned()]);
+    let cut = [later.as_str(), CUT].concat();
+    let livewire = [later.as_str(), r#"<div wire:snapshot="{}"></div>"#].concat();
+    let folder = folder_with(
+        "later-and-unread",
+        &[
+            ("cut.html", cut.as_bytes()),
+            ("livewire.html", livewire.as_bytes()),
+        ],
+    );
+    for (page, message) in [
+        (
+            "cut.html",
+            "não lida: cut.html: 1 de 2 payloads do Inertia não foi lido (cortado); o Inertia busca depois: orders\n",
+        ),
+        (
+            "livewire.html",
+            "não lida: livewire.html: Livewire ainda não é lido por esta versão; o Inertia busca depois: orders\n",
+        ),
+    ] {
+        let answer = examine(&folder, &[page]);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(answer.messages, message);
+        assert_eq!(
+            answer.results,
+            "1 página: 0 lidas, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados\n"
+        );
+    }
+}
+
+#[test]
+fn the_names_for_later_neither_command_nor_flood_the_terminal() {
+    let numbered = |count: usize| -> Vec<String> {
+        (0..count).map(|number| format!("n{number:03}")).collect()
+    };
+    let first_ten = "n000, n001, n002, n003, n004, n005, n006, n007, n008, n009";
+    for (names, shown) in [
+        (
+            vec!["\u{1b}[2K\nlida".to_owned()],
+            r"\u{1b}[2K\u{a}lida".to_owned(),
+        ),
+        (vec!["a".repeat(100)], "a".repeat(100)),
+        (vec!["a".repeat(101)], "(nome omitido)".to_owned()),
+        (vec!["ã".repeat(50)], "ã".repeat(50)),
+        (vec!["ã".repeat(51)], "(nome omitido)".to_owned()),
+        (vec![String::new()], "(nome omitido)".to_owned()),
+        (
+            vec!["  ".to_owned(), "b".to_owned()],
+            "(nome omitido), b".to_owned(),
+        ),
+        (
+            vec!["users.ana@loja.exemplo.permissions".to_owned()],
+            "users.ana@loja.exemplo.permissions".to_owned(),
+        ),
+        (numbered(10), first_ten.to_owned()),
+        (numbered(11), format!("{first_ten} e mais 1")),
+        (numbered(1000), format!("{first_ten} e mais 990")),
+    ] {
+        let page = with_names_for_later(CLEAN, &names);
+        let folder = folder_with("later-names", &[("a.html", page.as_bytes())]);
+        assert_eq!(
+            examine(&folder, &["a.html"]).messages,
+            format!("examinada em parte: a.html: o Inertia busca depois: {shown}\n")
+        );
+    }
 }
 
 #[test]
@@ -387,7 +530,10 @@ fn the_name_of_a_group_of_deferred_data_is_not_a_finding() {
     let page = br#"<script data-page="app" type="application/json">{"component":"A","props":{"user":{"name":"Ana"}},"deferredProps":{"password":["orders"],"token":["stats"]}}</script>"#;
     let folder = folder_with("deferred-group", &[("a.html", page)]);
     let answer = examine(&folder, &["a.html"]);
-    assert_eq!(answer.code, Some(0), "{}", answer.results);
+    assert_eq!(
+        answer.results,
+        "1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
 }
 
 #[test]
@@ -443,7 +589,10 @@ fn nothing_the_page_cites_is_requested() {
     let address = format!("http://{}/dados.json", server.local_addr().unwrap());
     let page = format!(
         r#"<link rel="preload" href="{address}"><script src="{address}"></script>{}"#,
-        LEAK.replace(r#""props""#, &format!(r#""url":"{address}","props""#))
+        LEAK.replace(
+            r#""props""#,
+            &format!(r#""url":"{address}","deferredProps":{{"default":["orders"]}},"props""#)
+        )
     );
     let folder = folder_with("network", &[("a.html", page.as_bytes())]);
     assert_eq!(examine(&folder, &["a.html"]).code, Some(1));

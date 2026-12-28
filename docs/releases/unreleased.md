@@ -73,11 +73,11 @@ reconhecida. O `deferredProps`, a lista dos nomes que a página busca depois, sa
 
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
-**Limites.** Só páginas do adaptador Laravel foram testadas, e nenhuma do lab tem `deferredProps`. Um dado que esteja
-num nome dele não é achado. Os payloads de uma página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é
-lido. O fuzzing ainda não está nos testes.
+**Limites.** Só páginas do adaptador Laravel foram testadas. Um dado que esteja num nome do `deferredProps` não é
+achado. Os payloads de uma página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ainda
+não está nos testes.
 
-**Testes.** As quatro páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
+**Testes.** As seis páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
 `tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há um extrator e uma pasta.
 
@@ -196,6 +196,35 @@ expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript
 **Para quem usa:** hash de senha, JWT, CPF pontuado e e-mail são achados com qualquer nome de chave. A coluna da regra
 ficou mais larga.
 
+### A página examinada em parte
+
+Uma página do Inertia que deixa dados para depois sai como "examinada em parte", com o nome deles, e com o código 2 se
+não houver achado.
+
+**Por quê.** O HTML dessa página só traz o nome dos dados. Ela passava por limpa, com o código 0, mesmo que o vazamento
+estivesse no que o navegador busca em seguida.
+
+**Como funciona.** O extrator lê os nomes em `deferredProps` e os entrega com o payload. O programa os mostra na saída
+de erro, e a linha final ganha a conta `em parte`. Ele não faz a segunda requisição.
+
+**Onde está.** `inertia.rs`, `extraction.rs` e `examination.rs`, na biblioteca, `report.rs`, no programa, e a rota
+`/conta-adiada` do lab.
+
+**Limites.** Um dado opcional do Inertia não deixa nome na página, e ela sai como lida. Também sai como lida a página
+salva com o cabeçalho em que um dado com `rescue` falhou no servidor. O endereço dos dados do Nuxt espera o extrator
+dele.
+
+**Testes.** As duas páginas novas do lab, uma por adaptador, cada forma da lista de nomes, a página em parte ao lado de
+uma limpa, de um achado e de um payload cortado, e os limites do que aparece na tela. A receita que traz todos os dados
+foi rodada à mão contra o lab, em 2026-12-28.
+
+**Referências.** As emendas nos ADRs [0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
+
+**Para quem usa:** a linha final tem uma conta a mais, `em parte`. O CI de um site que usa `Inertia::defer` passa a sair
+com 2 até a página ser salva [com o cabeçalho que traz tudo](../reference/how-it-works.md#como-ver-o-resto).
+
 ## Build e publicação
 
 ### Os hooks, o CI e a publicação de versões
@@ -227,15 +256,15 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege na máqui
 
 ### O lab do Inertia e as páginas que o extrator lê
 
-`labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva
-quatro páginas em `testdata/inertia` e o derruba.
+`labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva seis
+páginas em `testdata/inertia` e o derruba.
 
 **Por quê.** Onde o payload fica veio da documentação e do código, e nenhuma página tinha sido gerada para conferir. Um
 extrator escrito sem o HTML de verdade seria testado contra o que alguém imaginou.
 
 **Como funciona.** O lab roda com os adaptadores 2.0.28 e 3.8.0, porque eles escrevem o JSON em lugares diferentes. Cada
-um tem uma página que vaza o objeto de usuário inteiro, também dentro de um pedido, e uma segura, só com o nome. As
-versões estão travadas, e o app não usa banco de dados nem Node.
+um tem uma página que vaza o objeto de usuário inteiro, também dentro de um pedido, uma segura, só com o nome, e uma que
+deixa dados para depois. As versões estão travadas, e o app não usa banco de dados nem Node.
 
 **Onde está.** `labs/inertia`, `testdata/inertia` e `scripts/labs/save_pages.py`.
 

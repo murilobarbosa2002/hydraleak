@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 
 use crate::extraction::{Extraction, Payload, Unreadable};
@@ -71,14 +73,41 @@ fn read_payload(text: &str) -> Result<Payload, Unreadable> {
         return Err(Unreadable::UnexpectedShape);
     }
     let route = content["url"].as_str().map(str::to_owned);
-    if let Some(page_object) = content.as_object_mut() {
-        page_object.remove(NAMES_ASKED_FOR_LATER);
+    let mut left_out = BTreeSet::new();
+    let asked_for_later = content
+        .as_object_mut()
+        .and_then(|page_object| page_object.remove(NAMES_ASKED_FOR_LATER));
+    if let Some(names) = asked_for_later {
+        gather_names(names, &mut left_out);
     }
     Ok(Payload {
         content,
         route,
         data_starts_at: WHERE_THE_DATA_STARTS,
+        left_out,
     })
+}
+
+fn gather_names(names: Value, gathered: &mut BTreeSet<String>) {
+    match names {
+        Value::String(name) => {
+            gathered.insert(name);
+        }
+        Value::Number(name) => {
+            gathered.insert(name.to_string());
+        }
+        Value::Array(names) => {
+            for name in names {
+                gather_names(name, gathered);
+            }
+        }
+        Value::Object(groups) => {
+            for (_, names) in groups {
+                gather_names(names, gathered);
+            }
+        }
+        Value::Null | Value::Bool(_) => {}
+    }
 }
 
 #[cfg(test)]
@@ -92,6 +121,10 @@ mod tests {
     const SAFE_ATTRIBUTE: &str = include_str!("../../../testdata/inertia/adapter-2-safe.html");
     const LEAKY_SCRIPT: &str = include_str!("../../../testdata/inertia/adapter-3-leaky.html");
     const SAFE_SCRIPT: &str = include_str!("../../../testdata/inertia/adapter-3-safe.html");
+    const DEFERRED_ATTRIBUTE: &str =
+        include_str!("../../../testdata/inertia/adapter-2-deferred-safe.html");
+    const DEFERRED_SCRIPT: &str =
+        include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html");
 
     fn read_only_payload(html: &str) -> Payload {
         let Extraction::Recognized(mut readings) = extract(html) else {
@@ -156,6 +189,8 @@ mod tests {
             (SAFE_ATTRIBUTE, "/conta-segura"),
             (LEAKY_SCRIPT, "/conta"),
             (SAFE_SCRIPT, "/conta-segura"),
+            (DEFERRED_ATTRIBUTE, "/conta-adiada"),
+            (DEFERRED_SCRIPT, "/conta-adiada"),
         ] {
             let payload = read_only_payload(html);
             assert_eq!(payload.route.as_deref(), Some(route));
@@ -175,12 +210,83 @@ mod tests {
     }
 
     #[test]
+    fn the_names_a_page_leaves_for_later_come_with_the_payload() {
+        for html in [DEFERRED_ATTRIBUTE, DEFERRED_SCRIPT] {
+            let payload = read_only_payload(html);
+            assert_eq!(
+                payload.content["props"],
+                json!({"errors": {}, "user": {"name": "Ana Exemplo"}})
+            );
+            assert!(payload.left_out.iter().eq(["orders", "stats"]));
+        }
+        for html in [LEAKY_ATTRIBUTE, SAFE_ATTRIBUTE, LEAKY_SCRIPT, SAFE_SCRIPT] {
+            assert!(read_only_payload(html).left_out.is_empty());
+        }
+    }
+
+    fn names_left_out(fields: &str) -> Vec<String> {
+        let payload = format!(r#"{{"component":"A","props":{{"a":1}},{fields}}}"#);
+        let in_each_place = [in_an_attribute(&payload), in_a_script(&payload)]
+            .map(|page| Vec::from_iter(read_only_payload(&page).left_out));
+        assert_eq!(in_each_place[0], in_each_place[1]);
+        in_each_place[0].clone()
+    }
+
+    #[test]
+    fn a_name_is_found_in_every_shape_an_adapter_may_write() {
+        for (names, expected) in [
+            (
+                r#"{"default":["b","a"],"slow":["c","a"]}"#,
+                &["a", "b", "c"][..],
+            ),
+            (r#"{"default":["user.permissions"]}"#, &["user.permissions"]),
+            (r#"[["a"]]"#, &["a"]),
+            (r#"["a"]"#, &["a"]),
+            (r#""a""#, &["a"]),
+            (r#"{"default":"a"}"#, &["a"]),
+            (r#"{"default":{"0":"a","2":"b"}}"#, &["a", "b"]),
+            (r#"{"default":[2024]}"#, &["2024"]),
+        ] {
+            assert_eq!(
+                names_left_out(&format!(r#""deferredProps":{names}"#)),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn a_page_that_names_nothing_leaves_nothing_out() {
+        for fields in [
+            r#""deferredProps":{}"#,
+            r#""deferredProps":[]"#,
+            r#""deferredProps":null"#,
+            r#""deferredProps":true"#,
+            r#""deferredProps":{"default":[]}"#,
+            r#""deferredProps":{"default":null}"#,
+            r#""flash":{"deferredProps":{"default":["a"]}}"#,
+            r#""mergeProps":["a"],"sharedProps":["a"],"onceProps":{"a":{"prop":"a"}}"#,
+        ] {
+            assert_eq!(names_left_out(fields), [""; 0], "{fields}");
+        }
+    }
+
+    #[test]
+    fn a_name_that_is_also_in_the_props_is_still_asked_for_later() {
+        assert_eq!(
+            names_left_out(r#""deferredProps":{"default":["a"]}"#),
+            ["a"]
+        );
+    }
+
+    #[test]
     fn a_page_cut_after_the_mark_is_a_failure_until_the_payload_ends() {
         for (html, end_of_payload) in [
             (LEAKY_ATTRIBUTE, "}\">"),
             (SAFE_ATTRIBUTE, "}\">"),
+            (DEFERRED_ATTRIBUTE, "}\">"),
             (LEAKY_SCRIPT, "</script>"),
             (SAFE_SCRIPT, "</script>"),
+            (DEFERRED_SCRIPT, "</script>"),
         ] {
             let mark = html.find("data-page").unwrap() + "data-page".len();
             let end = html.find(end_of_payload).unwrap() + end_of_payload.len();

@@ -2,9 +2,11 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-27): o [ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)
-decide o que dizer da página que não traz os dados e aceita uma página salva, sem usar a rede. Emendado (2026-12-27): o
-programa pede uma página por vez, no lugar de ter concorrência configurável. A decisão do título é a mesma.
+Aceito (2026-12-27). Emendado (2026-12-27): o
+[ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) decide o que dizer da
+página que não traz os dados e aceita uma página salva, sem usar a rede. Emendado (2026-12-27): o programa pede uma
+página por vez, no lugar de ter concorrência configurável. A decisão do título é a mesma. Emendado (2026-12-28): a
+segunda requisição de uma página do Inertia, na mesma URL, também não é feita.
 
 ## Contexto
 
@@ -30,8 +32,9 @@ Foram descartados dois caminhos:
 
 - **O hydraleak só requisita as URLs que recebe.** Ele as lê da entrada padrão, uma por linha. De onde elas vêm é
   escolha de quem testa.
-- **Nada do que está na página vira uma requisição:** nem link, nem script, nem imagem, nem chamada de API. O conteúdo
-  baixado é dado, e não escolhe para onde a ferramenta vai.
+- **Nada do que está na página vira uma requisição:** nem link, nem script, nem imagem, nem chamada de API, nem o pedido
+  do dado que uma página do Inertia deixou para depois, embora ele vá para a mesma URL. Esse pedido roda no servidor uma
+  consulta que ninguém pediu ao programa. O conteúdo baixado é dado, e não escolhe para onde a ferramenta vai.
 - **Não há opção para seguir links, enumerar endereços ou varrer um domínio.** Uma que faça isso exige um ADR novo.
 - **O uso é só em sistema próprio ou com autorização por escrito.** O `README.md` traz o aviso.
 - **O programa pede uma página por vez, e o limite de requisições é configurável,** para o teste não derrubar o alvo.
@@ -51,18 +54,22 @@ que precisa de resposta antes de o cliente HTTP entrar.
 
 ### A página que não traz os dados
 
-Numa rota pré-renderizada, `isr` ou `swr`, o padrão do Nuxt 3.21 e 4.7 grava os dados em `_payload.json`, e o HTML só traz
-o endereço dele, em `data-src` ([fontes](../framework-sources.md)). Pela decisão acima, a ferramenta não busca esse
-arquivo. O que ela diz nesse caso, e com que código sai, está no
-[ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados).
+Numa rota pré-renderizada, `isr` ou `swr`, o padrão do Nuxt 3.21 e 4.7 grava os dados em `_payload.json`, e o HTML só
+traz o endereço dele, em `data-src` ([fontes](../framework-sources.md)). Pela decisão acima, a ferramenta não busca esse
+arquivo. Uma página do Inertia pode só trazer o nome de um dado, em `deferredProps`. O que ela diz nesses casos, e com
+que código sai, está no ADR-0017, para [o
+endereço](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)
+e para [o
+nome](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados).
 
 ## Consequências
 
 - Quem testa precisa de outra ferramenta, ou do histórico do proxy, para obter as URLs.
 - Uma página que ninguém pôs na lista não é examinada. O resultado fala das URLs recebidas, e não do site.
 - Uma lista grande demora, porque cada página espera a anterior.
-- Um dado que a página carrega depois fica de fora, como o de uma chamada de API ou o do `_payload.json` que o Nuxt
-  [grava ao lado do HTML](https://nuxt.com/docs/4.x/getting-started/prerendering). É um limite aceito.
+- Um dado que a página carrega depois fica de fora, como o de uma chamada de API, o `prop` adiado do Inertia ou o do
+  `_payload.json` que o Nuxt [grava ao lado do HTML](https://nuxt.com/docs/4.x/getting-started/prerendering). É um
+  limite aceito.
 - O projeto passa a ter superfície de rede: uma dependência de TLS, com o que ela muda na publicação
   ([ADR-0015](0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)), e respostas hostis, como uma
   que não termina.
@@ -79,6 +86,6 @@ arquivo. O que ela diz nesse caso, e com que código sai, está no
 
 ## Rever quando
 
-Um framework da v0.1 passar a tirar o payload do HTML também nas páginas renderizadas a cada pedido, a falta de
+Um framework da v0.1 passar a tirar o payload inteiro do HTML também nas páginas renderizadas a cada pedido, a falta de
 descoberta de URLs fizer quem testa preferir outra ferramenta, ou uma página por vez demorar demais nas listas de quem
 testa.

@@ -81,11 +81,11 @@ em `inertia.rs`, `places.rs` e `findings.rs`.
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
-- **O que vem da página não chega cru ao terminal.** O caminho da chave e o endereço dos dados que faltam no HTML são
-  escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa lê, então
-  sai escapado. No caminho da chave, isso já tem código, em `places.rs`
-  ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No JSONL, quem escreve é o
-  serializador, e nunca uma concatenação de texto.
+- **O que vem da página não chega cru ao terminal.** O caminho da chave e o nome ou o endereço dos dados que faltam no
+  HTML são escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa
+  lê, então sai escapado. No caminho da chave e no nome do dado que falta, isso já tem código, em `places.rs` e em
+  `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No JSONL, quem
+  escreve é o serializador, e nunca uma concatenação de texto.
 
 ## Segredos
 

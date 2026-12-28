@@ -3,7 +3,7 @@
 **Estes apps vazam dados de propósito.** Os dados são inventados, e cada app só ouve em `127.0.0.1`. Não os publique nem
 abra as portas deles para a rede.
 
-Cada pasta é um app mínimo de um framework, com uma página que vaza e uma segura. O HTML deles vai para
+Cada pasta é um app mínimo de um framework, com uma página que vaza e uma segura. O do Inertia tem também uma que deixa dados para depois. O HTML deles vai para
 [`testdata/`](../testdata), que os testes leem.
 
 | Lab | O que roda | Páginas |
