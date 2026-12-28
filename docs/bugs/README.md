@@ -25,6 +25,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-27 | Linha de comando | O erro de argumento repetia a URL digitada, com o token dela | Média | `4c11efd5` | [command-line](command-line.md) |
 | 2026-12-28 | Extratores | O nome de um grupo de dados adiados saía como achado | Média | `7b0d322b` | [extractors](extractors.md) |
 | 2026-12-28 | Linha de comando | Uma página cortada antes dos dados passava por limpa | Média | `a5a0418e` | [command-line](command-line.md) |
+| 2026-12-28 | Regras | Uma senha que a aplicação escondeu saía como achado | Média | `95939b17` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
@@ -45,6 +46,7 @@ Um bug desses corrigido aqui entra neste índice.
 
 - [`command-line.md`](command-line.md): os argumentos, as mensagens e o código de saída do programa.
 - [`extractors.md`](extractors.md): o que um extrator lê a mais, a menos ou errado numa página.
+- [`rules.md`](rules.md): o que uma regra acusa à toa ou deixa passar.
 
 Cada categoria é um arquivo nesta pasta, com o nome em inglês, e uma linha nesta lista no mesmo commit. Um bug de hooks,
 do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
