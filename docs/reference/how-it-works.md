@@ -1,8 +1,8 @@
 # Como funciona
 
 O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Têm código os
-passos de reconhecer e extrair, só para o Inertia, e o de percorrer. O programa ainda não usa nenhum. O que cada
-situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+passos de reconhecer e extrair, só para o Inertia, o de percorrer e o de aplicar as regras de nome de chave. O programa
+ainda não usa nenhum. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 ## O caminho de uma página
 
@@ -69,7 +69,7 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.orders[0].id` | `7` |
    | `props.orders[0].document` | `529.982.247-25` |
 
-6. **Aplicar as regras.** São três achados:
+6. **Aplicar as regras.** São três achados. Hoje só existem as regras de nome de chave, e só o de `password` sairia:
 
    | Caminho da chave | O que a regra viu |
    | --- | --- |
@@ -106,8 +106,9 @@ lida.
 
 **Situação:** Planejado, menos as duas primeiras linhas, que o
 [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide, as do App Router e do framework que
-ainda não é lido, que o ADR-0017 decide, e a da chave repetida, que o
-[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) decide.
+ainda não é lido, que o ADR-0017 decide, a da chave repetida, que o
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) decide, e a do que as regras calam,
+que o [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) decide.
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
@@ -118,6 +119,7 @@ ainda não é lido, que o ADR-0017 decide, e a da chave repetida, que o
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
+| Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 

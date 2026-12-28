@@ -10,7 +10,8 @@ deixa um vazamento passar. A revisão tem cinco partes: o acerto, o falso positi
 
 As regras estão em `docs/contributing/extractors-and-rules.md`. Leia-as antes.
 
-1. **Positivo e negativo.** Cada regra nova ou mudada tem um caso que ela acusa e um parecido que ela deixa passar. Tire
+1. **Positivo e negativo.** Cada regra nova ou mudada tem um caso que ela acusa, em `found`, e um parecido que ela deixa
+   passar, em `ignored`. Cada palavra nova tem um exemplo que só passa por causa dela. Tire
    a regra e veja o caso positivo falhar. Afrouxe-a e veja o negativo falhar. Se só um dos dois existe, falta um teste.
 2. **Falso positivo.** Rode as regras contra as páginas seguras de `testdata/`: o resultado é zero achados. Depois
    procure, para cada nome de chave, o uso inofensivo dele:

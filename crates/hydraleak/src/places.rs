@@ -47,6 +47,20 @@ impl<'a> Place<'a, '_> {
             })
             .collect()
     }
+
+    pub(crate) fn depth(&self) -> usize {
+        self.steps.len()
+    }
+
+    pub(crate) fn bytes_of_names(&self) -> usize {
+        self.steps
+            .iter()
+            .map(|step| match step {
+                Step::Key(key) => key.len(),
+                Step::Item(_) => 0,
+            })
+            .sum()
+    }
 }
 
 pub fn pick_from_places<'a, Found: IntoIterator>(

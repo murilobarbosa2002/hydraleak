@@ -4,8 +4,8 @@ Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o qu
 [convenções](../contributing/README.md).
 
 **Hoje o programa só responde a `--help` e `--version`.** Ele não examina páginas, e nenhuma versão foi publicada. O
-extrator do Inertia e o passo que percorre as chaves estão no código, e o programa ainda não chama nenhum dos dois. O
-resto do que está aqui já foi decidido ou está planejado, e cada seção diz em que situação está.
+extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave estão no código, e o programa ainda não
+chama nada disso. O resto do que está aqui já foi decidido ou está planejado, e cada seção diz em que situação está.
 
 ## As páginas
 
@@ -29,8 +29,8 @@ A linha "Situação" abre cada seção das outras páginas. Uma tabela que mistu
 
 | Situação | O que quer dizer | O que dá para fazer |
 | --- | --- | --- |
-| **Existe** | Está no código da `main` | Rodar o exemplo como ele está escrito |
-| **Decidido** | Um [ADR](../adr/README.md) aceito diz como vai ser, e o código ainda não existe | Planejar o uso. O comando do exemplo falha hoje |
+| **Existe** | O programa da `main` já faz isso | Rodar o exemplo como ele está escrito |
+| **Decidido** | Um [ADR](../adr/README.md) aceito diz como vai ser, e o programa ainda não faz isso, mesmo que a biblioteca já tenha o código | Planejar o uso. O comando do exemplo falha hoje |
 | **Planejado** | É uma intenção ou uma proposta, e pode mudar ou não sair | Opinar numa issue. Não escreva um script com base nela |
 
 - **"Em aberto"** marca um ponto sem resposta, numa seção decidida ou planejada. Não conte com nenhuma resposta para

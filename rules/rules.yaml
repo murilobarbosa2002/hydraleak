@@ -1,0 +1,77 @@
+version: 1
+
+interface_text: [translation, translations, i18n, i18next, lang, locale, locales, dictionary, textos, messages,
+  label, labels, placeholder, placeholders, error, errors, validation]
+
+unless_words: [url, uri, link, path, name, field, mask, hint, rules, prefix, type, tipo, min, max, length, strength,
+  attempts, tentativas, at, ttl, expires, expiry, expiration, expira, expiracao, change, changed, troca, alterada,
+  alteracao, forgot, esqueci]
+
+rules:
+  - id: password
+    severity: high
+    description: Senha, ou o hash dela. Um hash fraco pode ser quebrado fora do sistema.
+    key_words: [password, passwd, pwd, senha, newpassword, userpassword, novasenha, senhaatual]
+    examples:
+      found: [password, passwordHash, password_hash, user-password, PASSWORD, senha, senhaAntiga, novasenha,
+        senhaatual, newpassword, userpassword, passwd, db_pwd]
+      ignored: [passwordless, desenha, resenha, password_reset_url, password_changed, password_updated_at,
+        tentativas_senha, password_attempts, password_field, password_hint, password_rules, password_prefix, tipo_senha,
+        password_min, password_max, password_length, password_strength, password_expires, expiracao_senha,
+        change_password, troca_senha, senha_alterada, forgot_password, esqueci_senha, password_type,
+        reset_password_link, password_reset_uri, senha_expira_em, password_expiration, passwordExpiry, data_alteracao_senha]
+
+  - id: access-token
+    severity: high
+    description: >-
+      Token que entra no sistema no lugar da pessoa, sem a senha dela. É esperado quando o próprio JavaScript da página
+      o usa para chamar a API.
+    key_words: [access_token, api_token, auth_token, bearer_token, oauth_token, refresh_token, remember_token,
+      reset_token, session_token, user_token, id_token, token_acesso]
+    examples:
+      found: [remember_token, accesstoken, APIToken, tokenAcesso, authToken, bearer_token, oauth_token,
+        refreshToken, reset_token, session_token, user_token, id_token]
+      ignored: [csrf_token, authenticity_token, tokenizer, next_page_token, access_token_expires_at, access_token_type,
+        refresh_token_ttl]
+
+  - id: token
+    severity: medium
+    description: Token sem nome que diga de quê. Pode abrir uma conta ou ser o de um formulário. Confira para que serve.
+    whole_keys: [token, jwt]
+    examples:
+      found: [token, jwt]
+      ignored: [_token, csrf_token, token_type, tokenizer]
+
+  - id: secret
+    severity: high
+    description: >-
+      Segredo de servidor ou chave privada. O client_secret de um pagamento da Stripe vai ao navegador do próprio
+      comprador, e ali é esperado.
+    key_words: [secret_key, secret_access_key, private_key, encryption_key, service_role_key, client_secret,
+      api_secret, app_secret, consumer_secret, shared_secret, signing_secret, webhook_secret, jwt_secret,
+      chave_privada, chave_secreta]
+    whole_keys: [secret]
+    examples:
+      found: [secret, client_secret, AWS_SECRET_ACCESS_KEY, stripeSecretKey, privateKey, encryption_key,
+        service_role_key, api_secret, appSecret, consumer_secret, shared_secret, signing_secret, webhookSecret,
+        JWT_SECRET, chave_privada, chave_secreta]
+      ignored: [secretaria, secret_type, jwtSecretName, private_key_path, public_key, chave_pix]
+
+  - id: two-factor
+    severity: high
+    description: >-
+      Segredo ou código de recuperação do segundo fator. Com ele, a segunda etapa deixa de proteger a conta. É esperado
+      na tela em que a pessoa ativa o segundo fator.
+    key_words: [two_factor_secret, otp_secret, totp_secret, mfa_secret, recovery_code, recovery_codes, backup_codes]
+    examples:
+      found: [two_factor_secret, otpSecret, totp_secret, mfa_secret, recovery_code, two_factor_recovery_codes,
+        backupCodes]
+      ignored: [error_code, postal_code, two_factor_confirmed_at]
+
+  - id: cpf
+    severity: medium
+    description: CPF de uma pessoa. O da própria conta, na página de perfil, é esperado.
+    key_words: [cpf, cpfcnpj]
+    examples:
+      found: [cpf, cpfCnpj, cpfcnpj, cliente_cpf]
+      ignored: [cnpj, cpfl, cpf_mask]

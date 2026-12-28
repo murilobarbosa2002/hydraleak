@@ -3,8 +3,10 @@ use std::fs;
 use std::path::Path;
 
 use hydraleak::extraction::Extraction;
+use hydraleak::findings::PageSearch;
 use hydraleak::framework::Framework;
 use hydraleak::places::pick_from_places;
+use hydraleak::rules::Rules;
 
 fn folder_of(framework: Framework) -> &'static str {
     match framework {
@@ -115,5 +117,54 @@ fn the_safe_pages_of_inertia_have_only_what_the_screen_shows() {
     ];
     for page in ["adapter-2-safe.html", "adapter-3-safe.html"] {
         assert_eq!(read_paths_of_the_props(page), expected, "{page}");
+    }
+}
+
+fn find_in_page(html: &str, framework: Framework) -> Vec<(String, String)> {
+    let Extraction::Recognized(readings) = framework.extract(html) else {
+        panic!("a página não foi reconhecida");
+    };
+    let rules = Rules::of_the_project().unwrap();
+    let mut search = PageSearch::new(&rules);
+    readings
+        .into_iter()
+        .flat_map(|reading| search.find_in(&reading.unwrap().content).unwrap())
+        .map(|finding| (finding.rule.id.clone(), finding.path.unwrap()))
+        .collect()
+}
+
+#[test]
+fn the_rules_find_nothing_in_any_safe_page_and_something_in_every_leaky_one() {
+    for (folder, pages) in read_saved_pages() {
+        let framework = Framework::ALL
+            .into_iter()
+            .find(|framework| folder_of(*framework) == folder)
+            .unwrap();
+        for (name, html) in pages {
+            let findings = find_in_page(&html, framework);
+            if name.ends_with("-safe.html") {
+                assert_eq!(findings, [], "{folder}/{name}");
+            } else {
+                assert!(name.ends_with("-leaky.html"), "{folder}/{name}");
+                assert!(!findings.is_empty(), "{folder}/{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_leaky_pages_of_inertia_give_these_findings() {
+    let expected = [
+        ("password", "props.orders[0].customer.password"),
+        ("access-token", "props.orders[0].customer.remember_token"),
+        ("password", "props.user.password"),
+        ("access-token", "props.user.remember_token"),
+    ]
+    .map(|(rule, path)| (rule.to_owned(), path.to_owned()));
+    let mut pages = read_saved_pages().remove("inertia").unwrap();
+    pages.retain(|(name, _)| name.ends_with("-leaky.html"));
+    assert_eq!(pages.len(), 2);
+    for (name, html) in pages {
+        assert_eq!(find_in_page(&html, Framework::Inertia), expected, "{name}");
     }
 }

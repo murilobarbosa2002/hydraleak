@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível exposto nos payloads de hidratação de aplicações web: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador que foram para o HTML sem aparecer na tela.
 
-> **Status: em desenvolvimento, sem nada para usar ainda.** Hoje o programa só responde a `--help` e `--version`. Ele não baixa páginas, não lê nenhum framework e não tem nenhuma regra. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento, sem nada para usar ainda.** Hoje o programa só responde a `--help` e `--version`. Ele não baixa páginas, não lê nenhum framework e não aplica nenhuma regra. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 

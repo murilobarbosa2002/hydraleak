@@ -6,10 +6,10 @@ os desta página só valem quando deixam uma mudança mais fácil de achar, de t
 Onde cada coisa fica está em [arquitetura](architecture.md). A forma do código está em [estilo](code-style.md), e as
 soluções prontas, em [design patterns](design-patterns.md). Aqui está como julgar um caso.
 
-**De onde vêm os exemplos.** O `hydraleak` só tem o extrator do Inertia e o passo que percorre as chaves, e nenhuma
-regra. Um item que começa por **Exemplo** é inventado, e o código real pode usar outros nomes. Um que cita o `wlbr`
-existe: é o CLI do projeto irmão, [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma
-arquitetura, e o link leva ao arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
+**De onde vêm os exemplos.** O `hydraleak` ainda tem pouco código. Um item que começa por **Exemplo** é inventado, e o
+código real pode usar outros nomes. Um que cita o `wlbr` existe: é o CLI do projeto irmão,
+[wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma arquitetura, e o link leva ao
+arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
 
 ## A regra da dependência
 
@@ -70,8 +70,8 @@ uma pessoa que pede a mudança. "Fazer uma coisa só" é outra regra, a das fun�
 
 **O, aberto e fechado.** Acrescente comportamento sem mexer no código que já está certo.
 
-- **Segue:** um framework novo é um arquivo novo, como o `inertia.rs`. Uma regra nova será uma entrada em
-  `rules/rules.yaml` (planejado).
+- **Segue:** um framework novo é um arquivo novo, como o `inertia.rs`. Uma regra nova é uma entrada em
+  `rules/rules.yaml`.
 - **Aceito:** um framework novo também entra no `enum` `Framework`, porque alguém precisa saber que ele existe.
 - Confere: o compilador, porque um caso esquecido no `match` não compila, e o `clippy`, que recusa um `_` no `match` de
   um `enum`. A lista `Framework::ALL`, quem confere é o `tests/extractors.rs`.

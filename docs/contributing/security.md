@@ -46,8 +46,8 @@ O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o tex
 nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
-issue que o criar, menos os limites do payload e o escape do caminho da chave, que já têm código, em `inertia.rs` e
-`places.rs`.
+issue que o criar, menos os limites do payload, o escape do caminho da chave e o teto dos caminhos, que já têm código,
+em `inertia.rs`, `places.rs` e `findings.rs`.
 
 ### Com quem ele fala
 
@@ -75,6 +75,9 @@ issue que o criar, menos os limites do payload e o escape do caminho da chave, q
   só descartar um `Value` com 20 mil níveis derrubou um programa de teste, numa pilha de 2 MiB, em 2026-12-27.
 - **Um payload enorme não é lido.** O extrator do Inertia lê no máximo 10 MiB por página, somando os payloads. Um JSON
   hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
+- **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
+  achado deixa de ser escrito quando os nomes nele passam de 10 KiB ou os caminhos da página chegam a 10 MiB. O achado
+  sai mesmo assim ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
