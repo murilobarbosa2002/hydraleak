@@ -78,7 +78,8 @@ O formato da linha ainda não foi decidido: pergunte.
   problema e a decisão nos termos do projeto, para quem nunca viu a conversa, e não quem pediu o quê.
 - **Idiomas:** nomes de arquivo, pasta, função e variável são em inglês, e o código **não tem comentários**. São em
   português os commits, as issues, os pull requests, a documentação, o que está em `.claude` e as mensagens que o CLI
-  mostra.
+  mostra. A exceção é o card do perfil, `.github/profile-card.md`, em inglês
+  ([ADR-0021](./docs/adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)).
 - **Na dúvida sobre uma biblioteca, framework, API ou ferramenta,** consulte a documentação atual (Context7, se
   estiver disponível, ou a documentação oficial) antes de implementar, em vez de confiar na memória.
 - **Nenhuma assinatura de IA** (`Co-Authored-By: Claude`, "Generated with Claude Code" ou parecida), nem quando uma
@@ -157,6 +158,9 @@ uma página sobre o assunto.
   no HTML, com a fonte oficial e a data da consulta: [`docs/framework-sources.md`](./docs/framework-sources.md).
 - O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check` e `just hooks`.
 - Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/` e `scripts/writing/`.
+- O card do perfil, o texto do projeto no README do perfil do mantenedor, em inglês: `.github/profile-card.md`. Ele
+  muda no mesmo pull request que muda o que descreve
+  ([card do perfil](./docs/contributing/documentation.md#o-card-do-perfil)).
 - O plano de longo prazo (roadmap) fica fora do repositório, no espaço pessoal do mantenedor.
 
 ## Nota operacional

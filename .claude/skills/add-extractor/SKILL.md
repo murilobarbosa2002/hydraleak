@@ -53,7 +53,8 @@ request traz um framework só.
    - o comando inteiro, contra um servidor local em `127.0.0.1`. Nenhum teste usa a rede externa.
 7. **Atualize as páginas:** `docs/framework-sources.md`, a tabela de frameworks do `README.md`, com a situação e como o
    desenvolvedor evita o vazamento, a tabela de `architecture.md`, `extractors-and-rules.md` (a tabela de versões e, se
-   mudou, a regra) e as seções de `docs/reference` que passam a Existe. Se a descrição do repositório no GitHub muda,
+   mudou, a regra), as seções de `docs/reference` que passam a Existe e o card do perfil, `.github/profile-card.md`, em
+   que o framework passa de "Next" para "Works today". Se a descrição do repositório no GitHub muda,
    escreva a nova no pull request. A lista completa está em `docs/contributing/documentation.md`.
 8. **Feche** com um caso novo em `CASES`, de `scripts/refactoring/cli_snapshot.py`, se ele puder rodar sem rede, com o
    agente `privacy-reviewer` sobre o `testdata/` e o lab, e com `record-change` e `pr-self-review`. Se o framework pediu

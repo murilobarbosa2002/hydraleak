@@ -119,6 +119,10 @@ preciso [avisar alguém](#avisar-a-pessoa-a-autoridade-ou-o-cliente). Não tente
   (`refs/pull/N/head`) e pode manter os commits visíveis por hash. Isso é decisão de quem mantém, e pode exigir um
   pedido ao suporte do GitHub.
 - Um segredo (chave, token, senha) vazado se **troca**, mesmo depois de limpar o histórico: assuma que foi lido.
+- Um dado em `.github/profile-card.md` que chegou à `main` vai também para o perfil do mantenedor no GitHub: o
+  workflow de lá o copia num pull request do repositório do perfil
+  ([ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)). Quem mantém fecha esse pull
+  request sem o merge. Se ele já foi aceito, o dado está também no histórico do perfil, e o caso é tratado lá também.
 
 ### Numa versão publicada
 

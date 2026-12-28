@@ -2,7 +2,9 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-28): o card do perfil, `.github/profile-card.md`, com o texto do projeto no
+perfil do mantenedor, é em inglês
+([ADR-0021](0021-the-profile-card-is-in-english-and-changes-with-the-project.md)). A regra para o resto é a mesma.
 
 ## Contexto
 
@@ -23,7 +25,9 @@ ferramentas tratam mal, e conviveriam com nomes que as ferramentas exigem em ing
   ([ADR-0005](0005-commit-messages-are-in-portuguese-detailed-and-checked.md)) e as mensagens que o CLI mostra.
 - **Em inglês:** todo nome de arquivo e de pasta. O texto do código segue o
   [ADR-0003](0003-code-is-in-english-and-has-no-comments.md).
-- **Exceção:** os textos de licença ficam no idioma original, porque uma tradução pode mudar o sentido.
+- **Exceções:** os textos de licença ficam no idioma original, porque uma tradução pode mudar o sentido. O card do
+  perfil, `.github/profile-card.md`, com o texto do projeto no perfil do mantenedor, é em inglês
+  ([ADR-0021](0021-the-profile-card-is-in-english-and-changes-with-the-project.md)).
 - Termos de uso corrente em inglês, como worktree, branch, commit, payload e hook, não são traduzidos.
 
 ## Consequências

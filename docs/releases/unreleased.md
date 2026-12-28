@@ -222,7 +222,7 @@ saíram iguais com as imagens refeitas do zero.
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 20 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 21 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`.
@@ -296,3 +296,23 @@ extratores e regras.
 
 **Limites.** Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight` bastam para reconhecer a
 página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande de URLs vai demorar.
+
+### O card do projeto no perfil do mantenedor
+
+O card do perfil, `.github/profile-card.md`, é o texto, em inglês, que o README do perfil do mantenedor no GitHub mostra
+sobre o projeto. Um workflow do perfil o lê na `main` todo dia e troca os marcadores, como o da versão publicada.
+
+**Por quê.** O texto ficava guardado no repositório do perfil e atrasava a cada mudança daqui.
+
+**Como funciona.** O ADR-0021 abre a exceção ao ADR-0002 e pede que o card mude no mesmo pull request da mudança que ele
+descreve. A tabela de documentação em dia diz quando conferi-lo, e o card entrou na leitura do mês.
+
+**Onde está.** `.github/profile-card.md`, o ADR-0021, a emenda no ADR-0002,
+[`docs/contributing/documentation.md`](../contributing/documentation.md#o-card-do-perfil) e o que fazer se um dado
+[vazar pelo card](../contributing/privacy.md#se-um-dado-vazar).
+
+**Limites.** Nenhuma ferramenta daqui confere se o card diz o mesmo que o `README.md`. O perfil só muda depois que o
+workflow de lá abre um pull request e ele é aceito. Se o arquivo some ou muda de nome, o perfil fica com o texto antigo,
+sem aviso.
+
+**Referências.** [ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md).
