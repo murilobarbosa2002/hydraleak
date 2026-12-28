@@ -297,7 +297,7 @@ extratores e regras.
 **Limites.** Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight` bastam para reconhecer a
 página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande de URLs vai demorar.
 
-### O card do projeto no perfil do mantenedor
+### O card do perfil
 
 O card do perfil, `.github/profile-card.md`, é o texto, em inglês, que o README do perfil do mantenedor no GitHub mostra
 sobre o projeto. Um workflow do perfil o lê na `main` todo dia e troca os marcadores, como o da versão publicada.
@@ -312,7 +312,8 @@ descreve. A tabela de documentação em dia diz quando conferi-lo, e o card entr
 [vazar pelo card](../contributing/privacy.md#se-um-dado-vazar).
 
 **Limites.** Nenhuma ferramenta daqui confere se o card diz o mesmo que o `README.md`. O perfil só muda depois que o
-workflow de lá abre um pull request e ele é aceito. Se o arquivo some ou muda de nome, o perfil fica com o texto antigo,
-sem aviso.
+workflow de lá abre um pull request e ele é aceito. Um marcador desconhecido, ou um padrão que não acha nenhum arquivo,
+faz o workflow falhar, e o perfil fica como estava. Se o arquivo some ou muda de nome, o perfil volta ao texto guardado
+lá, se ainda houver um, ou mantém o que já mostra, sem aviso.
 
 **Referências.** [ADR-0021](../adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md).

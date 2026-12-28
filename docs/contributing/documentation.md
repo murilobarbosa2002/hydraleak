@@ -66,11 +66,16 @@ Confira o card quando muda uma opção, um formato de saída, o que o programa r
 situação do projeto, como a primeira versão publicada: são as linhas da tabela acima que o citam. Ele também entra na
 [leitura do mês](#a-leitura-do-mês).
 
-Os marcadores aceitos são `{{release}}`, que vira a última versão publicada, inclusive um pré-lançamento;
-`{{#release}}...{{/release}}` e `{{^release}}...{{/release}}`, que mostram o trecho só quando há ou só quando não há
-uma versão publicada; e `{{count:padrão}}`, que vira o número de arquivos da `main` que batem com o padrão, um glob com
-`*` e `**` a partir da raiz, como `docs/adr/0*.md`. Qualquer outro, ou um padrão que não acha nenhum arquivo, faz o
-workflow do perfil parar, e o perfil fica como estava.
+Os marcadores aceitos:
+
+- `{{release}}` vira o nome da tag da última versão publicada, inclusive de um pré-lançamento, como `v0.1.0`.
+- `{{#release}}...{{/release}}` mostra o trecho só quando há uma versão publicada, e `{{^release}}...{{/release}}`, só
+  quando não há.
+- `{{count:padrão}}` vira o número de arquivos da `main` que batem com o padrão, um glob com `*` e `**` a partir da
+  raiz, como `docs/adr/0*.md`.
+
+Qualquer outro marcador, ou um padrão que não acha nenhum arquivo, faz o workflow do perfil falhar, e o perfil inteiro
+fica como estava, com o card dos outros projetos. Se o arquivo some ou muda de nome, o workflow não falha, e nada avisa.
 
 O perfil só muda depois que o workflow de lá roda e o pull request que ele abre no perfil é aceito.
 

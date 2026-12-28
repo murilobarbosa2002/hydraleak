@@ -78,7 +78,7 @@ O formato da linha ainda não foi decidido: pergunte.
   problema e a decisão nos termos do projeto, para quem nunca viu a conversa, e não quem pediu o quê.
 - **Idiomas:** nomes de arquivo, pasta, função e variável são em inglês, e o código **não tem comentários**. São em
   português os commits, as issues, os pull requests, a documentação, o que está em `.claude` e as mensagens que o CLI
-  mostra. A exceção é o card do perfil, `.github/profile-card.md`, em inglês
+  mostra. Uma exceção é o card do perfil, `.github/profile-card.md`, em inglês
   ([ADR-0021](./docs/adr/0021-the-profile-card-is-in-english-and-changes-with-the-project.md)).
 - **Na dúvida sobre uma biblioteca, framework, API ou ferramenta,** consulte a documentação atual (Context7, se
   estiver disponível, ou a documentação oficial) antes de implementar, em vez de confiar na memória.
