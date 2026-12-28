@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): o proxy e as páginas simultâneas saem do que está planejado para a v0.1. A
+decisão é a mesma.
 
 ## Contexto
 
@@ -65,7 +66,7 @@ O que está planejado já tem lado:
 | Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar as regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
-| Baixar as páginas, com concorrência, limite de requisições, cabeçalhos, proxy e timeout | Programa |
+| Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
 | Escrever os achados e escolher o código de saída | Programa |
 
 ### As travas

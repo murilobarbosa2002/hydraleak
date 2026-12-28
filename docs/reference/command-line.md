@@ -73,9 +73,13 @@ um redirecionamento, e o tamanho máximo de uma página.
 | `-V`, `--version` | Mostra a versão | Existe |
 | `--html <arquivo>...` | Examina páginas salvas, sem usar a rede. `-` é a entrada padrão | Decidido, sem código |
 | `--format <formato>` | Escolhe a [saída](output.md): `text`, `jsonl` ou `wlbr`. O formato de quem não passa a opção está em aberto | Decidido, sem código |
-| Sem nome definido | A concorrência e o limite de requisições. Os valores padrão estão em aberto | Decidido, sem código ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)) |
-| Sem nome definido | Um cabeçalho para páginas com login, proxy e timeout | Planejado |
+| Sem nome definido | O limite de requisições. O valor padrão está em aberto | Decidido, sem código ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)) |
+| Sem nome definido | O timeout, e um cabeçalho para páginas com login | Planejado |
 | Sem nome definido | Um [arquivo de regras](rules.md#o-arquivo-de-regras) próprio | Planejado |
+
+**O programa vai examinar uma página por vez.** Várias ao mesmo tempo e um proxy ficam fora da v0.1, sem versão marcada.
+Se o seu teste passa por um proxy, salve a página com `curl --proxy <endereço>` e, quando o `--html` existir, examine o
+arquivo. Se o proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arquivo>`.
 
 ## Códigos de saída
 

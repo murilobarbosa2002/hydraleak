@@ -45,8 +45,9 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o texto da página e os cabeçalhos da resposta,
 e o `clippy` recusa a rede nela
 ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP ainda
-não existe. Falar só com as URLs recebidas está decidido no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O
-resto desta seção é a proposta para ele, a confirmar na issue que o criar.
+não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido no
+ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na issue
+que o criar.
 
 ### Com quem ele fala
 
@@ -55,8 +56,9 @@ resto desta seção é a proposta para ele, a confirmar na issue que o criar.
   requisição, nem quando ele é o dos dados que faltam no HTML
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 - **Com mais ninguém:** nenhuma telemetria, nenhuma busca de versão nova e nenhuma consulta a serviço de terceiros.
-- **Num ritmo limitado.** O plano é ter concorrência, limite de requisições e timeout configuráveis. Quem não passa
-  nenhuma opção também tem um limite. Os valores padrão ainda não foram definidos.
+- **Num ritmo limitado.** O programa pede uma página por vez, e o limite de requisições é configurável
+  ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)). O plano é o timeout também ser. Quem
+  não passa nenhuma opção também tem um limite. Os valores padrão ainda não foram definidos.
 - **Os testes não usam a rede externa.** Eles leem o HTML salvo em `testdata/` (planejado). Um teste do cliente HTTP
   fala com um servidor que ele mesmo abre em `127.0.0.1`.
 

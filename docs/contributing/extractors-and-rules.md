@@ -85,9 +85,15 @@ guarda os dois casos ([fontes](../framework-sources.md)).
 
 | Versão | Frameworks |
 | --- | --- |
-| v0.1 | Inertia, Livewire, Next.js (Pages Router, e o payload RSC como experimental) e Nuxt |
-| v0.2 | SvelteKit, Angular e o RSC estável |
+| v0.1 | Inertia, Livewire, Next.js (Pages Router) e Nuxt |
+| v0.2 | SvelteKit, Angular e o Next.js com App Router, que usa o payload RSC |
 | v0.3 | SolidStart. Em estudo: Remix e React Router, Astro, Leptos e React on Rails |
+
+**Na v0.1, uma página do App Router é reconhecida e sai como não lida**
+([códigos](../reference/command-line.md#códigos-de-saída)). Tratá-la como página de outro framework a esconderia: ao
+lado de uma página lida, ela passaria por limpa. O React não documenta o formato do RSC. O payload vem em pedaços, em
+várias tags `<script>`, e o tipo de cada linha só foi lido no código do React 19.2.0
+([fontes](../framework-sources.md#nextjs-app-router)).
 
 ## Como entra uma regra
 

@@ -120,3 +120,21 @@ quando ninguém passa `--format` e o redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
+
+### O que fica fora da v0.1
+
+O leitor do payload RSC, do Next.js com App Router, passa para a v0.2. O proxy e as páginas simultâneas saem da v0.1,
+sem versão marcada.
+
+**Por quê.** O React não documenta o formato do RSC, e o leitor dele atrasaria os quatro extratores da v0.1. Quem usa um
+proxy já pode salvar a página. Pedir uma página por vez põe menos carga no alvo.
+
+**Como funciona.** Uma página do App Router vai ser reconhecida e sair como não lida, para não passar por limpa. O
+código segue a regra de [toda página não lida](../reference/command-line.md#códigos-de-saída).
+
+**Onde está.** As emendas nos ADRs 0014 e 0016, o `README.md`, `docs/reference` e as páginas de arquitetura, segurança e
+extratores e regras.
+
+**Limites.** Nada disso está em código. Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight`
+bastam para reconhecer a página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande
+de URLs vai demorar.

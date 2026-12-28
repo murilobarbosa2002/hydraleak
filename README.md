@@ -27,7 +27,7 @@ As documentações do [Next.js](https://nextjs.org/docs/pages/building-your-appl
 
 O código de saída vai ser `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Com `--format wlbr`, um achado não muda o código. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
-Também estão planejados cabeçalhos para testar páginas com login, proxy, timeout e limite de requisições. Os nomes dessas opções ainda não foram definidos.
+O programa vai examinar uma página por vez, com um limite de requisições configurável. Também estão planejados o timeout e um cabeçalho para testar páginas com login. Os nomes dessas opções ainda não foram definidos.
 
 A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
 
@@ -42,7 +42,7 @@ Nenhum é lido hoje. A tabela diz onde cada um põe os dados, como evitar o vaza
 | Inertia (Laravel, Rails e outros) | JSON numa tag `<script data-page>` ou no atributo `data-page` da `div` raiz, conforme a versão e o servidor | Mandar só os campos usados, como em `$user->only('id', 'name')`. Vale também para os dados compartilhados (*shared data*), que vão em toda resposta | Planejado, v0.1 |
 | Livewire | JSON no atributo `wire:snapshot` de cada componente (`wire:initial-data` na versão 2), com as propriedades públicas | Pôr numa propriedade pública só o que a página pode mostrar. O `#[Locked]` impede que o navegador altere o valor, mas não o esconde | Planejado, v0.1 |
 | Next.js (Pages Router) | JSON na tag `<script id="__NEXT_DATA__">`, com os `props` da página | Devolver só os campos usados em `getServerSideProps`, `getStaticProps` e `getInitialProps` | Planejado, v0.1 |
-| Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado: experimental na v0.1, estável na v0.2 |
+| Next.js (App Router) | Payload RSC, embutido no HTML, com os `props` que um Server Component passa a um Client Component | Passar só os campos usados. As APIs de *taint* do React, experimentais, são uma defesa a mais | Planejado, v0.2. Na v0.1, a página é reconhecida e sai como não lida |
 | Nuxt | Tag `<script id="__NUXT_DATA__">`, com o que `useFetch` e `useAsyncData` buscaram no servidor | Escolher os campos com `pick` ou `transform` | Planejado, v0.1 |
 | SvelteKit | No HTML: o retorno do `load` do servidor e a resposta de cada `fetch` feito num `load` universal | Devolver do `load` só os campos usados. A resposta do `fetch` de um `load` universal (`+page.js`) vai inteira: busque no `load` do servidor o que tem campos a mais | Planejado, v0.2 |
 | Angular (com SSR) | JSON numa tag `<script>`, com o `TransferState` e o cache do `HttpClient` | Tirar do cache a requisição com dado sensível, com `transferCache: false`, ou desligá-lo com `withNoHttpTransferCache()` | Planejado, v0.2 |

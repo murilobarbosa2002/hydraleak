@@ -89,7 +89,7 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | Percorrer as chaves do payload e guardar o caminho de cada uma | Biblioteca |
 | Interpretar o texto das regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
 | Ler as URLs da entrada padrão, as páginas salvas e o arquivo de regras próprias | Programa |
-| **A rede:** baixar as páginas, com concorrência, limite de requisições, cabeçalhos, proxy e timeout | Programa |
+| **A rede:** baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
 | Escrever os achados e escolher o código de saída | Programa |
 
 - **Um extrator não usa outro,** e isso só a revisão confere. O que dois usam fica num módulo próprio, com o nome do

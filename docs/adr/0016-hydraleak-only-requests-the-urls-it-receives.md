@@ -3,7 +3,8 @@
 ## Status
 
 Aceito (2026-12-27). Emendado (2026-12-27): o [ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)
-decide o que dizer da página que não traz os dados e aceita uma página salva, sem usar a rede. A decisão é a mesma.
+decide o que dizer da página que não traz os dados e aceita uma página salva, sem usar a rede. Emendado (2026-12-27): o
+programa pede uma página por vez, no lugar de ter concorrência configurável. A decisão do título é a mesma.
 
 ## Contexto
 
@@ -33,7 +34,7 @@ Foram descartados dois caminhos:
   baixado é dado, e não escolhe para onde a ferramenta vai.
 - **Não há opção para seguir links, enumerar endereços ou varrer um domínio.** Uma que faça isso exige um ADR novo.
 - **O uso é só em sistema próprio ou com autorização por escrito.** O `README.md` traz o aviso.
-- **A concorrência e o limite de requisições são configuráveis,** para o teste não derrubar o alvo.
+- **O programa pede uma página por vez, e o limite de requisições é configurável,** para o teste não derrubar o alvo.
 - **A rede fica no programa,** e a biblioteca não a alcança
   ([ADR-0014](0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)).
 - **Os testes automáticos não usam a rede externa.** Os extratores são testados com o HTML dos labs, e o que
@@ -60,6 +61,7 @@ arquivo. O que ela diz nesse caso, e com que código sai, está no
 
 - Quem testa precisa de outra ferramenta, ou do histórico do proxy, para obter as URLs.
 - Uma página que ninguém pôs na lista não é examinada. O resultado fala das URLs recebidas, e não do site.
+- Uma lista grande demora, porque cada página espera a anterior.
 - Um dado que a página carrega depois fica de fora, como o de uma chamada de API ou o do `_payload.json` que o Nuxt
   [grava ao lado do HTML](https://nuxt.com/docs/4.x/getting-started/prerendering). É um limite aceito.
 - O projeto passa a ter superfície de rede: uma dependência de TLS, com o que ela muda na publicação
@@ -78,5 +80,6 @@ arquivo. O que ela diz nesse caso, e com que código sai, está no
 
 ## Rever quando
 
-Um framework da v0.1 passar a tirar o payload do HTML também nas páginas renderizadas a cada pedido, ou a falta de
-descoberta de URLs fizer quem testa preferir outra ferramenta.
+Um framework da v0.1 passar a tirar o payload do HTML também nas páginas renderizadas a cada pedido, a falta de
+descoberta de URLs fizer quem testa preferir outra ferramenta, ou uma página por vez demorar demais nas listas de quem
+testa.
