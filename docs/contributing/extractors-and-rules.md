@@ -5,15 +5,15 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. O programa
-ainda não o chama, e não há regra nem a pasta `rules/`. O que está abaixo é o caminho que cada um segue. Os nomes de
-chave, de regra e de página nos exemplos são inventados.
+**Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. Existem
+também as regras de nome de chave, em `rules/rules.yaml`. O programa ainda não chama nenhum dos dois. O que está abaixo
+é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
 | Caminho | Quem escreve | O que é |
 | --- | --- | --- |
-| `rules/rules.yaml` (planejado) | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
+| `rules/rules.yaml` | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
 | `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
 | `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
 | Um arquivo Rust por framework, na biblioteca, como `crates/hydraleak/src/inertia.rs` | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
@@ -108,8 +108,9 @@ no código do React 19.2.0 ([fontes](../framework-sources.md#nextjs-app-router))
 
 ## Como entra uma regra
 
-As regras ficam em `rules/rules.yaml` (planejado). O formato do arquivo, com o nome dos campos e os níveis de
-severidade, ainda não está definido: ele nasce com a primeira regra, e a conversa é na issue dela.
+As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é comparado e que valor conta estão no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#decisão). As que olham o valor ainda não
+existem, e o campo delas nasce com a primeira.
 
 1. **Diga o que ela acha e por que aquilo não deveria estar na página.** Uma regra de formato, como a de um token, cita
    a documentação pública do formato.
@@ -117,23 +118,24 @@ severidade, ainda não está definido: ele nasce com a primeira regra, e a conve
 
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
-   | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro
-   sentido ali | `password`, `senha`, `remember_token`, `cpf`, `is_admin` |
-   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt,
-   JWT, CPF válido, e-mail |
+   | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf` |
+   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, JWT, CPF válido, e-mail |
 
-3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, e escreva isso no pull request. Duas regras que
-   expõem a mesma coisa têm a mesma.
-4. **Escreva um caso positivo e um negativo.** O negativo é o parecido mais provável, e não um texto qualquer:
+3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, com o [sentido de cada
+   nível](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-severidade), e escreva isso no pull
+   request. Duas regras que expõem a mesma coisa têm a mesma.
+4. **Escreva um caso positivo e um negativo,** nos `examples` da regra. O arquivo é recusado se um deles não bate, e um
+   teste exige um exemplo para cada palavra. O negativo é o parecido mais provável, e não um texto qualquer:
 
    | Regra | Positivo | Negativo que vale a pena |
    | --- | --- | --- |
-   | Nome `password` | `props.auth.user.password` com um hash | `translations.login.password` com o texto "Senha" |
-   | Nome `senha` | `usuario.senha` com um hash | `desenha` e `resenha`, que têm `senha` no meio |
-   | Nome `token` | `user.api_token` com um valor | O token contra CSRF, que a página precisa levar |
+   | Nome `password` | `passwordHash` | `password_reset_url`, que é um endereço |
+   | Nome `senha` | `senhaAntiga` | `desenha` e `resenha`, que têm `senha` no meio |
+   | Nome `token` | `token` | `csrf_token`, que a página precisa levar |
    | Valor com forma de CPF | Um CPF válido numa chave `document` | Um número de pedido com 11 dígitos |
 
-   Diga também o que a regra faz com um valor nulo, vazio ou booleano: `"password": null` não entrega senha nenhuma.
+   O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras de nome, em
+   `findings.rs`.
 
 5. **Rode a regra em todas as páginas de `testdata/`.** Um achado novo numa página segura é um defeito da regra, e não
    da página. A meta da v0.1 é zero falso positivo nas páginas seguras.
@@ -155,8 +157,8 @@ O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, qu
 existem. Quando existirem:
 
 - **Acrescentar uma regra** não quebra nenhum dos dois, se ela usa os campos que já estão no formato.
-- **Mudar o formato,** com um campo novo obrigatório, renomeado ou com outro sentido, quebra quem o lê. A mudança tem a
-  issue dela, e o pull request diz o que cada projeto precisa mudar.
+- **Mudar o formato,** com um campo novo, renomeado ou com outro sentido, quebra quem o lê: um campo desconhecido recusa
+  o arquivo. A mudança tem a issue dela, e o pull request diz o que cada projeto precisa mudar.
 - **Renomear ou apagar uma regra** muda a saída do `hydraleak`, que traz o nome da regra em cada achado. Quem filtra o
   JSONL por esse nome para de achar o que procurava. Registre no changelog, na linha "Para quem usa".
 

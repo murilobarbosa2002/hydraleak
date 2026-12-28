@@ -51,9 +51,9 @@ num lugar e fica velho no outro.
 | Já tem nome na biblioteca padrão ou numa crate | O nome de lá | `ExitCode::FAILURE`, em `bin/hydraleak/main.rs`, em vez de `ExitCode::from(1)` |
 | É escolhido por quem usa | Uma opção do comando | O tempo máximo de espera por uma página (planejado) |
 
-**Um nome de chave suspeito, como `password`, não é um literal do código.** Ele vai para `rules/rules.yaml` (planejado),
-porque é uma regra ([extratores e regras](extractors-and-rules.md#como-entra-uma-regra)). A marca que um framework usa
-no HTML é do extrator dele, e fica no arquivo do extrator.
+**Um nome de chave suspeito, como `password`, não é um literal do código.** Ele vai para `rules/rules.yaml`, porque é
+uma regra ([extratores e regras](extractors-and-rules.md#como-entra-uma-regra)). A marca que um framework usa no HTML é
+do extrator dele, e fica no arquivo do extrator.
 
 **`enum` ou `const`?** Pergunte se o código toma outro caminho conforme o valor. Se toma, é um `enum`, porque um caso
 novo não compila até cada `match` tratá-lo. Se o valor só é usado, é uma `const`: um `enum` que ninguém compara só

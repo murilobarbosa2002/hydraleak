@@ -17,9 +17,9 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs`, e o caminho das chaves, em `places.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
-| Uma regra de `rules/rules.yaml` | Um caso positivo e um negativo para cada uma, e todas as páginas seguras | Planejado |
+| Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
 | O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` | A ajuda e a versão, nas duas formas, o argumento inválido e a execução sem opções |
@@ -30,11 +30,12 @@ local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o
 
 ## Extratores e regras
 
-Destes testes, hoje só existem os do extrator do Inertia, sem o fuzzing. O caminho completo de um extrator e de uma
-regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
+Destes testes, hoje existem os do extrator do Inertia e os das regras de nome de chave, sem o fuzzing. O caminho
+completo de um extrator e de uma regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes
+têm de provar.
 
 - **Toda regra tem um caso positivo e um negativo.** Sem o negativo, uma regra que aponta tudo passa. O negativo é o
-  parecido mais provável: para o nome `password`, uma tradução como `translations.login.password`.
+  parecido mais provável: para o nome `password`, `password_reset_url`.
 - **A página segura é o teste de falso positivo.** Todas as regras rodam contra ela, e o teste exige zero achados. Uma
   regra nova que aponta algo ali está errada, e não a página.
 - **O teste confere o achado inteiro:** o framework, o caminho da chave, a regra e a severidade. Contar achados não
@@ -115,10 +116,10 @@ issue dele.
    falhar com o código quebrado de propósito. A gravação roda só na sua máquina, e não no CI: ela basta para mover
    código, e não para mudá-lo. Do `--help`, os testes do CLI conferem só alguns trechos, e o resto só a gravação vê.
 3. **Mova antes de mudar, em commits separados.** No commit que move só mudam o lugar, os `mod` e `use`, a visibilidade
-   e o recuo, e nenhuma asserção muda. O hook roda o `clippy` e os testes em todo commit que toca Rust, então mover e
-   acertar os `use` vão juntos. Num commit que troca um tipo, um teste que lê o campo trocado muda a pergunta, e nunca
-   o valor esperado. Para revisar, este comando esmaece o que só trocou de lugar:
-   `git show --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change`.
+   e o recuo, e nenhuma asserção muda. O hook roda o `clippy` e os testes em todo commit que toca Rust, e só os testes
+   quando mudam `rules/` ou `testdata/`, então mover e acertar os `use` vão juntos. Num commit que troca um tipo, um
+   teste que lê o campo trocado muda a pergunta, e nunca o valor esperado. Para revisar, este comando esmaece o que só
+   trocou de lugar: `git show --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change`.
 4. **Um passo verde por vez.** Depois de cada passo, rode `cargo test -p hydraleak` e a comparação. Se algo falhar,
    desfaça o passo e tente um menor, em vez de consertar por cima.
 5. **Compare de novo no fim** e escreva o resultado no pull request.
@@ -135,7 +136,7 @@ No caminho:
   [`tests/third_party.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/tests/third_party.rs),
   lê a pasta `src`: se o código sair dela, o teste continua verde sem ler o que saiu. Aqui nenhum teste lê o código
   hoje.
-- **Não salve de novo o HTML de `testdata/` nem mude `rules/` durante uma refatoração** (`rules/` é planejada).
+- **Não salve de novo o HTML de `testdata/` nem mude `rules/` durante uma refatoração**.
   O teste compararia o código novo com uma entrada nova, e aprovaria o próprio erro. No fim, estes dois comandos não
   podem mostrar nada nessas pastas: `git status --short` e
   `git diff --stat $(git merge-base origin/main HEAD) -- testdata rules`.

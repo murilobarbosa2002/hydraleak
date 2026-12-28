@@ -18,15 +18,15 @@ Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 
 | Problema | Padrão | Onde |
 | --- | --- | --- |
-| Uma decisão que não precisa de rede, de disco nem de tela | Função pura | `extract`, em `inertia.rs`. Aplicar regras é planejado. No `wlbr`, `contains_personal_data` e `build_target_lists` |
-| Um processamento em etapas | Linha de montagem: cada etapa recebe o que a anterior devolveu | Baixar, reconhecer, extrair, percorrer, aplicar as regras e relatar. Só o segundo, o terceiro e o quarto têm código |
+| Uma decisão que não precisa de rede, de disco nem de tela | Função pura | `extract`, em `inertia.rs`, e `Rules::read`, em `rules.rs`. No `wlbr`, `contains_personal_data` e `build_target_lists` |
+| Um processamento em etapas | Linha de montagem: cada etapa recebe o que a anterior devolveu | Baixar, reconhecer, extrair, percorrer, aplicar as regras e relatar. O primeiro e o último ainda não têm código |
 | Muitos formatos de fora para a mesma pergunta | Cada extrator converte o formato do framework numa forma só, e as regras só conhecem essa | `Payload`, em `extraction.rs`, que todo extrator devolve |
 | Dado que pode ser calculado | Derivado: calculado, nunca guardado à mão | O `CHANGELOG.md`, que sai de `docs/releases/` |
 | Garantir que o derivado está em dia | Comparar o que está no Git com o que seria gerado | `just changelog-check`, no CI |
 | Uma saída que pode levar um dado sensível | Apontar onde o dado está, sem copiar o valor | O relatório: URL, framework, caminho da chave, regra e severidade (planejado). No `wlbr`, o aviso do `target` diz a linha, e não o dado |
 | Um texto de fora que o resto do código vai usar | [Analise, não valide](#analise-não-valide): a entrada vira um tipo | Exemplo: cada linha do stdin vira uma `Url`. No `wlbr`, `parse_url` devolve `Option<Url>` |
 | Uma propriedade que vale para qualquer entrada | Teste de propriedades e [fuzzing](testing.md#fuzzing) | Nenhum HTML derruba um extrator (planejado). No `wlbr`, todo CPF válido é detectado (`proptest`) |
-| Um comportamento que muda sem mudar o código | Dado num arquivo, lido por uma função só | As regras, em `rules/rules.yaml` (planejado) |
+| Um comportamento que muda sem mudar o código | Dado num arquivo, lido por uma função só | As regras, em `rules/rules.yaml`, lidas por `Rules::read` |
 | Um índice escrito à mão que precisa citar todos os arquivos | Um teste compara o índice com a pasta | `tests/extractors.rs` compara `Framework::ALL` com as pastas de `testdata/`. No `wlbr`, `tests/frameworks.rs` confere `docs/framework-sources.md` |
 
 ## Antes de criar uma `trait`
@@ -102,7 +102,7 @@ of Responsibility e Factory Method, a ligação com o nome do padrão é nossa, 
 | Adapter | Uma função pura que converte o formato de fora no nosso | `extract`, em `inertia.rs`: a página vira uma `Extraction`, com um `Payload` ou uma falha para cada payload achado. No `wlbr`, `decode_file`, em `text_decoding.rs`: UTF-8, UTF-16 e Latin-1 viram `String`, e a regra só conhece texto |
 | Facade | O que o módulo deixa `pub` | `target.rs`, no `wlbr`, só expõe `build_target_lists` e `TargetLists`. Não use `pub use` para isso: num código que não é publicado como biblioteca, ele só [cria dois caminhos para o mesmo item](https://rust-analyzer.github.io/book/contributing/style.html) |
 | Chain of Responsibility | Uma sequência de `if` com saída cedo, ou [`find_map`](https://doc.rust-lang.org/std/iter/trait.Iterator.html) | `pluralize`, em `variations.rs`, no `wlbr`: a primeira regra que serve responde. Uma regra nova tem de entrar na ordem certa |
-| Factory Method | [Uma função associada ao tipo](https://rust-lang.github.io/api-guidelines/predictability.html#c-ctor), como `new`, ou `TryFrom` quando a conversão pode falhar | Nenhum tipo nosso tem uma hoje. Exemplo: a função que cria o conjunto de regras a partir do texto do YAML, e devolve um erro se ele estiver malformado |
+| Factory Method | [Uma função associada ao tipo](https://rust-lang.github.io/api-guidelines/predictability.html#c-ctor), como `new`, ou `TryFrom` quando a conversão pode falhar | `Rules::read`, em `rules.rs`: cria o conjunto de regras a partir do texto do YAML, e devolve um `InvalidRules` se ele tiver um erro |
 | Singleton | [`LazyLock`](https://doc.rust-lang.org/std/sync/struct.LazyLock.html), só para uma constante | As regex de `pii.rs`, no `wlbr`. O que muda de uma execução para outra, como um cabeçalho ou um limite, é um argumento, nunca um `static` |
 
 Estes três não entram hoje:
@@ -110,7 +110,7 @@ Estes três não entram hoje:
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
 | Builder | As `struct` nossas são pequenas: `Cli` não tem campos, e `Payload` e `Place` têm três e dois, todos obrigatórios. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
-| State | O programa roda uma vez e termina: nenhum objeto muda de estado | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
+| State | O programa roda uma vez e termina. Só `PageSearch` muda, e o que muda é uma conta de bytes, não o que ela sabe fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 
 Os extratores vão parecer pedir um Template Method, porque todos reconhecem a página, acham uma marca no HTML e leem o

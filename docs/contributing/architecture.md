@@ -4,12 +4,13 @@ Esta página diz onde entra o código novo. O que o projeto faz, e como usar o C
 [`README.md`](../../README.md).
 
 **Hoje o programa só responde a `--help` e `--version`,** e sem opções diz que ainda não examina páginas e sai com
-código 1. A biblioteca já tem o extrator do Inertia e o passo que percorre as chaves, e o programa ainda não chama
-nenhum dos dois. O que está marcado como planejado não tem código.
+código 1. A biblioteca já tem o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave, e o
+programa ainda não chama nada disso. O que está marcado como planejado não tem código.
 
 ## O fluxo de dados
 
-O caminho planejado, para cada página. Reconhecer e extrair já têm código, só para o Inertia, e percorrer, para todos:
+O caminho planejado, para cada página. Reconhecer e extrair já têm código, só para o Inertia, e percorrer e aplicar as
+regras de nome de chave, para todos:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
@@ -36,7 +37,7 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
 ## Quero mudar isto, abro aquilo
 
 Os arquivos são os de hoje, em `crates/hydraleak`. Os de `src/bin/hydraleak/` são o programa, e os outros de `src/`, a
-biblioteca. Quem acrescenta um extrator, a primeira regra ou a rede acrescenta a linha aqui no mesmo pull request.
+biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mesmo pull request.
 
 | Quero mudar | Abro |
 | --- | --- |
@@ -46,7 +47,11 @@ biblioteca. Quem acrescenta um extrator, a primeira regra ou a rede acrescenta a
 | Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
 | Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
-| O que vale para todos os extratores contra todas as páginas salvas, e os caminhos de cada página | `tests/extractors.rs` |
+| Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
+| O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
+| Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
+| Que valor conta, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |
+| O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
 | O que é conferido no programa inteiro | `tests/cli.rs` |
@@ -68,7 +73,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, o extrator do Inertia e o passo que percorre as chaves | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada e o código de saída) e `cli.rs` (os argumentos) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
@@ -92,7 +97,7 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | Parte (planejada) | Lado |
 | --- | --- |
 | Os outros extratores | Biblioteca, com **um arquivo por framework**, todos com a [mesma interface](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) |
-| Interpretar o texto das regras em YAML e aplicá-las às chaves e aos valores | Biblioteca |
+| As regras que olham a forma do valor | Biblioteca |
 | Ler as URLs da entrada padrão, as páginas salvas e o arquivo de regras próprias | Programa |
 | **A rede:** baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
 | Escrever os achados e escolher o código de saída | Programa |
@@ -127,7 +132,7 @@ até o extrator devolver o payload ([segurança](security.md#a-resposta-é-dado-
 | O quê | Onde | No Git? |
 | --- | --- | --- |
 | Onde cada framework põe os dados | [`docs/framework-sources.md`](../framework-sources.md), com a fonte e a data | Sim. É a fonte da verdade para quem escreve um extrator |
-| As regras (planejado) | `rules/rules.yaml` | Sim. É a fonte da verdade, e o binário a leva embutida |
+| As regras | `rules/rules.yaml` | Sim. É a fonte da verdade, e o binário a leva embutida |
 | Os apps que geram o HTML de teste | `labs/<framework>/` | Sim, com dados fictícios |
 | O HTML de teste | `testdata/<framework>/` | Sim, mas **gerado** pelos apps de `labs/`: ninguém o edita |
 | O que mudou | `docs/releases/` | Sim. O `CHANGELOG.md` é gerado a partir dela |
@@ -142,8 +147,8 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-O maior arquivo de `src/` é o `inertia.rs`, com cerca de 130 linhas de código, fora os testes. O `wlbr`, o CLI do
-projeto irmão, mostra como um cresce: o
+O maior arquivo de `src/` é o `rules.rs`, com cerca de 220 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
+irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
 

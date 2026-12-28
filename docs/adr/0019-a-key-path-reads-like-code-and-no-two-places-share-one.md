@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos está decidido.
 
 ## Contexto
 
@@ -47,8 +47,9 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **O caminho pode ser um dado.** Uma aplicação que usa um e-mail como nome de chave o põe ali
   ([privacidade](../contributing/privacy.md)).
 - **Os caminhos podem esgotar a memória.** A chave pode ser enorme, e o site também escolhe quantos achados há dentro
-  dela: 200 achados numa chave de 5 MiB dão 1 GB. A issue das regras decide o teto e como dizer que ele foi atingido. Na
-  saída já é tarde, porque os caminhos já estão na memória.
+  dela: 200 achados numa chave de 5 MiB dão 1 GB. Por isso quem procura os achados tem um teto para os caminhos, e o
+  achado que passa dele sai sem o caminho
+  ([ADR-0020](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
 - **Dois payloads da mesma página podem ter o mesmo caminho,** como dois componentes do Livewire. A issue da saída
   decide como dizer de qual é o achado.
 - Um nome em hebraico ou árabe sai como está, e um programa que reordena o texto pode mostrar os passos trocados. Um

@@ -1,8 +1,9 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia e o passo que
-  percorre as chaves, que o programa ainda não usa, as convenções, os hooks, o CI e a publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak`, que só mostra a ajuda e a versão, o extrator do Inertia, o passo que
+  percorre as chaves e as regras de nome de chave, que o programa ainda não usa, as convenções, os hooks, o CI e a
+  publicação de versões.
 
 ## Adicionado
 
@@ -20,7 +21,7 @@ porque pode ser uma URL com um token.
 
 **Onde está.** `crates/hydraleak` e `clippy.toml`.
 
-**Limites.** Não há regra nem leitura de URL. A mensagem de argumento inválido não diz qual argumento foi recusado.
+**Limites.** Não há leitura de URL. A mensagem de argumento inválido não diz qual argumento foi recusado.
 
 **Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas, a execução sem opções
 e o argumento inválido, com um token fictício que não pode aparecer.
@@ -86,6 +87,35 @@ caminhos de `props` nas quatro páginas do Inertia, em `tests/extractors.rs`.
 
 **Para quem usa:** nada muda ainda. Falta o programa usar este passo.
 
+### As regras de nome de chave
+
+A biblioteca aponta o dado sensível pelo nome da chave, com seis regras: `password`, `access-token`, `token`, `secret`,
+`two-factor` e `cpf`. O programa ainda não as usa.
+
+**Por quê.** Sem uma regra, o payload é só uma lista de chaves. O formato do arquivo vai servir também a uma extensão de
+Burp e a templates Nuclei, e mudá-lo depois quebraria os três.
+
+**Como funciona.** O nome da chave é partido em palavras e comparado com as da regra, então `desenha` não é `senha`. Um
+valor que não entrega nada, como nulo ou mascarado, e um rótulo de tradução não são achados. Cada regra traz exemplos do
+que acha e do que ignora, e o arquivo inteiro é recusado se um deles não bate. Um achado nunca é cortado: numa página
+feita para esgotar a memória, o que falta é o caminho dele.
+
+Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
+
+**Onde está.** `rules/rules.yaml`, e `rules.rs`, `key_words.rs` e `findings.rs`, em `crates/hydraleak/src`.
+
+**Limites.** As regras que olham o valor não existem: o CPF das páginas do lab, numa chave `document`, passa. `is_admin`
+e `api_key` não têm regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel Breeze e a de pagamento da
+Stripe são acusadas à toa.
+
+**Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
+valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.
+
+**Referências.** [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) e a emenda no
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
+
+**Para quem usa:** nada muda ainda. Falta o programa usar as regras.
+
 ## Build e publicação
 
 ### Os hooks, o CI e a publicação de versões
@@ -140,7 +170,7 @@ saíram iguais com as imagens refeitas do zero.
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 19 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 20 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`.
@@ -151,8 +181,9 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora o extrator do Inertia e o passo que percorre as chaves, as páginas sobre extratores e regras descrevem
-o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
+**Limites.** Fora o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave, as páginas sobre
+extratores e regras descrevem o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes
+SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 

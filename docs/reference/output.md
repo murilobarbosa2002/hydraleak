@@ -30,8 +30,12 @@ O plano é cada achado trazer a página, o framework, o caminho da chave, a regr
 ```text
 alta   conta.html  Inertia  props.user.password       password
 média  conta.html  Inertia  props.user.email          email
-média  conta.html  Inertia  props.orders[0].document  cpf
+média  conta.html  Inertia  props.orders[0].document  cpf-value
 ```
+
+O caminho pode faltar num achado, quando é grande demais
+([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). Como mostrar isso está em
+aberto, nos dois formatos.
 
 Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`.
 
