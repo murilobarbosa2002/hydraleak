@@ -4,7 +4,8 @@
 
 Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido. Emendado de
 novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, a ajuda junto de outra opção e o formato
-padrão estão decididos.
+padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte, e
+essa contagem entra na linha final.
 
 ## Contexto
 
@@ -54,8 +55,9 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e o formato `text`.** A lista de URLs, a opção `--format`, os outros formatos, a
-página examinada em parte e a indicação da lista do `wordlists-pt-br` não têm código.
+**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia, e não para
+o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do `wordlists-pt-br` não têm
+código.
 
 ### A página salva
 
@@ -81,7 +83,8 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
   e-mail, nenhum nome daquele trecho sai. Como reconhecer esse trecho está em aberto.
 - **No `text`, cada achado é uma linha na saída padrão:** a severidade, a regra, o framework, o arquivo e o caminho. O
   caminho vem por último, sem alinhar nada depois dele, porque o site escolhe o tamanho. Uma linha final conta as
-  páginas e os achados. O resto vai para a saída de erro.
+  páginas lidas, as examinadas em parte, as não lidas, as sem framework conhecido e os achados, também quando a conta é
+  zero. O resto vai para a saída de erro.
 - **Ao reconhecer um framework,** o programa indica a lista que serve a ele em
   [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do
   `wordlists-pt-br`. É só uma mensagem, e o texto dela está em aberto.
@@ -90,9 +93,9 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 
 | Código | Quando |
 | --- | --- |
-| `0` | Pelo menos uma página foi lida, nenhuma leitura falhou e não há achado |
+| `0` | Pelo menos uma página foi lida, nenhuma leitura falhou, nenhuma ficou em parte e não há achado |
 | `1` | Há achado, mesmo que outra página tenha falhado |
-| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi [examinada em parte](#a-página-que-só-traz-o-endereço-dos-dados) ou nenhuma foi reconhecida |
+| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi examinada em parte, porque só traz [o endereço](#a-página-que-só-traz-o-endereço-dos-dados) ou [o nome](#a-página-que-só-traz-o-nome-dos-dados) de um dado, ou nenhuma foi reconhecida |
 
 - **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
@@ -115,6 +118,23 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 - **Se o HTML traz os dados e também o endereço,** como no Nuxt 4 com `payloadExtraction` em `'client'`, nada falta, e a
   página conta como lida.
 
+### A página que só traz o nome dos dados
+
+Uma página do Inertia pode deixar um dado para uma segunda requisição, que o navegador faz logo depois, na mesma URL. O
+HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#inertia)).
+
+- **Ela também sai como "examinada em parte",** com os nomes e com os mesmos códigos. O outro caminho era avisar e sair
+  com `0`. Ele não deixaria vermelho o CI de um site limpo, e daria verde a um dado que ninguém viu.
+- **O programa não faz a segunda requisição,** mesmo sendo a URL que ele recebeu
+  ([ADR-0016](0016-hydraleak-only-requests-the-urls-it-receives.md)).
+- **Basta o nome.** Um dado com esse nome já no HTML não muda nada: o navegador o pede de novo, e a resposta não está na
+  página.
+- **"Não lida" vence.** Se outra parte da página não foi lida, ela conta como não lida, e a mensagem diz as duas coisas.
+- **A mensagem mostra no máximo dez nomes,** e quantos faltam. Um nome em branco ou com mais de 100 bytes na tela sai
+  como `(nome omitido)`. Os dois números são uma escolha.
+- **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
+  aparece.
+
 ### Em aberto
 
 Cada ponto é decidido na issue da parte dele: os campos do JSONL, e como ele mostra a página examinada em parte e a não
@@ -128,6 +148,9 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - O HTML salvo traz todos os dados da página. Onde guardá-lo está em
   [privacidade](../contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo).
 - **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o JSONL.
+- **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
+  dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
+  é um dado marcado com `rescue` que falhou no servidor: o nome dele vai em `rescuedProps`, que o programa não lê.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
 - Uma página antiga em Latin-1, sem framework conhecido, sai com `2`, porque tem bytes que não são UTF-8. Com um
@@ -142,8 +165,8 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
   rodou, e o payload pode ter mudado ou sumido. O programa não percebe a diferença. O `curl` grava a resposta como veio.
 - **Que o `--html` continue sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem confere é a revisão
   e um teste: um servidor citado na página não recebe conexão.
-- **Que todo dado fora do HTML seja notado.** O aviso depende de o extrator conhecer a marca do framework. Nas fontes
-  lidas até agora, só a do Nuxt foi registrada.
+- **Que todo dado fora do HTML seja notado.** O aviso depende de a página dizer que falta algo. Um dado opcional do
+  Inertia, sozinho, não deixa nome nenhum nela.
 
 ## Rever quando
 

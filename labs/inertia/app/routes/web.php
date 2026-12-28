@@ -30,3 +30,18 @@ Route::get('/conta-segura', function () {
         ],
     ]);
 });
+
+Route::get('/conta-adiada', function () {
+    return Inertia::render('Account', [
+        'user' => User::fictional()->only('name'),
+        'orders' => Inertia::defer(fn () => [
+            [
+                'id' => 104,
+                'total' => 149.9,
+                'customer' => User::fictional(),
+            ],
+        ]),
+        'stats' => Inertia::defer(fn () => ['total' => 3], 'password'),
+        'seller' => Inertia::optional(fn () => User::fictional()),
+    ]);
+});

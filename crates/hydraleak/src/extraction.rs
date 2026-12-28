@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt;
 
 use serde_json::Value;
@@ -13,6 +14,7 @@ pub struct Payload {
     pub content: Value,
     pub route: Option<String>,
     pub data_starts_at: &'static [&'static [&'static str]],
+    pub left_out: BTreeSet<String>,
 }
 
 impl fmt::Debug for Payload {
@@ -45,6 +47,7 @@ mod tests {
             content: json!({"props": {"password": "senha-ficticia"}}),
             route: Some("/conta/token-ficticio".to_owned()),
             data_starts_at: &[&["props"]],
+            left_out: BTreeSet::from(["nome-ficticio".to_owned()]),
         };
         let shown = format!("{:?}", Extraction::Recognized(vec![Ok(payload)]));
         assert!(

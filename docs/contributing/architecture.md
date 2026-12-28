@@ -29,7 +29,7 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
   aberto](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host).
 - **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página.
 - **Uma página que falha não é uma página sem achado,** e não para as outras. As opções `--html` e `--format`, o código
-  de saída de cada caso e o que sai quando o HTML só traz o endereço dos dados estão no
+  de saída de cada caso e o que sai quando o HTML só traz o nome ou o endereço dos dados estão no
   [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
 
 ## Quero mudar isto, abro aquilo

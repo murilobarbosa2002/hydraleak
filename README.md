@@ -28,14 +28,14 @@ $ hydraleak --html conta.html
 medium  cpf-value            Inertia  conta.html  props.orders[0].document
 medium  email-value          Inertia  conta.html  props.user.email
 high    password             Inertia  conta.html  props.user.password
-1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
 ```
 
 Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está. O valor nunca aparece. O que as regras procuram está em [as regras de hoje](docs/reference/rules.md#as-regras-de-hoje).
 
 **Um achado é um ponto para conferir,** e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa. Por isso uma página com login costuma ter achado: um app feito com o kit do Laravel, por exemplo, manda o e-mail da conta em toda página.
 
-O código de saída é `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
+O código de saída é `0` se pelo menos uma página foi lida, nada falhou nem ficou em parte, e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido, faltam dados no HTML ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
 **Uma página de um framework da tabela abaixo que ainda não é lido** sai como não lida, se a marca dele for a padrão. Uma de um framework que o programa não conhece, ou que trocou a marca, como um Angular com `APP_ID` próprio, sai como "sem framework conhecido" e, ao lado de uma página lida, não muda o código: leia as mensagens.
 
@@ -70,6 +70,7 @@ O programa já lê o Inertia e reconhece os outros pela marca padrão. Eles saem
 O que fica de fora:
 
 - **Uma aplicação sem renderização no servidor** não tem payload de hidratação. Os dados vêm de chamadas de API, que o `hydraleak` não examina.
+- **Os dados que o Inertia deixa para depois** (`Inertia::defer`). O programa diz que a página foi examinada em parte e mostra o nome deles. Há [um jeito de salvar a página com tudo](docs/reference/how-it-works.md#como-ver-o-resto).
 - **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou. Ele vai dizer que ela foi examinada em parte e mostrar o endereço, sem buscá-lo.
 
 **O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave ou um token já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.

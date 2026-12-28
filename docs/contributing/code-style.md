@@ -164,8 +164,8 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
   `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída de erro está fechada, e o `println!`, se é a
   padrão que está.
 - Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Eles são `0` sem
-  achado, `1` com achado e `2` para uso errado, página não lida ou nenhuma página reconhecida ([códigos de
-  saída](../reference/command-line.md#códigos-de-saída)).
+  achado, `1` com achado e `2` para uso errado, página não lida ou examinada em parte, ou nenhuma página reconhecida
+  ([códigos de saída](../reference/command-line.md#códigos-de-saída)).
 
 [read-error-bug]: https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/lists.md#o-verify-e-o-generate-não-diziam-qual-arquivo-falhou
 

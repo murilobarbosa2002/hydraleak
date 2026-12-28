@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::str::from_utf8;
 
 use crate::extraction::{Extraction, Unreadable};
@@ -21,6 +22,7 @@ pub enum Examination<'r> {
 pub struct FrameworkInPage<'r> {
     pub framework: Framework,
     pub payloads: Vec<Result<Vec<Finding<'r>>, Unreadable>>,
+    pub left_out: BTreeSet<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -58,13 +60,19 @@ fn examine_framework<'r>(
     let Extraction::Recognized(readings) = framework.extract(html) else {
         return None;
     };
+    let mut left_out = BTreeSet::new();
     let payloads = readings
         .into_iter()
-        .map(|reading| search.find_in(&reading?.content))
+        .map(|reading| {
+            let payload = reading?;
+            left_out.extend(payload.left_out);
+            search.find_in(&payload.content)
+        })
         .collect();
     Some(FrameworkInPage {
         framework,
         payloads,
+        left_out,
     })
 }
 
@@ -208,5 +216,22 @@ mod tests {
             paths_in(page.as_bytes()),
             [Ok(vec![]), leak().remove(0), Err(Unreadable::CutShort)]
         );
+    }
+
+    #[test]
+    fn the_names_that_every_payload_leaves_out_are_together_and_once() {
+        let later = |names: &str| {
+            CLEAN.replace(
+                r#""props""#,
+                &format!(r#""deferredProps":{{"default":{names}}},"props""#),
+            )
+        };
+        let page = [later(r#"["b","a"]"#), later(r#"["c","a"]"#), CUT.to_owned()].concat();
+        let rules = Rules::of_the_project().unwrap();
+        let Examination::Recognized { read, .. } = examine_page(page.as_bytes(), &rules) else {
+            panic!("a página não foi reconhecida");
+        };
+        assert_eq!(read[0].payloads.len(), 3);
+        assert!(read[0].left_out.iter().eq(["a", "b", "c"]));
     }
 }

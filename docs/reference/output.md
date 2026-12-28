@@ -27,7 +27,7 @@ $ hydraleak --html conta.html
 medium  cpf-value            Inertia  conta.html  props.orders[0].document
 medium  email-value          Inertia  conta.html  props.user.email
 high    password             Inertia  conta.html  props.user.password
-1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
 ```
 
 - **Cada achado é uma linha:** a [severidade](rules.md#severidade), a [regra](rules.md#as-regras-de-hoje), o framework,
@@ -35,7 +35,8 @@ high    password             Inertia  conta.html  props.user.password
   por último, porque o site escolhe o tamanho dele.
 - **A última linha conta as páginas e os achados.** Ela também vai para a saída padrão, para um arquivo guardado dizer
   se a página estava limpa. Uma página com um payload que falhou conta como não lida, mesmo que outro payload dela tenha
-  dado achado.
+  dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
+  no HTML foi examinado, e a mensagem diz o que ficou fora dele.
 - **`Inertia #2`** é o segundo payload da página. O número só aparece quando há mais de um, e conta os que falharam.
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
@@ -118,7 +119,8 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O caminho da chave,** quando a aplicação usa um dado como nome de chave, como um e-mail.
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
-- **O endereço dos dados** de uma página examinada em parte.
+- **O nome ou o endereço dos dados** de uma página examinada em parte. O nome sai na mensagem como a página o escreveu,
+  e pode ter um dado, como um e-mail.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 
