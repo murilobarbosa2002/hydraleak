@@ -104,6 +104,7 @@ lida.
 
 **Situação:** Existe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída),
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão),
 [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). O `--format wlbr` ainda não tem
 código.
@@ -118,6 +119,7 @@ código.
 | A página de um framework que a ferramenta não conhece, ou que trocou a marca padrão, como o Angular com outro `APP_ID` ou o Nuxt 2 com `globalName` | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
+| Os nomes em `deferredProps`, no topo do payload do Inertia | São os nomes do que a página busca depois, e um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 

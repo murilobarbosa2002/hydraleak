@@ -383,6 +383,14 @@ fn the_page_can_come_from_the_standard_input() {
 }
 
 #[test]
+fn the_name_of_a_group_of_deferred_data_is_not_a_finding() {
+    let page = br#"<script data-page="app" type="application/json">{"component":"A","props":{"user":{"name":"Ana"}},"deferredProps":{"password":["orders"],"token":["stats"]}}</script>"#;
+    let folder = folder_with("deferred-group", &[("a.html", page)]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(0), "{}", answer.results);
+}
+
+#[test]
 fn a_finding_without_a_path_says_so() {
     let page = LEAK.replace(
         r#""props":{"#,

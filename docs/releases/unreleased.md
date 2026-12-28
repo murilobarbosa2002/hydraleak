@@ -68,12 +68,14 @@ e a interface pôde ser decidida sem essa dificuldade.
 **Como funciona.** O extrator procura a tag `<script data-page>` e o atributo `data-page`, sem deduzir a versão do
 adaptador. Cada payload é lido, ou sai com o motivo da falha: cortado, JSON inválido, forma inesperada ou grande demais.
 Uma página cortada depois da marca e antes do fim do payload sai como falha. Cortada antes da marca, ela não é
-reconhecida. Entram duas dependências: a `html5gum`, que separa as tags do HTML, e a `serde_json`.
+reconhecida. O `deferredProps`, a lista dos nomes que a página busca depois, sai do conteúdo: um grupo chamado
+`password` daria um achado falso. Entram duas dependências: a `html5gum`, que separa as tags do HTML, e a `serde_json`.
 
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
-**Limites.** Só páginas do adaptador Laravel foram testadas. Os payloads de uma página somam no máximo 10 MiB, e um JSON
-com 128 níveis ou mais não é lido. O fuzzing ainda não está nos testes.
+**Limites.** Só páginas do adaptador Laravel foram testadas, e nenhuma do lab tem `deferredProps`. Um dado que esteja
+num nome dele não é achado. Os payloads de uma página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é
+lido. O fuzzing ainda não está nos testes.
 
 **Testes.** As quatro páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
