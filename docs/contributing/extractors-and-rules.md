@@ -73,7 +73,7 @@ primeiro o que o framework manda.
 | A marca do framework, antes de ele ter extrator | `unread_framework.rs` o reconhece pela tag, pelo atributo ou pelo código do `<script>`, e não por um texto que fala da marca |
 | A página cortada em cada posição | Antes da marca, ela é de outro framework. Da marca ao fim do payload, é uma falha. Depois, o payload sai inteiro |
 | Um payload malformado, aninhado demais ou grande demais | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
-| Uma página que deixa dados para depois | Os nomes saem com o payload, em `left_out`, e os dados que vieram continuam lá. Sem nenhum nome, o conjunto sai vazio |
+| Uma página que não traz um dado que ela cita | O nome sai com o payload, em `left_out`, no conjunto do que a página busca depois ou no do que falhou no servidor, e os dados que vieram continuam lá. Sem nenhum nome, os conjuntos saem vazios |
 | Uma lista de nomes que o framework usa para si, como o `deferredProps` do Inertia | Um grupo chamado `password` não é um achado. Dentro de `props`, a mesma chave é dado da aplicação, e fica |
 | Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |
 | Entrada qualquer, por [fuzzing](testing.md#fuzzing) (planejado) | Nenhum HTML derruba a ferramenta |

@@ -4,7 +4,7 @@
 
 Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte, e o extrator
 tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia. Esses nomes vão num
-campo do `Payload`, para o programa dizer o que faltou.
+campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor.
 
 ## Contexto
 
@@ -40,8 +40,10 @@ Ela precisa responder a três pontos:
 - **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
   começam. No Inertia são dois, `props` e `flash`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o
   conteúdo inteiro, para nada ficar de fora.
-- **O `Payload` leva também `left_out`,** o conjunto dos nomes que a página cita e deixa para depois. É um conjunto de
-  textos, sem repetição e em ordem, e não um tipo para cada caso: nenhum código decide pelo que está nele.
+- **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
+  que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
+  porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
+- **O `rescuedProps` do Inertia continua no conteúdo.** Ele é uma lista simples, em que nenhum nome parece uma chave.
 - **O extrator tira do conteúdo uma lista de nomes que o framework usa para si,** quando a forma dela faz um nome
   parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. O que
   se perde: um dado que esteja num desses nomes, como um e-mail que dá nome a um `prop`, não é achado.
@@ -75,7 +77,7 @@ primeiro que precisar muda a interface.
   `serde_json` é a mesma nos dois casos.
 - **No atributo, um payload estragado pode passar por página de outro framework.** `data-page` é um nome comum, e um
   valor que não começa por `{` ou não tem `"component"` não conta como do Inertia.
-- **O endereço dos dados que ficam fora do HTML,** que o Nuxt pede, cabe em `left_out`, que é texto. A issue dele
+- **O endereço dos dados que ficam fora do HTML,** que o Nuxt pede, cabe em `asked_for_later`, que é texto. A issue dele
   confere se a mensagem de hoje serve.
 - **Uma forma inesperada de `deferredProps` não é uma falha.** Todo texto ou número dentro dele conta como nome, e os
   dados de `props` continuam examinados. Sem nenhum nome, a página conta como lida.

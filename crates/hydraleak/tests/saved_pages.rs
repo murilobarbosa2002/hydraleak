@@ -421,6 +421,61 @@ fn what_was_not_read_wins_over_the_data_left_for_later() {
     }
 }
 
+fn with_names_that_failed(page: &str, names: &[String]) -> String {
+    let names = serde_json::to_string(names).unwrap();
+    page.replace(r#""props""#, &format!(r#""rescuedProps":{names},"props""#))
+}
+
+#[test]
+fn a_page_with_data_that_failed_on_the_server_is_examined_in_part() {
+    let failed = with_names_that_failed(CLEAN, &["stats".to_owned(), "orders".to_owned()]);
+    let both = with_names_for_later(&failed, &["user.permissions".to_owned()]);
+    let cut = [both.as_str(), CUT].concat();
+    let leak = with_names_that_failed(LEAK, &["orders".to_owned()]);
+    let none = with_names_that_failed(CLEAN, &[]);
+    let folder = folder_with(
+        "failed-on-the-server",
+        &[
+            ("failed.html", failed.as_bytes()),
+            ("both.html", both.as_bytes()),
+            ("cut.html", cut.as_bytes()),
+            ("leak.html", leak.as_bytes()),
+            ("none.html", none.as_bytes()),
+        ],
+    );
+    for (page, message, code) in [
+        (
+            "failed.html",
+            "examinada em parte: failed.html: o Inertia não conseguiu calcular: orders, stats\n",
+            2,
+        ),
+        (
+            "both.html",
+            "examinada em parte: both.html: o Inertia busca depois: user.permissions; o Inertia não conseguiu calcular: orders, stats\n",
+            2,
+        ),
+        (
+            "cut.html",
+            "não lida: cut.html: 1 de 2 payloads do Inertia não foi lido (cortado); o Inertia busca depois: user.permissions; o Inertia não conseguiu calcular: orders, stats\n",
+            2,
+        ),
+        (
+            "leak.html",
+            "examinada em parte: leak.html: o Inertia não conseguiu calcular: orders\n",
+            1,
+        ),
+        ("none.html", "", 0),
+    ] {
+        let answer = examine(&folder, &[page]);
+        assert_eq!(answer.messages, message);
+        assert_eq!(answer.code, Some(code), "{page}");
+    }
+    assert_eq!(
+        examine(&folder, &["none.html", "failed.html"]).results,
+        "2 páginas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
 #[test]
 fn the_names_for_later_neither_command_nor_flood_the_terminal() {
     let numbered = |count: usize| -> Vec<String> {
@@ -449,11 +504,19 @@ fn the_names_for_later_neither_command_nor_flood_the_terminal() {
         (numbered(11), format!("{first_ten} e mais 1")),
         (numbered(1000), format!("{first_ten} e mais 990")),
     ] {
-        let page = with_names_for_later(CLEAN, &names);
-        let folder = folder_with("later-names", &[("a.html", page.as_bytes())]);
+        let later = with_names_for_later(CLEAN, &names);
+        let failed = with_names_that_failed(CLEAN, &names);
+        let folder = folder_with(
+            "later-names",
+            &[("a.html", later.as_bytes()), ("b.html", failed.as_bytes())],
+        );
         assert_eq!(
-            examine(&folder, &["a.html"]).messages,
-            format!("examinada em parte: a.html: o Inertia busca depois: {shown}\n")
+            examine(&folder, &["a.html", "b.html"]).messages,
+            format!(
+                "examinada em parte: a.html: o Inertia busca depois: {shown}
+examinada em parte: b.html: o Inertia não conseguiu calcular: {shown}
+"
+            )
         );
     }
 }

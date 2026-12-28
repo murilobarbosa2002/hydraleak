@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
 use hydraleak::examination::{Examination, FrameworkInPage};
-use hydraleak::extraction::Unreadable;
+use hydraleak::extraction::{LeftOut, Unreadable};
 use hydraleak::findings::Finding;
 use hydraleak::rules::{Rules, Severity};
 use hydraleak::unread_framework::UnreadFramework;
@@ -51,7 +51,7 @@ impl<W: Write> Report<W> {
                 say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
             }
             Examination::Recognized { read, unread } => {
-                let left_out: Vec<_> = read.iter().filter_map(describe_left_out).collect();
+                let left_out: Vec<_> = read.iter().flat_map(describe_left_out).collect();
                 let mut reasons: Vec<_> = read
                     .iter()
                     .filter_map(describe_failures)
@@ -221,9 +221,25 @@ fn describe_unread(frameworks: &[UnreadFramework]) -> Option<String> {
     })
 }
 
-fn describe_left_out(examined: &FrameworkInPage) -> Option<String> {
-    let names: Vec<_> = examined
-        .left_out
+fn describe_left_out(examined: &FrameworkInPage) -> impl Iterator<Item = String> {
+    let framework = examined.framework.name();
+    let LeftOut {
+        asked_for_later,
+        failed_on_the_server,
+    } = &examined.left_out;
+    [
+        ("busca depois", asked_for_later),
+        ("não conseguiu calcular", failed_on_the_server),
+    ]
+    .into_iter()
+    .filter(|(_, names)| !names.is_empty())
+    .map(move |(what_happened, names)| {
+        format!("o {framework} {what_happened}: {}", show_names(names))
+    })
+}
+
+fn show_names(names: &BTreeSet<String>) -> String {
+    let shown: Vec<_> = names
         .iter()
         .take(MOST_NAMES_SHOWN)
         .map(|name| escape_what_the_terminal_would_obey(name))
@@ -235,17 +251,11 @@ fn describe_left_out(examined: &FrameworkInPage) -> Option<String> {
             }
         })
         .collect();
-    let more = match examined.left_out.len() - names.len() {
+    let more = match names.len() - shown.len() {
         0 => String::new(),
         hidden => format!(" e mais {hidden}"),
     };
-    (!names.is_empty()).then(|| {
-        format!(
-            "o {} busca depois: {}{more}",
-            examined.framework.name(),
-            names.join(", ")
-        )
-    })
+    format!("{}{more}", shown.join(", "))
 }
 
 fn describe(failure: Unreadable) -> &'static str {

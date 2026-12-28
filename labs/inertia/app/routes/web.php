@@ -45,3 +45,12 @@ Route::get('/conta-adiada', function () {
         'seller' => Inertia::optional(fn () => User::fictional()),
     ]);
 });
+
+Route::get('/conta-com-falha', function () {
+    request()->headers->set('X-Inertia-Partial-Component', 'Account');
+
+    return Inertia::render('Account', [
+        'user' => User::fictional()->only('name'),
+        'orders' => Inertia::defer(fn () => throw new RuntimeException('falha de propósito'), rescue: true),
+    ]);
+});

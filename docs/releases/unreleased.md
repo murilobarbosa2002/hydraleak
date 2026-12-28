@@ -77,7 +77,7 @@ reconhecida. O `deferredProps`, a lista dos nomes que a página busca depois, sa
 achado. Os payloads de uma página somam no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ainda
 não está nos testes.
 
-**Testes.** As seis páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
+**Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
 `tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há um extrator e uma pasta.
 
@@ -198,32 +198,34 @@ ficou mais larga.
 
 ### A página examinada em parte
 
-Uma página do Inertia que deixa dados para depois sai como "examinada em parte", com o nome deles, e com o código 2 se
-não houver achado.
+Uma página do Inertia que deixa dados para depois, ou que diz que um dado falhou no servidor, sai como "examinada em
+parte", com o nome deles, e com o código 2 se não houver achado.
 
 **Por quê.** O HTML dessa página só traz o nome dos dados. Ela passava por limpa, com o código 0, mesmo que o vazamento
 estivesse no que o navegador busca em seguida.
 
-**Como funciona.** O extrator lê os nomes em `deferredProps` e os entrega com o payload. O programa os mostra na saída
-de erro, e a linha final ganha a conta `em parte`. Ele não faz a segunda requisição.
+**Como funciona.** O extrator lê os nomes em `deferredProps`, dos dados que o navegador busca depois, e em
+`rescuedProps`, dos que falharam no servidor, e os entrega com o payload. Cada caso tem a sua frase. O programa os
+mostra na saída de erro, e a linha final ganha a conta `em parte`. Ele não faz a segunda requisição.
 
-**Onde está.** `inertia.rs`, `extraction.rs` e `examination.rs`, na biblioteca, `report.rs`, no programa, e a rota
-`/conta-adiada` do lab.
+**Onde está.** `inertia.rs`, `extraction.rs` e `examination.rs`, na biblioteca, `report.rs`, no programa, e as rotas
+`/conta-adiada` e `/conta-com-falha` do lab.
 
-**Limites.** Um dado opcional do Inertia não deixa nome na página, e ela sai como lida. Também sai como lida a página
-salva com o cabeçalho em que um dado com `rescue` falhou no servidor. O endereço dos dados do Nuxt espera o extrator
-dele.
+**Limites.** Um dado opcional do Inertia não deixa nome na página, e ela sai como lida. O endereço dos dados do Nuxt
+espera o extrator dele.
 
-**Testes.** As duas páginas novas do lab, uma por adaptador, cada forma da lista de nomes, a página em parte ao lado de
-uma limpa, de um achado e de um payload cortado, e os limites do que aparece na tela. A receita que traz todos os dados
-foi rodada à mão contra o lab, em 2026-12-28.
+**Testes.** As três páginas novas do lab: uma que deixa dados para depois, em cada adaptador, e uma com um dado que
+falhou, no 3.8.0. Os testes cobrem ainda cada forma da lista de nomes, a página em parte ao lado de uma limpa, de um
+achado e de um payload cortado, e os limites do que aparece na tela. A receita que traz todos os dados foi rodada à mão
+contra o lab, em 2026-12-28.
 
 **Referências.** As emendas nos ADRs [0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
 **Para quem usa:** a linha final tem uma conta a mais, `em parte`. O CI de um site que usa `Inertia::defer` passa a sair
-com 2 até a página ser salva [com o cabeçalho que traz tudo](../reference/how-it-works.md#como-ver-o-resto).
+com 2 até a página ser salva [com o cabeçalho que traz tudo](../reference/how-it-works.md#como-ver-o-resto). Se um dado
+com `rescue` falhar no servidor, ela continua em 2.
 
 ## Build e publicação
 
@@ -256,7 +258,7 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege na máqui
 
 ### O lab do Inertia e as páginas que o extrator lê
 
-`labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva seis
+`labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva sete
 páginas em `testdata/inertia` e o derruba.
 
 **Por quê.** Onde o payload fica veio da documentação e do código, e nenhuma página tinha sido gerada para conferir. Um
@@ -264,7 +266,8 @@ extrator escrito sem o HTML de verdade seria testado contra o que alguém imagin
 
 **Como funciona.** O lab roda com os adaptadores 2.0.28 e 3.8.0, porque eles escrevem o JSON em lugares diferentes. Cada
 um tem uma página que vaza o objeto de usuário inteiro, também dentro de um pedido, uma segura, só com o nome, e uma que
-deixa dados para depois. As versões estão travadas, e o app não usa banco de dados nem Node.
+deixa dados para depois. O 3.8.0 tem ainda uma em que um dado falha no servidor. As versões estão travadas, e o app não
+usa banco de dados nem Node.
 
 **Onde está.** `labs/inertia`, `testdata/inertia` e `scripts/labs/save_pages.py`.
 
