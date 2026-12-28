@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): o `gitleaks` aceitou os dados fictícios do primeiro lab. A decisão é a
+mesma.
 
 ## Contexto
 
@@ -29,9 +30,9 @@ job `secrets`, pela action própria dele.
 - **Nada varre o histórico inteiro nem todos os arquivos.** Um segredo que uma regra nova do gitleaks passaria a
   reconhecer não é procurado no que já entrou. Isso pede uma varredura completa e periódica, em outra issue.
 - Um segredo encontrado é tratado como exposto e trocado, mesmo que o merge tenha sido barrado.
-- **As páginas de teste vão parecer vazamentos.** Os labs planejados mostram tokens e hashes fictícios de propósito, e o
-  gitleaks pode recusá-los no commit e no job `secrets`. Isso não foi testado, e o que fazer fica para a issue do
-  primeiro lab.
+- Os labs geram tokens e hashes fictícios, e o `gitleaks` pode tomá-los por verdadeiros. Ele aceitou os do lab do
+  Inertia. O que fazer com um que ele recuse está em
+  [extratores e regras](../contributing/extractors-and-rules.md#dados-fictícios).
 
 ## Rever quando
 

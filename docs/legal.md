@@ -18,7 +18,7 @@ O aviso para quem usa está no [README](../README.md).
 ## O que o projeto não faz
 
 - Não guarda, não recebe e não envia nada do que a ferramenta acha: ela roda na máquina de quem testa, e o plano não tem telemetria nem serviço próprio.
-- Não distribui dado de site real. O HTML de teste vai sair dos apps de `labs/`, com dados fictícios ([extratores e regras](contributing/extractors-and-rules.md#o-que-nunca-entra)).
+- Não distribui dado de site real. O HTML de teste sai dos apps de `labs/`, com dados fictícios ([extratores e regras](contributing/extractors-and-rules.md#o-que-nunca-entra)).
 - Não usa dado vazado (senhas, e-mails, listas de usuários) para escrever nem para testar uma regra.
 
 ## LGPD (Lei 13.709/2018)
@@ -47,7 +47,7 @@ Tudo neste repositório está sob a licença MIT: o código, as regras, os apps 
 
 **As fontes consultadas** para saber onde cada framework põe os dados estão em [`framework-sources.md`](framework-sources.md). Delas saem fatos, como o nome de uma tag ou de um campo, e nenhum trecho de texto ou de código.
 
-**Falta conferir, antes do primeiro HTML em `testdata/`,** se a página que um framework gera leva dentro algum código dele. Se levar, é preciso ver a licença desse código e o aviso que ela pede antes de guardar o arquivo aqui.
+**Antes de guardar um HTML em `testdata/`,** veja se a página que o framework gera leva dentro algum código dele. Se levar, é preciso ver a licença desse código e o aviso que ela pede. As páginas do Inertia não levam: só trazem o HTML do lab e o JSON com os dados dele. Os pacotes que um lab usa são baixados na máquina de quem o roda, e não estão no repositório. O arquivo `.lock` de cada um está, e traz os dados públicos dos pacotes, inclusive o nome e o e-mail que os autores publicaram no Packagist.
 
 ## Código de terceiros no programa
 

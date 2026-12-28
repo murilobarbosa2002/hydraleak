@@ -11,7 +11,7 @@ Obrigado por querer ajudar. Este guia explica o que aceitamos e como enviar.
 
 ## Dados de clientes e de testes reais
 
-Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/` (planejados), com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página inventada que repita o erro.
+Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/`, com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página inventada que repita o erro.
 
 Quem mantém o repositório usa um hook local (`scripts/hooks/block_client_terms.py`) que lê uma lista de nomes bloqueados em `.git/blocked-clients.txt`, fora do versionamento, e recusa commits que os citem. Se você contribui em um projeto com clientes, crie esse arquivo com os nomes que não podem aparecer: veja [privacidade](docs/contributing/privacy.md).
 

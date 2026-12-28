@@ -21,6 +21,10 @@ abaixo sobre ele vem do arquivo e do `wordlists-pt-br`.
 | `secrets` | `gitleaks-action` nos commits do PR. **Não varre o histórico inteiro** | O hook do gitleaks, em todo commit |
 | `analyze` (CodeQL) | Análise de Rust, em push, PR e uma vez por semana | Sem equivalente local |
 
+O CI não roda os `labs/`, que precisam do Docker e baixam pacotes. Ele confere, no job `hooks`, que cada `compose.yaml`
+só publica portas em `127.0.0.1`, e recusa uma forma que não entende. Ninguém confere se o HTML salvo ainda é o que o
+lab gera: quem muda um lab roda o `just lab`.
+
 Outro workflow, o `release.yml`, roda quando uma tag `vX.Y.Z` é enviada, e publica a versão:
 
 | Job | O que roda | Permissão |

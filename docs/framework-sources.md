@@ -5,7 +5,7 @@ Onde cada framework grava, no HTML da primeira resposta, os dados que o JavaScri
 - **Lido no código** quer dizer que a tag, o atributo ou o nome foi visto no código-fonte oficial, na versão citada. Uma versão que não aparece aqui não foi lida.
 - **Documentado** quer dizer que a página oficial do framework diz o mesmo. A maior parte destes nomes não é documentada, e o framework pode mudá-los numa versão nova sem aviso.
 - **A confirmar** marca o que nenhuma fonte oficial lida respondeu, com o que falta conferir.
-- **Nenhuma página foi gerada para esta consulta.** O HTML real de cada framework vai vir dos apps de `labs/` (planejados), e uma diferença entre ele e esta página se corrige aqui.
+- **Visto no lab** quer dizer que um app de `labs/` gerou a página, e o HTML está em `testdata/`. Hoje só o Inertia com o adaptador Laravel foi visto. Nos outros, o HTML ainda não foi gerado, e uma diferença entre ele e esta página se corrige aqui.
 
 Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto ou código delas foi copiado. Como um framework entra nesta página está em [extratores e regras](contributing/extractors-and-rules.md#como-entra-um-framework).
 
@@ -30,6 +30,7 @@ Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto o
 
 - **Onde fica, na 3:** numa tag `<script data-page="app" type="application/json">`, ao lado da `div` raiz. O valor de `data-page` é o `id` dessa `div`, e a aplicação pode trocá-lo. A página com renderização no servidor tem a mesma tag. Documentado.
 - **Onde fica, na 1 e na 2:** no atributo `data-page` da `div` raiz, com o JSON escapado como atributo HTML. Na 2, a tag `<script>` é uma opção, desligada por padrão, desde o adaptador Laravel 2.0.12: `use_script_element_for_initial_page`.
+- **Visto no lab:** o adaptador Laravel 2.0.28 escreveu o atributo, com `"`, `'`, `&`, `<` e `>` como entidades HTML, e o 3.8.0, a tag, com `<` e `>` como `\u003C` e `\u003E` e o resto sem mudança. Nos dois, a barra saiu como `\/`. As páginas estão em [`testdata/inertia`](../testdata/inertia).
 - **Quem decide é o adaptador do servidor.** O do Rails, na 3.24, ainda usa o atributo por padrão, e o instalador dele liga a tag. O extrator procura os dois lugares, sem deduzir a versão.
 - **Formato:** um objeto JSON com `component`, `props`, `url` e `version`, e campos opcionais. Os dados da página e os compartilhados (*shared data*) ficam juntos em `props`.
 - **Como evitar expor:** a documentação avisa que tudo o que o controller devolve fica visível no navegador. No Laravel, ela escolhe os campos com `only()`, inclusive nos dados compartilhados, que vão em toda resposta. No Rails, o aviso é o mesmo.

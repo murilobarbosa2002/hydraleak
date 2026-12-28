@@ -1,0 +1,31 @@
+name: hydraleak-lab-inertia
+
+x-app: &app
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+  healthcheck:
+    test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/conta') === false ? 1 : 0);"]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+services:
+  adapter-2:
+    <<: *app
+    build:
+      context: .
+      args:
+        ADAPTER: adapter-2
+    ports:
+      - "127.0.0.1:8102:8000"
+
+  adapter-3:
+    <<: *app
+    build:
+      context: .
+      args:
+        ADAPTER: adapter-3
+    ports:
+      - "127.0.0.1:8103:8000"

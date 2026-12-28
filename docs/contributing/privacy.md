@@ -20,8 +20,9 @@ request, commit, captura de tela e gravação do terminal.
   apontou.
 - **Guarde os dois com os dados do teste,** fora do repositório. Dentro dele, só `data/` e `findings/` são ignoradas
   pelo Git, e um hook recusa qualquer arquivo delas. O hook não vê um relatório gravado em outra pasta, como a raiz.
-- **`testdata/` (planejado) só vai receber** o HTML que os apps de `labs/` geram, com dados fictícios. Nenhuma
-  ferramenta confere de onde um HTML veio: quem confere é a revisão.
+- **`testdata/` só recebe** o HTML que os apps de `labs/` geram, com dados fictícios. O `just lab` só salva uma página
+  de `127.0.0.1`, mas não impede alguém de pôr outro arquivo na pasta. Nenhuma ferramenta confere de onde um HTML veio:
+  quem confere é a revisão.
 - **Um bug visto num site real** chega aqui como um caso novo em `labs/`, com dados inventados, ou descrito em palavras.
   O resto do que não entra está em [extratores e regras](extractors-and-rules.md#o-que-nunca-entra).
 
@@ -161,7 +162,7 @@ apagada, com a tag. Na dúvida, apague. Os passos são de quem mantém o projeto
      GitHub guarda dos pull requests só saem se o suporte aceitar o pedido. Siga o [guia do
      GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository),
      sem abrir pull request com o dado. Ele não foi testado neste repositório, de hashes SHA-256.
-6. **Tire o dado da origem.** Um HTML de `testdata/` (planejado) sai de um app de `labs/`: se o dado está no app, mude o
+6. **Tire o dado da origem.** Um HTML de `testdata/` sai de um app de `labs/`: se o dado está no app, mude o
    app e salve a página de novo. Se ele sair só do HTML, volta na próxima vez que alguém salvar a página. Se o dado está
    na página de uma versão, em `docs/releases`, tire-o dela, porque o texto da versão final repete linhas dos
    pré-lançamentos. Depois do merge, repita a busca do passo 3.

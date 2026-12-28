@@ -17,8 +17,9 @@ O projeto é feito para Windows e Linux, os dois sistemas do CI. O macOS não é
 Um terminal aberto antes da instalação não enxerga o `cargo` nem o `just`. No Windows, o `cargo` fica em
 `%USERPROFILE%\.cargo\bin`.
 
-O Docker vai servir só para rodar os apps de `labs/`, que ainda não existem. Os testes não vão precisar dele: eles vão
-ler o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)).
+O Docker serve só para o `just lab`, que roda os apps de `labs/` e salva as páginas deles. Os testes não precisam dele:
+eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, o lab do
+Inertia baixa as imagens do PHP e do Composer e os pacotes do Laravel.
 
 ## Primeira vez
 
@@ -79,12 +80,13 @@ gh pr create --repo murilobarbosa2002/hydraleak
 | `just changelog-index` | Refaz o `CHANGELOG.md` a partir de `docs/releases` |
 | `just changelog-check` | Confere o formato das páginas de `docs/releases` e se o índice está em dia |
 | `just hooks` | Todos os hooks do pre-commit em todos os arquivos |
+| `just lab inertia` | Sobe o app de `labs/inertia`, salva as páginas em `testdata/inertia` e o derruba. Precisa do Docker |
 | `just audit` | `cargo deny check` e `cargo audit` |
 | `just build` | O binário otimizado em `target/release/hydraleak` |
 | `just release X.Y.Z` | Fecha uma versão. Só quem mantém: leia [`docs/releases/README.md`](../releases/README.md) antes |
 | `just release-notes X.Y.Z` | Mostra o texto da GitHub Release de uma versão fechada |
 | `just tag X.Y.Z` | Cria e assina a tag de uma versão fechada, sem enviá-la. Só quem mantém, e com uma [chave de assinatura](../releases/README.md#publicar-a-versão) |
-| `python -m pytest scripts` | Os testes dos scripts Python (hooks, changelog, empacotamento, refatoração e escrita) |
+| `python -m pytest scripts` | Os testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração e escrita) |
 
 ## Uma worktree por issue
 
@@ -113,4 +115,4 @@ Os hooks do `pre-commit` valem em toda worktree, e a lista local de nomes de cli
   parou de
   rodar](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/workflow-and-process.md#guardar-o-trabalho-com-git-stash--u-desligou-o-hook-que-estava-em-teste).
 - **O `hydraleak` contra um sistema que não é seu,** sem autorização por escrito, nem para testar uma mudança no código.
-  Para isso vão servir os apps de `labs/`.
+  Para isso servem os apps de `labs/`.

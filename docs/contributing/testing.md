@@ -18,19 +18,19 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | O quê | Como | Hoje |
 | --- | --- | --- |
 | Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Nenhuma ainda |
-| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura | Planejado |
+| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura | Planejado. As páginas do Inertia já existem |
 | Uma regra de `rules/rules.yaml` | Um caso positivo e um negativo para cada uma, e todas as páginas seguras | Planejado |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
 | O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` | A ajuda e a versão, nas duas formas, o argumento inválido e a execução sem opções |
-| Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
+| Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor
 local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o que imaginamos que ele faz.
 
 ## Extratores e regras
 
-Nada disto existe ainda. O caminho completo de um extrator e de uma regra está em
+Destes testes, nenhum existe ainda. O caminho completo de um extrator e de uma regra está em
 [extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
 
 - **Toda regra tem um caso positivo e um negativo.** Sem o negativo, uma regra que aponta tudo passa. O negativo é o
@@ -133,7 +133,7 @@ No caminho:
   [`tests/third_party.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/tests/third_party.rs),
   lê a pasta `src`: se o código sair dela, o teste continua verde sem ler o que saiu. Aqui nenhum teste lê o código
   hoje.
-- **Não salve de novo o HTML de `testdata/` nem mude `rules/` durante uma refatoração** (as duas pastas são planejadas).
+- **Não salve de novo o HTML de `testdata/` nem mude `rules/` durante uma refatoração** (`rules/` é planejada).
   O teste compararia o código novo com uma entrada nova, e aprovaria o próprio erro. No fim, estes dois comandos não
   podem mostrar nada nessas pastas: `git status --short` e
   `git diff --stat $(git merge-base origin/main HEAD) -- testdata rules`.
@@ -192,7 +192,7 @@ just check                               # o job quality do CI: lint, testes e c
 ```
 
 O `just check` **não** roda os testes dos scripts. Quem os roda é o `just hooks`, o hook de commit, se a mudança toca
-`scripts/`, e o job `hooks` do CI.
+`scripts/` ou `labs/`, e o job `hooks` do CI.
 
 Rode o que a mudança toca e depois `just check` e `just hooks` até o fim. Diga o que você rodou, em que sistema, e o que
 não rodou.

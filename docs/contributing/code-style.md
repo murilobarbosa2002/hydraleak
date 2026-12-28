@@ -170,8 +170,9 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
 
 ## Python (`scripts/`)
 
-O Python fica só nos scripts de apoio: os hooks, o changelog, o empacotamento, a conferência dos textos e a comparação
-da saída do CLI. Tudo o que baixa ou examina uma página é do `hydraleak`, em Rust.
+O Python fica só nos scripts de apoio: os hooks, o changelog, o empacotamento, a conferência dos textos, a comparação da
+saída do CLI e o que salva as páginas dos labs. Tudo o mais que baixa ou examina uma página é do `hydraleak`, em Rust
+([ADR-0008](../adr/0008-the-cli-is-in-rust-and-repository-tools-are-in-python.md)).
 
 Valem as mesmas regras de idioma, de comentários, de [literais](#literais) e de erros. Uma constante fica em maiúsculas
 no começo do arquivo, um conjunto fechado pelo qual o código decide é um `Enum`, e um código HTTP vem de

@@ -5,17 +5,18 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje não existe nenhum extrator, nenhuma regra, nem as pastas `rules/`, `testdata/` e `labs/`.** O que está abaixo é o
-caminho que o primeiro de cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+**Hoje existem o lab do Inertia e as páginas dele, em `labs/inertia` e `testdata/inertia`.** Não há extrator, regra nem
+a pasta `rules/`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos
+são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
-| Caminho (planejado) | Quem escreve | O que é |
+| Caminho | Quem escreve | O que é |
 | --- | --- | --- |
-| `rules/rules.yaml` | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
+| `rules/rules.yaml` (planejado) | Uma pessoa | **Fonte da verdade** das regras. O binário o leva embutido |
 | `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
 | `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
-| Um arquivo Rust por framework, na biblioteca | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
+| Um arquivo Rust por framework, na biblioteca (planejado) | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
 | [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados no HTML, com a fonte oficial e a data. Esta página já existe |
 
 **Nunca edite um HTML de `testdata/` à mão.** Mude o app em `labs/` e salve a página de novo. Um HTML ajustado para o
@@ -36,10 +37,15 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    - **uma que vaza:** passa um objeto de usuário inteiro para a página, com hash de senha e token fictícios;
    - **uma segura:** a mesma tela, que passa só os campos que usa. Ela não mostra um dado que uma regra aponta, como o
      e-mail, porque o teste exige zero achados nela.
-4. **Salve o HTML de cada página em `testdata/<framework>/`,** como ele veio na resposta HTTP, com o `curl`. O "salvar
-   como" do navegador não serve: ele grava a página depois que o JavaScript rodou, e o payload pode ter mudado ou
-   sumido. Leia cada arquivo antes do commit: um servidor de desenvolvimento pode escrever nele o caminho de uma pasta
-   sua ou o nome da sua máquina.
+
+   O `compose.yaml` sobe o app, com cada porta escrita como `127.0.0.1:<porta>:<porta>`, uma por linha: o `just lab` e
+   um teste recusam qualquer outra forma. O `pages.json` diz que página vira que arquivo. Se duas versões escrevem o
+   payload de formas diferentes, o lab roda as duas, como o do Inertia.
+4. **Salve o HTML de cada página em `testdata/<framework>/`** com `just lab <framework>`. Ele sobe o app, salva cada
+   resposta com o `curl`, como ela veio, e derruba tudo. Rodar de novo tem de gerar o mesmo HTML. O "salvar como" do
+   navegador não serve: ele grava a página depois que o JavaScript rodou, e o payload pode ter mudado ou sumido. Leia
+   cada arquivo antes do commit: um servidor de desenvolvimento pode escrever nele o caminho de uma pasta sua ou o nome
+   da sua máquina.
 5. **Escreva o extrator** no arquivo dele, com a mesma interface dos outros: reconhecer a página e extrair o payload.
    Ele recebe o texto da página e os cabeçalhos da resposta, e devolve o payload como dado. Não baixa nada, não lê
    arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as chaves
@@ -176,11 +182,13 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
 - **Documentos:** `529.982.247-25`, o CPF de exemplo que
   [os testes do `wlbr`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/pii.rs) já usam,
   ou um número montado pelo próprio teste a partir de uma base inventada.
-- **Senhas, hashes e tokens:** gerados pelo app do lab para um usuário fictício, e nunca usados em outro lugar.
+- **Senhas, hashes e tokens:** de um usuário fictício, fixos no código do lab, e nunca usados em outro lugar. Um hash
+  gerado a cada execução mudaria o HTML.
 
 O `gitleaks` roda em todo commit local e nos commits de cada pull request, e um token fictício com cara de verdadeiro
-pode fazê-lo recusar. Isso não foi testado aqui. Se acontecer, troque o valor por um que ele aceite e que a regra ainda
-pegue. Não desligue a conferência por conta própria: uma exceção é decisão de quem mantém o repositório.
+pode fazê-lo recusar. Ele aceitou os do lab do Inertia: um hash bcrypt e um `remember_token` escrito em palavras. Se
+recusar, troque o valor por um que ele aceite e que a regra ainda pegue. Não desligue a conferência por conta própria:
+uma exceção é decisão de quem mantém o repositório.
 
 ## Fontes
 
