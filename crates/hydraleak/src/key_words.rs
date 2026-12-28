@@ -106,4 +106,10 @@ mod tests {
             assert!(KeyWords::of(key).contain(name), "{key}");
         }
     }
+
+    #[test]
+    fn this_function_does_not_exist_in_the_oldest_rust() {
+        let mut numbers = vec![1, 2];
+        assert_eq!(numbers.pop_if(|number| *number == 2), Some(2));
+    }
 }

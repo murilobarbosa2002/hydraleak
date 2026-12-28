@@ -37,6 +37,21 @@ jobs:
           tool: just
       - run: just check
 
+  # Os testes no Rust mais antigo que o Cargo.toml promete. O RUSTUP_TOOLCHAIN vence o
+  # rust-toolchain.toml: sem ele, o cargo seria o estável, e o job passaria sem conferir nada.
+  oldest-rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instala o rust-version do Cargo.toml
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["rust-version"])')
+          rustup toolchain install "$version" --profile minimal
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+      - run: rustc --version && cargo test --workspace --locked
+
   coverage:
     runs-on: ubuntu-latest
     continue-on-error: true
