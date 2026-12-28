@@ -7,6 +7,7 @@ const MARK: &str = "data-page";
 const JSON_TYPE: &str = "application/json";
 const COMPONENT: &str = "component";
 const PROPS: &str = "props";
+const NAMES_ASKED_FOR_LATER: &str = "deferredProps";
 const WHERE_THE_DATA_STARTS: &[&[&str]] = &[&[PROPS], &["flash"]];
 const LARGEST_PAYLOADS_OF_A_PAGE: usize = 10 * 1024 * 1024;
 
@@ -57,7 +58,7 @@ fn holds_a_page_object(script: &Tag) -> bool {
 }
 
 fn read_payload(text: &str) -> Result<Payload, Unreadable> {
-    let content: Value = serde_json::from_str(text).map_err(|error| {
+    let mut content: Value = serde_json::from_str(text).map_err(|error| {
         if error.is_eof() {
             Unreadable::CutShort
         } else {
@@ -70,6 +71,9 @@ fn read_payload(text: &str) -> Result<Payload, Unreadable> {
         return Err(Unreadable::UnexpectedShape);
     }
     let route = content["url"].as_str().map(str::to_owned);
+    if let Some(page_object) = content.as_object_mut() {
+        page_object.remove(NAMES_ASKED_FOR_LATER);
+    }
     Ok(Payload {
         content,
         route,
@@ -156,6 +160,17 @@ mod tests {
             let payload = read_only_payload(html);
             assert_eq!(payload.route.as_deref(), Some(route));
             assert_eq!(payload.data_starts_at, [["props"], ["flash"]]);
+        }
+    }
+
+    #[test]
+    fn the_names_of_what_the_page_asks_for_later_are_not_content() {
+        let payload = r#"{"component":"A","props":{"deferredProps":{"password":["a"]}},"deferredProps":{"password":["orders"]}}"#;
+        for page in [in_an_attribute(payload), in_a_script(payload)] {
+            assert_eq!(
+                read_only_payload(&page).content,
+                json!({"component": "A", "props": {"deferredProps": {"password": ["a"]}}})
+            );
         }
     }
 

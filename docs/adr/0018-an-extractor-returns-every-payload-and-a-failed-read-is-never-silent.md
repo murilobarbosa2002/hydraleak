@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte.
+Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte, e o extrator
+tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia.
 
 ## Contexto
 
@@ -38,6 +39,9 @@ Ela precisa responder a três pontos:
 - **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
   começam. No Inertia são dois, `props` e `flash`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o
   conteúdo inteiro, para nada ficar de fora.
+- **O extrator tira do conteúdo uma lista de nomes que o framework usa para si,** quando a forma dela faz um nome
+  parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. O que
+  se perde: um dado que esteja num desses nomes, como um e-mail que dá nome a um `prop`, não é achado.
 - **O `enum` `Framework`, em `framework.rs`, lista os frameworks,** e um `match` chama o extrator de cada um. Sem a
   chamada, o código não compila. A lista `Framework::ALL` é escrita à mão: `tests/extractors.rs` falha se ela e as
   pastas de `testdata/` não batem.
