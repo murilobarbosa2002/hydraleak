@@ -5,7 +5,8 @@
 Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte, e o extrator
 tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia. Esses nomes vão num
 campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor. Uma página cortada antes
-da marca conta como não lida, pelo exame, e não pelo extrator.
+da marca conta como não lida, pelo exame, e não pelo extrator. O limite de 10 MiB passa a valer para os payloads de cada
+framework, e não para os da página.
 
 ## Contexto
 
@@ -61,7 +62,9 @@ Ela precisa responder a três pontos:
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
   a `serde_json`,** que recusa 128 níveis ou mais.
-- **Os payloads de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os outros são lidos.
+- **Os payloads de cada framework de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os
+  outros são lidos. A conta é por framework, e não por página, porque os payloads de um são soltos da memória antes de o
+  próximo ser lido.
 - **O `Debug` de um `Payload` não mostra o conteúdo nem a rota.** Uma mensagem de depuração levaria a senha da página
   para a tela.
 

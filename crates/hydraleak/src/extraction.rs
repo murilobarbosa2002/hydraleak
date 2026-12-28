@@ -9,6 +9,16 @@ pub enum Extraction {
     Recognized(Vec<Result<Payload, Unreadable>>),
 }
 
+impl Extraction {
+    pub(crate) fn of(readings: Vec<Result<Payload, Unreadable>>) -> Self {
+        if readings.is_empty() {
+            Self::AnotherFramework
+        } else {
+            Self::Recognized(readings)
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Payload {
     pub content: Value,

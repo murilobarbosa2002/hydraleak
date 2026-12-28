@@ -14,6 +14,7 @@ pub mod findings;
 pub mod framework;
 mod html_pieces;
 mod inertia;
+mod json_reader;
 mod key_words;
 pub mod places;
 pub mod rules;

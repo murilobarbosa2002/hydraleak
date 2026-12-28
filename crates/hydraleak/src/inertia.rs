@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
+use crate::json_reader::JsonReader;
 
 const MARK: &str = "data-page";
 const JSON_TYPE: &str = "application/json";
@@ -12,23 +13,14 @@ const PROPS: &str = "props";
 const NAMES_ASKED_FOR_LATER: &str = "deferredProps";
 const NAMES_THAT_FAILED_ON_THE_SERVER: &str = "rescuedProps";
 const WHERE_THE_DATA_STARTS: &[&[&str]] = &[&[PROPS], &["flash"]];
-const LARGEST_PAYLOADS_OF_A_PAGE: usize = 10 * 1024 * 1024;
 
 #[must_use]
 pub fn extract(html: &str) -> Extraction {
-    let page_objects = find_page_objects(html);
-    if page_objects.is_empty() {
-        return Extraction::AnotherFramework;
-    }
-    let mut bytes_left = LARGEST_PAYLOADS_OF_A_PAGE;
-    let readings = page_objects.into_iter().map(|page_object| {
-        let text = page_object?;
-        bytes_left = bytes_left
-            .checked_sub(text.len())
-            .ok_or(Unreadable::TooLarge)?;
-        read_payload(&text)
-    });
-    Extraction::Recognized(readings.collect())
+    let mut json = JsonReader::new();
+    let readings = find_page_objects(html)
+        .into_iter()
+        .map(|page_object| read_payload(json.read(&page_object?)?));
+    Extraction::of(readings.collect())
 }
 
 fn find_page_objects(html: &str) -> Vec<Result<String, Unreadable>> {
@@ -60,14 +52,7 @@ fn holds_a_page_object(script: &Tag) -> bool {
             .is_some_and(|script_type| script_type.eq_ignore_ascii_case(JSON_TYPE))
 }
 
-fn read_payload(text: &str) -> Result<Payload, Unreadable> {
-    let mut content: Value = serde_json::from_str(text).map_err(|error| {
-        if error.is_eof() {
-            Unreadable::CutShort
-        } else {
-            Unreadable::InvalidJson
-        }
-    })?;
+fn read_payload(mut content: Value) -> Result<Payload, Unreadable> {
     let props = &content[PROPS];
     let has_props = props.is_object() || props.as_array().is_some_and(Vec::is_empty);
     if !content[COMPONENT].is_string() || !has_props {

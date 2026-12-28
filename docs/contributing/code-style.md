@@ -44,7 +44,7 @@ num lugar e fica velho no outro.
 | O valor | Vira | Exemplo |
 | --- | --- | --- |
 | Diz em qual de poucos casos se está, e o código decide por ele | Um `enum`, com um `match` sem `_ =>` que engula um caso novo | `OutputFormat::Text`. No `wlbr`, `TermKind` e `SensitiveData` |
-| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_PAGE`, em `inertia.rs`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
+| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_FRAMEWORK`, em `json_reader.rs`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
 | É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `MARK`, em `inertia.rs`, com `data-page` |
 | São vários do mesmo tipo, e alguém percorre todos ou usa a ordem | Uma `const` com a lista ou a tabela | `CPF_WEIGHTS`, no `wlbr` |
 | É uma frase com um dado dentro, dita em mais de um lugar | Uma função que a monta | `describe_reading`, no `wlbr` |

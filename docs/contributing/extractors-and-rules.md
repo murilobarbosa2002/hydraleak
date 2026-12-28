@@ -53,8 +53,9 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    chaves e escrever o caminho de cada uma é um passo comum a todos, em `places.rs`. O HTML vem de um servidor em que
    ninguém confia: há um limite de tamanho e de profundidade, e a falha não leva o trecho em que ocorreu, porque ele é
    dado da página. Separe as tags com `read_pieces`, em `html_pieces.rs`, que já cuida de SVG, comentário e página
-   cortada. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao `enum` `Framework` e à lista `ALL`, em
-   `framework.rs`, e a pasta de `testdata/` dele ao `tests/extractors.rs`.
+   cortada. Um payload em JSON é lido com um `JsonReader`, de `json_reader.rs`, um só para a página inteira: ele tem o
+   limite de tamanho e diz por que a leitura falhou. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao
+   `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de `testdata/` dele ao `tests/extractors.rs`.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em

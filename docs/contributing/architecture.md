@@ -45,7 +45,8 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
 | Que framework é conhecido e ainda não é lido, ou a marca dele | `src/unread_framework.rs`: `UnreadFramework` |
 | Como as tags e os scripts são separados, inclusive numa página cortada | `src/html_pieces.rs`: `read_pieces` |
-| Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
+| Como uma página do Inertia é reconhecida e lida | `src/inertia.rs`: `extract` |
+| O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
