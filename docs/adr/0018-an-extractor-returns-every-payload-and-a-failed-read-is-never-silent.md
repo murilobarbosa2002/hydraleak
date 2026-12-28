@@ -4,7 +4,8 @@
 
 Aceito (2026-12-27). Emendado (2026-12-28): o framework conhecido e ainda não lido fica numa lista à parte, e o extrator
 tira do conteúdo uma lista de nomes do framework que parece dado, como o `deferredProps` do Inertia. Esses nomes vão num
-campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor.
+campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor. Uma página cortada antes
+da marca conta como não lida, pelo exame, e não pelo extrator.
 
 ## Contexto
 
@@ -51,7 +52,9 @@ Ela precisa responder a três pontos:
   chamada, o código não compila. A lista `Framework::ALL` é escrita à mão: `tests/extractors.rs` falha se ela e as
   pastas de `testdata/` não batem.
 - **Uma página cortada entre a marca e o fim do payload é uma falha,** e não uma página de outro framework. Cortada
-  antes da marca, ela não é reconhecida. Um teste corta cada página salva em todas as posições.
+  antes da marca, ela não é reconhecida pelo extrator, e o exame a conta como não lida se não acha o `</html>`
+  ([ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)). Um
+  teste corta cada página salva em todas as posições.
 - **O framework conhecido e ainda não lido está em `UnreadFramework`,** em `unread_framework.rs`, com o nome e as marcas
   de cada um. `Framework` continua só com os que têm extrator. A marca é procurada também numa página já lida, e só
   conta numa tag, num atributo ou no código de um `<script>`: num texto, num comentário ou num JSON, não.

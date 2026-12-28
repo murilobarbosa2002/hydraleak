@@ -39,13 +39,15 @@ Antes, o programa só mostrava a ajuda e a versão.
 
 **Como funciona.** Cada achado é uma linha na saída padrão, sem o valor, e uma linha final conta as páginas e os
 achados. A página que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo
-não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio ou comprimido conta como não lido, para um `curl` que
-falhou não passar por página limpa.
+não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio, comprimido ou que parece cortado conta como não lido,
+para um `curl` que falhou não passar por página limpa. Parece cortada uma página sem framework conhecido e sem
+`</html>`.
 
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia é lido. A opção `--format` e a lista de URLs não existem.
+**Limites.** Só o Inertia é lido. A opção `--format` e a lista de URLs não existem. Um `</html>` num script ou num
+comentário esconde o corte, e uma página completa sem essa tag conta como não lida.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
@@ -68,8 +70,9 @@ e a interface pôde ser decidida sem essa dificuldade.
 **Como funciona.** O extrator procura a tag `<script data-page>` e o atributo `data-page`, sem deduzir a versão do
 adaptador. Cada payload é lido, ou sai com o motivo da falha: cortado, JSON inválido, forma inesperada ou grande demais.
 Uma página cortada depois da marca e antes do fim do payload sai como falha. Cortada antes da marca, ela não é
-reconhecida. O `deferredProps`, a lista dos nomes que a página busca depois, sai do conteúdo: um grupo chamado
-`password` daria um achado falso. Entram duas dependências: a `html5gum`, que separa as tags do HTML, e a `serde_json`.
+reconhecida pelo extrator, e conta como não lida. O `deferredProps`, a lista dos nomes que a página busca depois, sai do
+conteúdo: um grupo chamado `password` daria um achado falso. Entram duas dependências: a `html5gum`, que separa as tags
+do HTML, e a `serde_json`.
 
 **Onde está.** `inertia.rs`, `extraction.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
