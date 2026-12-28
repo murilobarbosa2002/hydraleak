@@ -103,11 +103,12 @@ repos:
         exclude: ^docs/releases/[0-9]
 
       - id: test-python-scripts
-        name: testes dos scripts Python (hooks, changelog, empacotamento, refatoração e escrita)
+        name: testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração e escrita)
         language: python
         additional_dependencies: [pytest]
         entry: pytest -q scripts
-        files: ^scripts/
+        # Um teste lê os labs: nenhum pode ouvir fora de 127.0.0.1.
+        files: ^(scripts|labs)/
         pass_filenames: false
 
       - id: check-commit-message

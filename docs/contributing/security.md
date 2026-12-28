@@ -59,7 +59,7 @@ que o criar.
 - **Num ritmo limitado.** O programa pede uma página por vez, e o limite de requisições é configurável
   ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)). O plano é o timeout também ser. Quem
   não passa nenhuma opção também tem um limite. Os valores padrão ainda não foram definidos.
-- **Os testes não usam a rede externa.** Eles leem o HTML salvo em `testdata/` (planejado). Um teste do cliente HTTP
+- **Os testes não usam a rede externa.** Os de um extrator leem o HTML salvo em `testdata/`. Um teste do cliente HTTP
   fala com um servidor que ele mesmo abre em `127.0.0.1`.
 
 ### A resposta é dado hostil

@@ -45,6 +45,10 @@ check: lint test changelog-check
 hooks $SKIP="no-commit-to-branch":
     pre-commit run --all-files
 
+# Sobe o app de labs/<name>, salva as páginas dele em testdata/<name> e o derruba (precisa do Docker).
+lab name:
+    python scripts/labs/save_pages.py {{name}}
+
 # Auditoria de dependências (precisa de cargo-deny e cargo-audit instalados).
 audit:
     cargo deny check

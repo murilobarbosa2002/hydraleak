@@ -123,8 +123,8 @@ até o extrator devolver o payload ([segurança](security.md#a-resposta-é-dado-
 | --- | --- | --- |
 | Onde cada framework põe os dados | [`docs/framework-sources.md`](../framework-sources.md), com a fonte e a data | Sim. É a fonte da verdade para quem escreve um extrator |
 | As regras (planejado) | `rules/rules.yaml` | Sim. É a fonte da verdade, e o binário a leva embutida |
-| Os apps que geram o HTML de teste (planejado) | `labs/<framework>/` | Sim, com dados fictícios |
-| O HTML de teste (planejado) | `testdata/<framework>/` | Sim, mas **gerado** pelos apps de `labs/`: ninguém o edita |
+| Os apps que geram o HTML de teste | `labs/<framework>/` | Sim, com dados fictícios |
+| O HTML de teste | `testdata/<framework>/` | Sim, mas **gerado** pelos apps de `labs/`: ninguém o edita |
 | O que mudou | `docs/releases/` | Sim. O `CHANGELOG.md` é gerado a partir dela |
 | O que a ferramenta achou, e a lista de URLs de um teste | Fora do repositório, com quem testa | **Nunca** ([privacidade](privacy.md)) |
 

@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): o script que salva as páginas dos labs também é em Python. A decisão é a
+mesma.
 
 ## Contexto
 
@@ -25,8 +26,11 @@ Python.
   é dele.
 - **Os hooks, o changelog, o empacotamento, a conferência dos textos e o apoio à refatoração são em Python,** em
   `scripts/`, só com a biblioteca padrão. Eles não vão para quem usa a ferramenta.
-- **Não há uma terceira linguagem nas ferramentas.** Um `justfile` junta os comandos. Os apps de `labs/`, planejados,
-  são a exceção: cada um usa a linguagem do framework que mostra, como PHP no Laravel e JavaScript no Next.js.
+- **O script que salva as páginas dos labs também é em Python,** e é a única exceção à regra de baixar uma página. Ele
+  só pede páginas de um lab que ouve em `127.0.0.1`, com o `curl`. O `hydraleak` não serve para isso: ele seria testado
+  com o HTML que ele mesmo salvou.
+- **Não há uma terceira linguagem nas ferramentas.** Um `justfile` junta os comandos. Os apps de `labs/` são a
+  exceção: cada um usa a linguagem do framework que mostra, como PHP no Laravel e JavaScript no Next.js.
 
 ## Consequências
 

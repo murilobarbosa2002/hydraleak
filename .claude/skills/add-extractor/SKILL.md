@@ -27,8 +27,7 @@ request traz um framework só.
 3. **Monte o lab** em `labs/<framework>/`: um app mínimo, com a versão do framework fixada e Docker Compose ouvindo só
    em `127.0.0.1`. Ele tem uma página que vaza, com um objeto de usuário inteiro, e uma segura, que mostra a mesma tela
    só com os campos usados e nenhum dado que uma regra aponta, como o e-mail. Todo dado é inventado: nenhum nome, e-mail, documento ou chave de verdade.
-4. **Salve o HTML** de cada página em `testdata/<framework>/`, como veio na resposta HTTP do lab, com o `curl`, e não
-   pelo "salvar como" do navegador. Não o edite à mão: mude o app e salve de novo. Leia cada arquivo antes do commit: um
+4. **Salve o HTML** de cada página em `testdata/<framework>/`, com `just lab <framework>`, que usa o `curl`, e não pelo "salvar como" do navegador. Não o edite à mão: mude o app e salve de novo. Leia cada arquivo antes do commit: um
    servidor de desenvolvimento pode escrever nele o caminho da sua pasta ou o nome da sua máquina. Se duas versões do
    framework escrevem o payload de formas diferentes, guarde o HTML das duas, com a versão no nome.
 5. **Escreva o extrator,** um arquivo na biblioteca (`crates/hydraleak/src/`), com a interface comum:

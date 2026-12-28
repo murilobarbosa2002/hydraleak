@@ -7,7 +7,8 @@ paths:
 
 Convenções completas em `docs/contributing/code-style.md` (seção Python) e `docs/contributing/testing.md`.
 
-- Só a biblioteca padrão. O que baixa, lê ou confere uma página é do `hydraleak`, em Rust.
+- Só a biblioteca padrão. O que baixa, lê ou confere uma página é do `hydraleak`, em Rust. A exceção é
+  `scripts/labs/save_pages.py`, que só pede páginas de um lab em `127.0.0.1` (ADR-0008).
 - Nomes em inglês, nenhum comentário nem docstring, e as mensagens em português.
 - Um processo roda com os argumentos numa lista, nunca com `shell=True`. Um valor de fora não vira opção do comando.
 - Sai com `os.EX_OK`, com `PROBLEMS_FOUND` quando recusa ou acha um problema, e com `2` quando é chamado errado.

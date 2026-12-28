@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-27): a pasta `testdata/` passou a existir. A decisão é a mesma.
 
 ## Contexto
 
@@ -20,7 +20,7 @@ Anonimizar a página não resolve. Um payload pode ter centenas de chaves aninha
 
 - Nada que venha de um cliente ou de um teste real entra em arquivo, issue, pull request, commit ou mensagem de erro,
   **nem anonimizado**. Isso inclui nome, domínio, IP, rota, chave, valor, a página baixada e a saída da ferramenta.
-- **O HTML de teste só vem dos labs.** `testdata/`, planejada, recebe páginas geradas pelos apps de `labs/`, com dados
+- **O HTML de teste só vem dos labs.** `testdata/` recebe páginas geradas pelos apps de `labs/`, com dados
   fictícios. O HTML de um site real nunca entra, nem o de um site público.
 - Uma página real que quebra um extrator é reproduzida num lab, com o mesmo formato e outros dados.
 - Pastas de trabalho de clientes não são abertas para tirar exemplo, chave ou regra. Uma regra vem da documentação do

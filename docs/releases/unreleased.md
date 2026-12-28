@@ -20,7 +20,7 @@ não repete o que foi digitado, porque pode ser uma URL com um token.
 
 **Onde está.** `crates/hydraleak` e `clippy.toml`.
 
-**Limites.** Não há extrator, regra nem leitura de URL, e as pastas `rules/`, `testdata/` e `labs/` não existem. A
+**Limites.** Não há extrator, regra nem leitura de URL. A
 mensagem de argumento inválido não diz qual argumento foi recusado.
 
 **Testes.** `crates/hydraleak/tests/cli.rs` confere a ajuda, a versão, as formas curtas das duas, a execução sem opções
@@ -59,6 +59,29 @@ antes da primeira versão. O bloqueio de nomes de clientes só protege na máqui
 [ADR-0012](../adr/0012-client-and-real-test-data-never-enter-the-repository.md) e
 [ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md).
 
+## Testes
+
+### O lab do Inertia e as páginas que o extrator vai ler
+
+`labs/inertia` é um app Laravel que vaza de propósito, com dados inventados. O `just lab inertia` sobe o app, salva
+quatro páginas em `testdata/inertia` e o derruba.
+
+**Por quê.** Onde o payload fica veio da documentação e do código, e nenhuma página tinha sido gerada para conferir. Um
+extrator escrito sem o HTML de verdade seria testado contra o que alguém imaginou.
+
+**Como funciona.** O lab roda com os adaptadores 2.0.28 e 3.8.0, porque eles escrevem o JSON em lugares diferentes. Cada
+um tem uma página que vaza o objeto de usuário inteiro, também dentro de um pedido, e uma segura, só com o nome. As
+versões estão travadas, e o app não usa banco de dados nem Node.
+
+**Onde está.** `labs/inertia`, `testdata/inertia` e `scripts/labs/save_pages.py`.
+
+**Limites.** Só o adaptador do Laravel foi visto. O CI não roda o lab. O Dependabot não está configurado para as versões
+travadas dele, e ninguém avisa quando elas envelhecem.
+
+**Testes.** `scripts/labs/test_save_pages.py` confere que cada lab só publica portas em `127.0.0.1`, com recusa do que
+ele não entende, que só uma página do próprio lab é salva e que o app é derrubado mesmo se algo falhar. As páginas
+saíram iguais com as imagens refeitas do zero.
+
 ## Documentação
 
 ### As convenções, as decisões e as instruções de trabalho
@@ -74,8 +97,8 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** As páginas sobre extratores, regras, `labs/` e `testdata/` descrevem o que foi planejado, e não o que
-existe. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
+**Limites.** As páginas sobre extratores e regras descrevem o que foi planejado, e não o que existe. O caminho por um
+fork não foi testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 

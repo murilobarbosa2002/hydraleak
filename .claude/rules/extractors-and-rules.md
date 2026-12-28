@@ -10,8 +10,8 @@ paths:
 
 Convenções completas em `docs/contributing/extractors-and-rules.md` e `docs/contributing/privacy.md`.
 
-- `rules/`, `testdata/` e `labs/` são planejados e nascem com o primeiro extrator. Não cite como pronto o que ainda não
-  existe.
+- O lab do Inertia e as páginas dele existem. Os extratores e `rules/` são planejados: não os cite como prontos.
+- Uma página de `testdata/` é salva com `just lab <framework>`, e nunca editada à mão. Mude o lab e salve de novo.
 - Um extrator por framework, um arquivo cada, todos com a mesma interface: reconhecer e extrair. Ele recebe o texto da
   página e os cabeçalhos da resposta, e devolve dados: não baixa nada, não lê arquivo e não conhece outro extrator. Use
   a skill `add-extractor`.
