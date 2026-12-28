@@ -47,7 +47,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como as tags e os scripts são separados, inclusive numa página cortada | `src/html_pieces.rs`: `read_pieces` |
 | Como uma página do Inertia é reconhecida e lida, ou o limite de tamanho do payload dela | `src/inertia.rs`: `extract` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
-| Como os bytes de uma página viram texto, ou quando ela conta como vazia ou ilegível | `src/examination.rs`: `examine_page` |
+| Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
 | Como um arquivo é lido, ou o tamanho máximo dele | `src/bin/hydraleak/reading.rs`: `read_page` |
 | As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |

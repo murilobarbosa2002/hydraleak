@@ -6,10 +6,13 @@ use crate::framework::Framework;
 use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
+const END_OF_THE_PAGE: &[u8] = b"</html";
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Examination<'r> {
     Empty,
     NotText,
+    LooksCut,
     UnknownFramework,
     Recognized {
         read: Vec<FrameworkInPage<'r>>,
@@ -44,11 +47,19 @@ pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
     let unread = find_unread_frameworks(&html);
     if !read.is_empty() || !unread.is_empty() {
         Examination::Recognized { read, unread }
-    } else if bytes == Bytes::AllRead && !html.contains('\0') {
+    } else if bytes == Bytes::SomeInvalid || html.contains('\0') {
+        Examination::NotText
+    } else if has_the_end_of_the_page(&html) {
         Examination::UnknownFramework
     } else {
-        Examination::NotText
+        Examination::LooksCut
     }
+}
+
+fn has_the_end_of_the_page(html: &str) -> bool {
+    html.as_bytes()
+        .windows(END_OF_THE_PAGE.len())
+        .any(|part| part.eq_ignore_ascii_case(END_OF_THE_PAGE))
 }
 
 fn examine_framework<'r>(
@@ -190,8 +201,9 @@ mod tests {
     fn a_page_without_a_framework_is_unknown_only_if_it_is_text() {
         let rules = Rules::of_the_project().unwrap();
         for page in [
-            "<p>ação</p>".as_bytes(),
-            &utf_16("<p>ação</p>", u16::to_le_bytes),
+            "<p>ação</p></html>".as_bytes(),
+            b"<p>oi</HTML\n>",
+            &utf_16("<p>ação</p></html>", u16::to_le_bytes),
         ] {
             assert_eq!(examine_page(page, &rules), Examination::UnknownFramework);
         }
@@ -205,6 +217,43 @@ mod tests {
             b"\xff\xfe\0\0<\0\0\0",
         ] {
             assert_eq!(examine_page(page, &rules), Examination::NotText, "{page:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_without_a_framework_and_without_its_end_looks_cut() {
+        let rules = Rules::of_the_project().unwrap();
+        for page in [
+            "<p>ação</p>",
+            "<html><body>",
+            "<html></htm",
+            "oi",
+            r#"{"html":1}"#,
+        ] {
+            assert_eq!(
+                examine_page(page.as_bytes(), &rules),
+                Examination::LooksCut,
+                "{page}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_page_of_the_lab_is_never_unknown_wherever_it_is_cut() {
+        let rules = Rules::of_the_project().unwrap();
+        for page in [
+            include_str!("../../../testdata/inertia/adapter-2-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-safe.html"),
+        ] {
+            let mark = page.find("data-page").unwrap();
+            for end in 1..page.len() {
+                let examined = examine_page(&page.as_bytes()[..end], &rules);
+                if end < mark {
+                    assert_eq!(examined, Examination::LooksCut, "corte em {end}");
+                } else {
+                    assert_ne!(examined, Examination::UnknownFramework, "corte em {end}");
+                }
+            }
         }
     }
 

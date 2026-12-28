@@ -112,7 +112,7 @@ A página examinada em parte existe para o Inertia. O `--format` não tem códig
 | --- | --- |
 | 0 | Pelo menos uma página foi lida, nada falhou nem ficou em parte, e não há achado |
 | 1 | Há achado, mesmo que outra página tenha falhado |
-| 2 | Não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) ou nenhuma foi reconhecida. Também quando o comando está errado ou o resultado não pôde ser escrito |
+| 2 | Não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) ou nenhuma foi reconhecida. Também quando o comando está errado ou o resultado não pôde ser escrito |
 
 - **Com `--format wlbr`, um achado não muda o código.** Sai 0 ou 2, para a lista de nomes poder passar a outro programa
   sem parar um script.
@@ -146,6 +146,7 @@ Um comando com vários problemas dá uma linha para cada página:
 ```text
 não lida: pedidos.html: 1 de 1 payload do Inertia não foi lido (cortado)
 não lida: vazio.html: o arquivo está vazio
+não lida: metade.html: nenhum framework foi reconhecido, e a página parece cortada, porque não tem </html>
 não lida: paginas: é uma pasta; passe os arquivos dela
 não lida: next.html: Next.js (Pages Router) ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
@@ -180,8 +181,9 @@ hydraleak --format wlbr --html conta.html | wlbr target --output alvo.txt
 ```
 
 - **Se o servidor responder com erro no segundo exemplo,** o `curl` não escreve nada, e o `hydraleak` recebe uma página
-  vazia, que conta como não lida, e sai com 2. Se a conexão cair no meio, chega uma página cortada, e ele pode sair com
-  0. Num script, use `set -o pipefail`: nesse caso, o código passa a ser o do `curl`.
+  vazia, que conta como não lida, e sai com 2. Se a conexão cair no meio, chega uma página cortada. Se o corte veio
+  antes do fim do primeiro payload, ela conta como não lida. Se veio depois, ele examina o que chegou, não avisa do
+  corte e pode sair com 0. Num script, use `set -o pipefail`: nesse último caso, o código passa a ser o do `curl`.
 - **Os exemplos são para o `bash`.** O PowerShell não aceita o `<`: use `Get-Content urls.txt | hydraleak`. Nele, o
   código de saída fica em `$LASTEXITCODE`, e o `$?` só diz `True` ou `False`.
 - **No Windows PowerShell 5.1,** escreva `curl.exe`, porque `curl` sozinho é outro comando. Salve a página num arquivo:

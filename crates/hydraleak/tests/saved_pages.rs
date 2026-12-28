@@ -233,7 +233,7 @@ fn a_page_without_a_known_framework_only_gives_2_when_no_other_was_read() {
         "unknown",
         &[
             ("clean.html", CLEAN.as_bytes()),
-            ("other.html", b"<p>oi</p>"),
+            ("other.html", b"<p>oi</p></html>"),
         ],
     );
     let alone = examine(&folder, &["other.html"]);
@@ -246,6 +246,31 @@ fn a_page_without_a_known_framework_only_gives_2_when_no_other_was_read() {
     let beside = examine(&folder, &["other.html", "clean.html"]);
     assert_eq!(beside.code, Some(0));
     assert_eq!(beside.messages, "sem framework conhecido: other.html\n");
+}
+
+#[test]
+fn a_page_cut_before_the_data_is_never_a_clean_page() {
+    let whole = fs::read_to_string(lab_pages().join("adapter-3-leaky.html")).unwrap();
+    let start = &whole[..whole.find("<script data-page").unwrap()];
+    let folder = folder_with(
+        "cut-before",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("cut.html", start.as_bytes()),
+        ],
+    );
+    for pages in [["cut.html", "clean.html"], ["clean.html", "cut.html"]] {
+        let answer = examine(&folder, &pages);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(
+            answer.messages,
+            "não lida: cut.html: nenhum framework foi reconhecido, e a página parece cortada, porque não tem </html>\n"
+        );
+        assert_eq!(
+            answer.results,
+            "2 páginas: 1 lida, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados\n"
+        );
+    }
 }
 
 #[test]

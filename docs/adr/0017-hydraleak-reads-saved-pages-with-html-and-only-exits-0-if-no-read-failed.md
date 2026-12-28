@@ -5,7 +5,7 @@
 Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda não é lido sai como não lido. Emendado de
 novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, a ajuda junto de outra opção e o formato
 padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte, e
-essa contagem entra na linha final.
+essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada conta como não lida.
 
 ## Contexto
 
@@ -95,11 +95,14 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 | --- | --- |
 | `0` | Pelo menos uma página foi lida, nenhuma leitura falhou, nenhuma ficou em parte e não há achado |
 | `1` | Há achado, mesmo que outra página tenha falhado |
-| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio ou não é texto, uma página foi examinada em parte, porque só traz [o endereço](#a-página-que-só-traz-o-endereço-dos-dados) ou [o nome](#a-página-que-só-traz-o-nome-dos-dados) de um dado, ou nenhuma foi reconhecida |
+| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi examinada em parte, porque só traz [o endereço](#a-página-que-só-traz-o-endereço-dos-dados) ou [o nome](#a-página-que-só-traz-o-nome-dos-dados) de um dado, ou nenhuma foi reconhecida |
 
 - **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.
 - **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
+- **Sem framework conhecido e sem `</html>`, a página conta como não lida.** Ela parece cortada, e o corte pode ter
+  levado os dados: tratada como desconhecida, ela sumiria ao lado de uma página lida. Uma página com framework
+  reconhecido não passa por essa conferência.
 - **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
   sumiria ao lado de uma página lida, e o código seria `0`. São os das [fontes](../framework-sources.md) sem extrator, e
   o [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão) diz como cada um é
@@ -156,6 +159,9 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
   é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
+- **O HTML permite omitir o `</html>`.** Uma página completa, sem framework conhecido e sem essa tag, sai com `2`, e
+  também um arquivo que não é HTML, como um JSON. Um `</html>` escrito num script ou num comentário esconde o corte.
+- **Uma página cortada depois do primeiro payload é lida,** e um segundo payload que viria depois não é notado.
 - Uma página antiga em Latin-1, sem framework conhecido, sai com `2`, porque tem bytes que não são UTF-8. Com um
   framework, ela é lida.
 

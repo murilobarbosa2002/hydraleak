@@ -157,6 +157,7 @@ código.
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece, ou que trocou a marca padrão, como o Angular com outro `APP_ID` ou o Nuxt 2 com `globalName` | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
+| O que viria depois do corte, numa página cortada depois do primeiro payload | O programa leu os dados que chegaram, e não confere o fim de uma página que ele reconhece | Salve a página de novo, com o `curl --fail`, e confira o código dele |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
@@ -172,8 +173,9 @@ código.
 
 - **O 0 não prova que a página é segura.** Vale para o que foi lido, com as regras daquela versão, e tudo o que está na
   tabela anterior continua de fora.
-- **O 0 numa lista não diz que todas as páginas foram lidas.** Uma página sem framework conhecido não muda o código,
-  se outra foi lida. Como ter certeza de cada uma está em [saída](output.md#o-formato-jsonl).
+- **O 0 numa lista não diz que todas as páginas foram lidas.** Uma página sem framework conhecido não muda o código, se
+  ela tem `</html>`, mesmo num comentário ou num script, e outra foi lida. Como ter certeza de cada uma está em
+  [saída](output.md#o-formato-jsonl).
 - **O 0 não diz que a página era a que você queria.** Se a sessão venceu e o servidor mandou a tela de login, o 0 é
   dela.
 - **Com `--format wlbr`, o 0 não diz que não há achado.** Esse formato não mostra os achados, e um achado não muda o

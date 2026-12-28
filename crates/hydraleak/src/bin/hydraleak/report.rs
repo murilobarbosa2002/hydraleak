@@ -16,6 +16,8 @@ use crate::reading::STANDARD_INPUT;
 const LONGEST_SEVERITY: usize = "medium".len();
 const MOST_NAMES_SHOWN: usize = 10;
 const MOST_BYTES_OF_A_NAME_SHOWN: usize = 100;
+const LOOKS_CUT: &str = "nenhum framework foi reconhecido, e a página parece cortada, \
+    porque não tem </html>";
 const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
     se a página veio comprimida, salve-a com curl --compressed";
 
@@ -46,6 +48,7 @@ impl<W: Write> Report<W> {
         match examination {
             Examination::Empty => self.add_unread(page, "o arquivo está vazio"),
             Examination::NotText => self.add_unread(page, NOT_TEXT),
+            Examination::LooksCut => self.add_unread(page, LOOKS_CUT),
             Examination::UnknownFramework => {
                 self.unknown += 1;
                 say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
