@@ -3,7 +3,8 @@
 ## Status
 
 Aceito (2026-12-28). Emendado no mesmo dia: entram as regras que olham a forma do valor, com expressões regulares, e
-está decidido quando a `version` sobe.
+está decidido quando a `version` sobe. No mesmo dia: uma regra pode olhar o nome da chave e a forma do valor juntos, e a
+primeira é a da flag de administrador.
 
 ## Contexto
 
@@ -45,10 +46,11 @@ Dois erros são fáceis:
 | `whole_keys` | A chave inteira, sem acento e sem contar maiúsculas. Separa `token` de `_token` |
 | `value_patterns` | Expressões regulares da [forma do valor](#a-forma-de-um-valor) |
 | `value_check` | Uma conta que o valor também precisa passar. Hoje só existe `cpf` |
-| `examples` | Em `found`, o que a regra acha. Em `ignored`, o que ela deixa passar. São chaves numa regra de nome e valores numa regra de valor |
+| `examples` | Em `found`, o que a regra acha. Em `ignored`, o que ela deixa passar. São chaves numa regra de nome, valores numa regra de valor e pedaços de payload, como `is_admin: true`, numa que olha os dois |
 
-- **Uma regra olha a chave ou o valor, nunca os dois.** A de nome tem `key_words`, `whole_keys` ou os dois. A de valor
-  tem `value_patterns`, e o `value_check` se precisar.
+- **Uma regra olha a chave, o valor ou os dois.** A de nome tem `key_words`, `whole_keys` ou os dois. A de valor tem
+  `value_patterns`, e o `value_check` se precisar. A que tem nome e `value_patterns` só acha quando [os dois
+  batem](#uma-regra-que-olha-a-chave-e-o-valor).
 - Uma palavra é escrita em letras minúsculas sem acento e algarismos, e duas seguidas são ligadas por `_`.
 - **Um arquivo com erro é recusado inteiro:** um campo desconhecido, um `id` repetido, uma palavra que nunca seria
   comparada, uma expressão fora do subconjunto ou um exemplo que não bate.
@@ -67,8 +69,8 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
 
 - **O valor inteiro tem de casar com uma das expressões,** fora o espaço, a tabulação e a quebra de linha das pontas.
   "Fale com ana@loja.exemplo" não é achado.
-- **Só um texto é comparado.** Um número JSON não: um CPF que começa por zero já perdeu o zero, e completar com zeros
-  faria de 1% dos horários um CPF.
+- **Só um texto é comparado,** quando a regra não diz o nome da chave. Um número JSON não: um CPF que começa por zero já
+  perdeu o zero, e completar com zeros faria de 1% dos horários um CPF.
 - **As expressões usam um subconjunto que Rust, Go e Java leem igual.** Pode: texto em ASCII, `\` antes de pontuação
   (menos `<` e `>`), `[...]`, `(?:...)`, `|`, `?`, `*`, `+` e `{n,m}` até 1000, sem zero à esquerda. Não pode: `^`, `$`,
   `.` sem barra, `\d`, `\w`, `\s`, `(?i)`, `[^...]`, `&&` e um grupo repetido, que estourou a pilha do Java num teste.
@@ -82,6 +84,22 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
   [e-mail](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address) e a [conta do
   CPF](http://web.archive.org/web/20230114144555/http://www.receita.fazenda.gov.br/aplicacoes/atcta/cpf/funcoes.js).
+
+### Uma regra que olha a chave e o valor
+
+`is_admin` só interessa quando está ligada, e as regras de nome ignoram `true` e 1. A regra `admin-flag` diz os nomes em
+`whole_keys` e o valor em `value_patterns: ['true|1']`.
+
+- **O valor que conta é o que casa com a expressão,** e a lista de valores das regras de nome não vale aqui. Um booleano
+  ou um número é comparado como o JSON o escreve.
+- **Nulo e objeto não contam,** e uma lista conta uma vez, na chave dela, se um item casa.
+- **`unless_words` vale, porque a regra olha o nome.** `interface_text` só cala um texto: um `true` do JSON não é rótulo
+  de tela.
+- **Os exemplos são pedaços de payload, e quem os prova é a própria busca.** Assim o arquivo mostra também o valor que
+  não é achado, como `is_admin: false`.
+
+O outro caminho era um campo só para "vale com `true` ou 1". Ele pede menos código, e não serviria a uma regra como a do
+CPF só com dígitos numa chave de documento.
 
 ### Que valor conta numa regra de nome
 
@@ -113,6 +131,14 @@ outro ataque.
 - **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password` e `totp_secret_uri`.
 - **Passam calados nas regras de nome** a senha `0000`, uma senha com `***` no meio, `password: {"hash": "..."}` e,
   debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
+- **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
+  regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
+  278 arquivos `HandleInertiaRequests.php` públicos e diferentes, que citam `admin` e dizem o que vai em toda página do
+  Inertia, 110 têm um dos onze nomes, e só 13 deles não mandam também o e-mail ou o usuário inteiro. A leitura foi por
+  expressão regular, em 2026-12-28.
+- **Passam calados na regra da flag** `admin` sozinho, que no GitHub e no Gitea é a permissão sobre um repositório,
+  `site_admin`, que é um nome do GitHub, `role: "admin"`, e um valor como `"sim"`, `"True"` ou 2. Procurar `admin` em
+  qualquer nome acusaria uma tela, como `isAdminRoute`, e uma configuração, como `show_in_admin_bar`, do WordPress.
 - **O e-mail da própria conta é achado.** O kit do Laravel manda a conta logada em toda página, então toda página com
   login de um app feito com ele sai com o código 1.
 - **Passam calados nas regras de valor** o CPF só com dígitos, que Pix e Mercado Pago usam, um token depois de `Bearer`,
@@ -125,15 +151,14 @@ outro ataque.
 - **São acusados à toa** a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de
   arquivo como `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
   pagamento da Stripe, que manda `client_secret`.
-- `is_admin` e `api_key` ainda não têm regra, e cada um espera uma issue. Um `is_admin: true` é o que a tela usa para
-  mostrar o menu, e uma `api_key` pode ser pública, como a do Firebase.
+- `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
   exemplos das especificações de API da Stripe, do GitHub, do GitLab, do Kubernetes, do Supabase Auth e do Pix,
   respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
-  exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, da Stripe, do Supabase e da AWS, de
-  contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois tetos são uma
-  escolha.
+  exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase e
+  da AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois
+  tetos são uma escolha.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
   campo novo sobe a `version`. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
 - Com letras raras do Unicode, um leitor em Go ou em Java pode comparar diferente.

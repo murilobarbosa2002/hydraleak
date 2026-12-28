@@ -88,6 +88,7 @@ fn the_leaky_pages_show_where_the_data_is_and_never_the_data() {
         "\
 medium  cpf-value            Inertia  adapter-2-leaky.html  props.orders[0].customer.document
 medium  email-value          Inertia  adapter-2-leaky.html  props.orders[0].customer.email
+low     admin-flag           Inertia  adapter-2-leaky.html  props.orders[0].customer.is_admin
 high    password             Inertia  adapter-2-leaky.html  props.orders[0].customer.password
 high    password-hash-value  Inertia  adapter-2-leaky.html  props.orders[0].customer.password
 high    access-token         Inertia  adapter-2-leaky.html  props.orders[0].customer.remember_token
@@ -98,6 +99,7 @@ high    password-hash-value  Inertia  adapter-2-leaky.html  props.user.password
 high    access-token         Inertia  adapter-2-leaky.html  props.user.remember_token
 medium  cpf-value            Inertia  adapter-3-leaky.html  props.orders[0].customer.document
 medium  email-value          Inertia  adapter-3-leaky.html  props.orders[0].customer.email
+low     admin-flag           Inertia  adapter-3-leaky.html  props.orders[0].customer.is_admin
 high    password             Inertia  adapter-3-leaky.html  props.orders[0].customer.password
 high    password-hash-value  Inertia  adapter-3-leaky.html  props.orders[0].customer.password
 high    access-token         Inertia  adapter-3-leaky.html  props.orders[0].customer.remember_token
@@ -106,7 +108,7 @@ medium  email-value          Inertia  adapter-3-leaky.html  props.user.email
 high    password             Inertia  adapter-3-leaky.html  props.user.password
 high    password-hash-value  Inertia  adapter-3-leaky.html  props.user.password
 high    access-token         Inertia  adapter-3-leaky.html  props.user.remember_token
-2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 20 achados: 12 high, 8 medium
+2 páginas: 2 lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 22 achados: 12 high, 8 medium, 2 low
 "
     );
 }

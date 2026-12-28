@@ -1,7 +1,7 @@
 # Regras
 
-O que uma regra olha, como conferir um achado e o arquivo de regras. Umas regras olham o nome da chave, e outras, a
-forma do valor. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O que uma regra olha, como conferir um achado e o arquivo de regras. Umas regras olham o nome da chave, outras, a forma
+do valor, e uma, os dois. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 Quem vai escrever uma regra para o projeto lê
 [extratores e regras](../contributing/extractors-and-rules.md#como-entra-uma-regra).
@@ -10,13 +10,14 @@ Quem vai escrever uma regra para o projeto lê
 
 **Situação:** Existe ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 
-Uma regra diz que nome de chave, ou que forma de valor, não deveria estar numa página. As mesmas regras valem para todos
-os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
+Uma regra diz que nome de chave, que forma de valor, ou que nome com que valor, não deveria estar numa página. As mesmas
+regras valem para todos os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
 
 | A regra olha | O que ela acha no exemplo | O que ela não sabe |
 | --- | --- | --- |
 | O nome da chave | `"password": "$2b$10$exemplo"` | Se o valor é mesmo uma senha. Fora de uma chave como `translations`, um rótulo que vale "Senha" também é achado |
 | O valor | `"document": "529.982.247-25"` | Se o número é o CPF de alguém. Um CPF só com dígitos não é achado, porque um em cada cem números de 11 dígitos passa na conta |
+| Os dois | Nada, porque a página não tem uma flag. Com `"is_admin": true`, ela seria achada | De quem é a conta. A da própria conta também é achada |
 
 ## As regras de hoje
 
@@ -30,17 +31,19 @@ os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
 | `secret` | `high` | Segredo de servidor ou chave privada: `client_secret`, `private_key` | O `client_secret` de um pagamento da Stripe |
 | `two-factor` | `high` | Segredo ou código de recuperação do segundo fator | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
+| `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
 | `jwt-value` | `medium` | Um valor que é um JWT | Quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
 
-**As que terminam em `-value` olham o valor,** com qualquer nome de chave. As outras olham o nome.
+**As que terminam em `-value` olham o valor,** com qualquer nome de chave. A `admin-flag` olha o nome inteiro e o valor.
+As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados, nem `password_reset_url`.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1 ou mascarado, como
-  `***.982.247-**`.
+  `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`.
@@ -81,7 +84,7 @@ fazer em cada framework está no [`README.md`](../../README.md#frameworks).
 | --- | --- |
 | `high` | Abre uma conta ou um sistema |
 | `medium` | Identifica uma pessoa, ou tem um efeito que o nome não diz |
-| `low` | Só ajuda outro ataque. Nenhuma regra usa ainda |
+| `low` | Só ajuda outro ataque, como a lista de quem é administrador |
 
 **A severidade não muda o código de saída.** Um achado de qualquer severidade sai com
 [1](command-line.md#códigos-de-saída), menos com `--format wlbr`. O código 1 vale para todo achado, sem falar em
@@ -98,8 +101,9 @@ planejado.
   não é preciso baixar nada.
 - **As suas regras** vão num arquivo seu, passado por uma opção que ainda não tem nome. Se elas se somam às do projeto
   ou as substituem está em aberto.
-- **Cada regra** tem um identificador, a severidade, uma descrição, as palavras ou as expressões regulares que procura e
-  exemplos do que acha e do que ignora. Um arquivo com erro, ou com um exemplo que não bate, é recusado inteiro.
+- **Cada regra** tem um identificador, a severidade, uma descrição, as palavras, as expressões regulares ou as duas,
+  para o que procura e exemplos do que acha e do que ignora. Um arquivo com erro, ou com um exemplo que não bate, é
+  recusado inteiro.
 - **O identificador sai em cada achado.** Se você filtra a saída por ele, veja no
   [changelog](../releases/README.md) se uma regra foi renomeada antes de trocar de versão.
 

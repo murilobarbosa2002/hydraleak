@@ -130,8 +130,8 @@ Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 
 **Onde está.** `rules/rules.yaml`, e `rules.rs`, `key_words.rs` e `findings.rs`, em `crates/hydraleak/src`.
 
-**Limites.** `is_admin` e `api_key` não têm regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel
-Breeze e a de pagamento da Stripe são acusadas à toa.
+**Limites.** `api_key` não tem regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel Breeze e a de
+pagamento da Stripe são acusadas à toa.
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.
@@ -188,13 +188,37 @@ Stripe e do GitHub passam. O e-mail da própria conta é achado, e toda página 
 Laravel sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
-expressão regular aceita e recusada, e os dez achados das páginas do lab que vazam. Fora do repositório, 8.000
-expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em Go.
+expressão regular aceita e recusada, e os achados das páginas do lab que vazam. Fora do repositório, 8.000 expressões
+sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em Go.
 
 **Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
 **Para quem usa:** hash de senha, JWT, CPF pontuado e e-mail são achados com qualquer nome de chave. A coluna da regra
 ficou mais larga.
+
+### A regra da flag de administrador
+
+A regra `admin-flag`, em `low`, acha `is_admin`, `isSuperuser` e outros nove nomes, só quando a flag está ligada, com
+`true` ou 1.
+
+**Por quê.** O `README.md` promete achar flags de administrador, e nenhuma regra as olhava. Numa lista de usuários, a
+flag mostra quem atacar primeiro.
+
+**Como funciona.** Uma regra pode ter o nome da chave e a forma do valor, e só acha quando os dois batem. Os exemplos
+dela são pedaços de payload, como `is_admin: true`, conferidos pela própria busca do programa. As outras regras
+continuam sem contar `true` e 1.
+
+**Onde está.** `rules/rules.yaml`, e `rules.rs` e `findings.rs`, em `crates/hydraleak/src`. No lab, o cliente do pedido
+é administrador.
+
+**Limites.** A flag da própria conta é achada. `admin` sozinho, `site_admin` e `role: "admin"` passam.
+
+**Testes.** Cada valor que conta e que não conta, os nomes parecidos que não são flag, a flag numa lista, fora dela e
+debaixo de um rótulo, `true` e 1 nas outras regras, e as páginas do lab, em que só o cliente do pedido é achado.
+
+**Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+
+**Para quem usa:** entra o primeiro achado `low`. Uma página vista com conta de administrador pode passar a sair com 1.
 
 ### A página examinada em parte
 

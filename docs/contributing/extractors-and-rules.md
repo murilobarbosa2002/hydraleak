@@ -118,12 +118,14 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
 
 1. **Diga o que ela acha e por que aquilo não deveria estar na página.** Uma regra de formato, como a de um token, cita
    a documentação pública do formato.
-2. **Escolha entre o nome da chave e o valor.** Se os dois servem, são duas regras.
+2. **Escolha entre o nome da chave, o valor ou os dois juntos.** Se cada um serve sozinho, são duas regras. Se um só diz
+   algo com o outro, é uma regra com os dois.
 
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
    | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf` |
    | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, JWT, CPF válido, e-mail |
+   | Os dois | O nome conhecido que só interessa com certo valor | O nome é de outra coisa, e o valor bate | `is_admin` com `true` ou 1 |
 
 3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, com o [sentido de cada
    nível](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-severidade), e escreva isso no pull
@@ -138,9 +140,11 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | Nome `senha` | `senhaAntiga` | `desenha` e `resenha`, que têm `senha` no meio |
    | Nome `token` | `token` | `csrf_token`, que a página precisa levar |
    | Valor com forma de CPF | `529.982.247-25` | `529.982.247-24`, com um dígito errado, e `52998224725`, que pode ser um pedido |
+   | Os dois, na flag de administrador | `is_admin: true` | `is_admin: false`, e `isAdminRoute: true`, que é de uma tela |
 
-   O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras de nome, em
-   `findings.rs`.
+   O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras que só olham o nome,
+   em `findings.rs`. Numa regra com os dois, quem diz que valor conta é a expressão regular, mas nulo, objeto e um texto
+   que é rótulo de tradução nunca contam.
 
 5. **Rode a regra em todas as páginas de `testdata/`.** Um achado novo numa página segura é um defeito da regra, e não
    da página. A meta da v0.1 é zero falso positivo nas páginas seguras.

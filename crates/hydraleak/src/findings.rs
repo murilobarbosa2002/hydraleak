@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::extraction::Unreadable;
 use crate::key_words::KeyWords;
 use crate::places::{Place, pick_from_places};
-use crate::rules::{Rule, Rules};
+use crate::rules::{KeyNames, Rule, Rules, Target, ValueShape};
 
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
 const MOST_BYTES_OF_PATHS_IN_A_PAGE: usize = 10 * 1024 * 1024;
@@ -50,17 +50,27 @@ impl<'r> PageSearch<'r> {
                 Some(Surroundings::Data) | None => Surroundings::Data,
             };
             around_each_step.push(around);
-            let is_worth_naming = gives_something_away(place.value, around);
-            let by_the_key = rules
-                .that_find_the_key(key, &words)
-                .filter(|_| is_worth_naming);
-            let by_the_value = rules.each().filter(|rule| {
-                holds_a_text(place.value, &|text| {
-                    !is_label(text, around) && rule.finds_the_value(text)
+            let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
+            let has_shape =
+                |text: &str, shape: &ValueShape| !is_label(text, around) && shape.accepts(text);
+            rules
+                .each()
+                .filter(|rule| match &rule.target {
+                    Target::Key(names) => {
+                        is_named_in(names)
+                            && holds(place.value, &|value| gives_something_away(value, around))
+                    }
+                    Target::Value(shape) => holds(place.value, &|value| {
+                        value.as_str().is_some_and(|text| has_shape(text, shape))
+                    }),
+                    Target::KeyWithValue(names, shape) => {
+                        is_named_in(names)
+                            && holds(place.value, &|value| match value.as_str() {
+                                Some(text) => has_shape(text, shape),
+                                None => shape.accepts(&value.to_string()),
+                            })
+                    }
                 })
-            });
-            by_the_key
-                .chain(by_the_value)
                 .map(|rule| Finding {
                     rule,
                     path: self.write_path(place),
@@ -79,12 +89,19 @@ impl<'r> PageSearch<'r> {
     }
 }
 
+fn holds(value: &Value, is_wanted: &impl Fn(&Value) -> bool) -> bool {
+    match value {
+        Value::Null | Value::Object(_) => false,
+        Value::Array(items) => items.iter().any(|item| holds(item, is_wanted)),
+        Value::Bool(_) | Value::Number(_) | Value::String(_) => is_wanted(value),
+    }
+}
+
 fn gives_something_away(value: &Value, around: Surroundings) -> bool {
     match value {
-        Value::Null | Value::Bool(_) | Value::Object(_) => false,
-        Value::Number(number) => ![Some(0.0), Some(1.0)].contains(&number.as_f64()),
         Value::String(text) => !(says_nothing(text) || is_masked(text) || is_label(text, around)),
-        Value::Array(items) => items.iter().any(|item| gives_something_away(item, around)),
+        Value::Number(number) => ![Some(0.0), Some(1.0)].contains(&number.as_f64()),
+        Value::Null | Value::Bool(_) | Value::Object(_) | Value::Array(_) => false,
     }
 }
 
@@ -102,14 +119,6 @@ fn is_masked(text: &str) -> bool {
 fn is_label(text: &str, around: Surroundings) -> bool {
     around == Surroundings::TextOfTheScreen
         && (text.trim().contains(char::is_whitespace) || !text.contains(char::is_numeric))
-}
-
-fn holds_a_text(value: &Value, is_wanted: &impl Fn(&str) -> bool) -> bool {
-    match value {
-        Value::String(text) => is_wanted(text),
-        Value::Array(items) => items.iter().any(|item| holds_a_text(item, is_wanted)),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Object(_) => false,
-    }
 }
 
 #[cfg(test)]
@@ -219,6 +228,156 @@ mod tests {
         ] {
             assert!(is_found(&json!({"password": value})), "{value}");
         }
+    }
+
+    #[test]
+    fn the_flag_of_an_administrator_is_a_finding_only_when_it_is_on() {
+        for value in [
+            json!(true),
+            json!(1),
+            json!("1"),
+            json!("true"),
+            json!(" true\n"),
+            json!([true]),
+            json!([false, [1]]),
+        ] {
+            assert_eq!(
+                found_in(&json!({"is_admin": value})),
+                [("admin-flag".to_owned(), "is_admin".to_owned())],
+                "{value}"
+            );
+        }
+        for value in [
+            json!(false),
+            json!(0),
+            json!("0"),
+            json!("false"),
+            json!(""),
+            json!(null),
+            json!(2),
+            json!(1.5),
+            json!("10"),
+            json!("sim"),
+            json!("yes"),
+            json!("N"),
+            json!([]),
+            json!([false, 0, null]),
+            json!([{"value": true}]),
+            json!({"value": true}),
+        ] {
+            assert!(!is_found(&json!({"is_admin": value})), "{value}");
+        }
+    }
+
+    #[test]
+    fn the_flag_of_an_administrator_is_found_anywhere_in_the_page() {
+        let content = json!({
+            "auth": {"user": {"name": "Ana", "isAdmin": true}},
+            "by_id": {"7": {"is_superuser": 1}},
+            "profile": {"SUPERADMIN": true},
+            "users": {"data": [{"is_admin": false}, {"is_admin": true}]},
+        });
+        let paths: Vec<_> = found_in(&content)
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "auth.user.isAdmin",
+                "by_id[\"7\"].is_superuser",
+                "profile.SUPERADMIN",
+                "users.data[1].is_admin",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_word_that_explains_the_name_silences_the_rules_of_name() {
+        for key in ["password_reset_url", "totpSecretUri", "access_token_type"] {
+            assert!(!is_found(&object(key.to_owned(), json!("a1"))), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_name_that_only_looks_like_the_flag_is_not_a_finding() {
+        for key in [
+            "admin",
+            "isAdminRoute",
+            "is_admin_panel",
+            "is_admin_url",
+            "site_admin",
+            "enforce_admins",
+            "can_admin_group",
+            "show_in_admin_bar",
+            "administrator",
+        ] {
+            assert!(!is_found(&object(key.to_owned(), json!(true))), "{key}");
+        }
+    }
+
+    #[test]
+    fn only_the_flag_counts_true_and_one() {
+        for key in [
+            "password",
+            "api_token",
+            "token",
+            "secret",
+            "two_factor_secret",
+            "cpf",
+        ] {
+            for value in [json!(true), json!(1), json!("1"), json!("true")] {
+                assert!(
+                    !is_found(&object(key.to_owned(), value.clone())),
+                    "{key}: {value}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_number_only_has_a_shape_when_the_rule_also_names_the_key() {
+        let rules = |names: &str| {
+            let (found, ignored) = if names.is_empty() {
+                ("['7']", "['8']")
+            } else {
+                ("[{code: 7}]", "[{code: 8}]")
+            };
+            Rules::read(&format!(
+                "
+version: 1
+interface_text: []
+unless_words: []
+rules:
+  - id: seven
+    severity: low
+    description: Um sete.
+    value_patterns: ['7']
+    {names}
+    examples:
+      found: {found}
+      ignored: {ignored}
+"
+            ))
+            .unwrap()
+        };
+        let count = |rules: &Rules, value: Value| {
+            let content = json!({"code": value});
+            PageSearch::new(rules).find_in(&content).unwrap().len()
+        };
+        let (of_value, of_both) = (rules(""), rules("whole_keys: [code]"));
+        assert_eq!(count(&of_value, json!("7")), 1);
+        assert_eq!(count(&of_value, json!(7)), 0);
+        assert_eq!(count(&of_both, json!("7")), 1);
+        assert_eq!(count(&of_both, json!(7)), 1);
+    }
+
+    #[test]
+    fn under_a_label_the_flag_is_silent_only_when_it_is_a_word() {
+        let under = |value: Value| json!({"translations": {"is_admin": value}});
+        assert!(is_found(&under(json!(true))));
+        assert!(is_found(&under(json!("1"))));
+        assert!(!is_found(&under(json!("true"))));
     }
 
     #[test]
