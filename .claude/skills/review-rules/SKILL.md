@@ -21,7 +21,8 @@ As regras estão em `docs/contributing/extractors-and-rules.md`. Leia-as antes.
    - um valor nulo, vazio ou booleano: a regra diz o que faz com ele?
 
    Uma regra de valor confere o que der para conferir, como os dígitos verificadores de um CPF, e não só o tamanho. Nem
-   isso basta: um em cada cem números de 11 dígitos passa na conta do CPF.
+   isso basta: um em cada cem números de 11 dígitos passa na conta do CPF. A expressão regular usa só o subconjunto do
+   ADR-0020, que Rust, Go e Java leem igual.
 3. **Severidade.** Ela diz o que alguém consegue com o dado, e não quanto o nome assusta. Compare com as regras que já
    existem: duas que expõem a mesma coisa têm a mesma. Um PR que muda uma severidade diz de quanto para quanto e por
    quê, porque muda o que a ferramenta acusa para quem já a usa.

@@ -12,9 +12,9 @@ URLs, que baixa, ou páginas já salvas, reconhece o framework, extrai o payload
 ali. O repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma
 página real chegar a ele.
 
-**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aponta dados sensíveis pelo nome da chave, com as
-regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a página deles sai como não lida. Baixar
-páginas, a opção `--format`, os outros extratores e as regras de valor são planejados, e nenhuma versão foi publicada.
+**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aponta dados sensíveis pelo nome da chave e pela
+forma do valor, com as regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a página deles sai como
+não lida. Baixar páginas, a opção `--format` e os outros extratores são planejados, e nenhuma versão foi publicada.
 Uma página que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com

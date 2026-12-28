@@ -2,7 +2,7 @@
 
 - **Situação:** Em desenvolvimento
 - **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia e aponta dados sensíveis pelo nome da
-  chave. Entram também as convenções, os hooks, o CI e a publicação de versões.
+  chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação de versões.
 
 ## Adicionado
 
@@ -54,8 +54,8 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do Inertia
-e só pelo nome da chave.
+**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
+Inertia.
 
 ### O extrator do Inertia
 
@@ -128,9 +128,8 @@ Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 
 **Onde está.** `rules/rules.yaml`, e `rules.rs`, `key_words.rs` e `findings.rs`, em `crates/hydraleak/src`.
 
-**Limites.** As regras que olham o valor não existem: o CPF das páginas do lab, numa chave `document`, passa. `is_admin`
-e `api_key` não têm regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel Breeze e a de pagamento da
-Stripe são acusadas à toa.
+**Limites.** `is_admin` e `api_key` não têm regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel
+Breeze e a de pagamento da Stripe são acusadas à toa.
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.
@@ -167,6 +166,33 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 
 **Para quem usa:** uma página do Next.js, do Nuxt ou do Livewire diz que ainda não é lida, e o código é 2 se não houver
 achado.
+
+### As regras que olham o valor
+
+Quatro regras apontam um valor pela forma dele, com qualquer nome de chave: `password-hash-value`, `jwt-value`,
+`cpf-value` e `email-value`.
+
+**Por quê.** Um dado com outro nome passava calado, como o CPF das páginas do lab, numa chave `document`.
+
+**Como funciona.** O arquivo de regras ganha `value_patterns`, com expressões regulares, e `value_check`, que confere os
+dígitos do CPF. O valor inteiro tem de casar. As expressões usam só o que Rust, Go e Java leem igual, e o resto é
+recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
+
+**Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
+`crates/hydraleak/src`.
+
+**Limites.** O CPF só com dígitos, o valor no meio de um texto, um hash com prefixo, como o do Django, e as chaves da
+Stripe e do GitHub passam. O e-mail da própria conta é achado, e toda página com login de um app feito com o kit do
+Laravel sai com 1.
+
+**Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
+expressão regular aceita e recusada, e os dez achados das páginas do lab que vazam. Fora do repositório, 8.000
+expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em Go.
+
+**Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+
+**Para quem usa:** hash de senha, JWT, CPF pontuado e e-mail são achados com qualquer nome de chave. A coluna da regra
+ficou mais larga.
 
 ## Build e publicação
 
@@ -233,9 +259,8 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora o extrator do Inertia, o passo que percorre as chaves e as regras de nome de chave, as páginas sobre
-extratores e regras descrevem o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes
-SHA-256.
+**Limites.** Fora o extrator do Inertia, o passo que percorre as chaves e as regras, as páginas sobre extratores e
+regras descrevem o que foi planejado. O caminho por um fork não foi testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 
@@ -274,8 +299,8 @@ uma página que ninguém examinou passaria por limpa.
 patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
 `add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
 
-**Limites.** Só o `--html` e o formato `text` têm código. Continuam em aberto os campos do JSONL, o formato da linha para
-o `wlbr` e o redirecionamento.
+**Limites.** Só o `--html` e o formato `text` têm código. Continuam em aberto os campos do JSONL, o formato da linha
+para o `wlbr` e o redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

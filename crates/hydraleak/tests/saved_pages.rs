@@ -86,15 +86,27 @@ fn the_leaky_pages_show_where_the_data_is_and_never_the_data() {
     assert_eq!(
         answer.results,
         "\
-high    password      Inertia  adapter-2-leaky.html  props.orders[0].customer.password
-high    access-token  Inertia  adapter-2-leaky.html  props.orders[0].customer.remember_token
-high    password      Inertia  adapter-2-leaky.html  props.user.password
-high    access-token  Inertia  adapter-2-leaky.html  props.user.remember_token
-high    password      Inertia  adapter-3-leaky.html  props.orders[0].customer.password
-high    access-token  Inertia  adapter-3-leaky.html  props.orders[0].customer.remember_token
-high    password      Inertia  adapter-3-leaky.html  props.user.password
-high    access-token  Inertia  adapter-3-leaky.html  props.user.remember_token
-2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 8 achados: 8 high
+medium  cpf-value            Inertia  adapter-2-leaky.html  props.orders[0].customer.document
+medium  email-value          Inertia  adapter-2-leaky.html  props.orders[0].customer.email
+high    password             Inertia  adapter-2-leaky.html  props.orders[0].customer.password
+high    password-hash-value  Inertia  adapter-2-leaky.html  props.orders[0].customer.password
+high    access-token         Inertia  adapter-2-leaky.html  props.orders[0].customer.remember_token
+medium  cpf-value            Inertia  adapter-2-leaky.html  props.user.document
+medium  email-value          Inertia  adapter-2-leaky.html  props.user.email
+high    password             Inertia  adapter-2-leaky.html  props.user.password
+high    password-hash-value  Inertia  adapter-2-leaky.html  props.user.password
+high    access-token         Inertia  adapter-2-leaky.html  props.user.remember_token
+medium  cpf-value            Inertia  adapter-3-leaky.html  props.orders[0].customer.document
+medium  email-value          Inertia  adapter-3-leaky.html  props.orders[0].customer.email
+high    password             Inertia  adapter-3-leaky.html  props.orders[0].customer.password
+high    password-hash-value  Inertia  adapter-3-leaky.html  props.orders[0].customer.password
+high    access-token         Inertia  adapter-3-leaky.html  props.orders[0].customer.remember_token
+medium  cpf-value            Inertia  adapter-3-leaky.html  props.user.document
+medium  email-value          Inertia  adapter-3-leaky.html  props.user.email
+high    password             Inertia  adapter-3-leaky.html  props.user.password
+high    password-hash-value  Inertia  adapter-3-leaky.html  props.user.password
+high    access-token         Inertia  adapter-3-leaky.html  props.user.remember_token
+2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 20 achados: 12 high, 8 medium
 "
     );
 }
@@ -121,7 +133,7 @@ fn the_last_line_counts_each_severity() {
     assert!(
         answer
             .results
-            .starts_with("medium  cpf           Inertia  a.html  props.cpf\n")
+            .starts_with("medium  cpf                  Inertia  a.html  props.cpf\n")
     );
     assert!(answer.results.ends_with(
         "\n1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium\n"
@@ -294,7 +306,7 @@ fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
     assert!(
         answer
             .results
-            .starts_with("high    password      Inertia  leak.html  props.password\n")
+            .starts_with("high    password             Inertia  leak.html  props.password\n")
     );
     assert!(answer.results.contains("1 página: 0 lidas, 1 não lida,"));
     assert_eq!(
@@ -312,7 +324,7 @@ fn the_payload_has_a_number_when_the_page_has_more_than_one() {
     assert!(
         answer
             .results
-            .starts_with("high    password      Inertia #2  a.html  props.password\n")
+            .starts_with("high    password             Inertia #2  a.html  props.password\n")
     );
     assert!(answer.results.contains("1 não lida,"));
     assert_eq!(answer.messages.lines().count(), 1);
@@ -358,9 +370,9 @@ fn the_page_can_come_from_the_standard_input() {
     let answer = examine_with_input(&folder, &["-"], LEAK.as_bytes());
     assert_eq!(answer.code, Some(1));
     assert!(
-        answer
-            .results
-            .starts_with("high    password      Inertia  (entrada padrão)  props.password\n")
+        answer.results.starts_with(
+            "high    password             Inertia  (entrada padrão)  props.password\n"
+        )
     );
     let twice = examine_with_input(&folder, &["-", "-"], CLEAN.as_bytes());
     assert_eq!(twice.code, Some(2));
@@ -381,7 +393,7 @@ fn a_finding_without_a_path_says_so() {
     assert!(
         answer
             .results
-            .starts_with("medium  token         Inertia  a.html  (caminho omitido)\n")
+            .starts_with("medium  token                Inertia  a.html  (caminho omitido)\n")
     );
     assert!(answer.results.contains("a.html  props.password\n"));
 }

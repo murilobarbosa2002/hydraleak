@@ -111,7 +111,7 @@ mostra isso é o job `build` ([CI](ci.md)).
 
 Não os amplie, e diga no PR se uma mudança toca algum deles.
 
-- **As regras vão ser heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
+- **As regras são heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
   Nenhum achado não prova que a página é segura, e a saída e a documentação não podem dizer que prova.
 - **Nada confere o que entra em `testdata/`.** Nenhuma ferramenta sabe se um HTML saiu de um app de `labs/` ou de um
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).

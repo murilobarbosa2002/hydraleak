@@ -3,13 +3,12 @@
 Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
 [`README.md`](../../README.md).
 
-**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aplica as regras de nome de chave. O que está
-marcado como planejado não tem código.
+**Hoje o programa examina páginas salvas do Inertia,** com `--html`, e aplica as regras. O que está marcado como
+planejado não tem código.
 
 ## O fluxo de dados
 
-O caminho de cada página. Falta código para baixar, para extrair os outros frameworks, para as regras de valor e para os
-outros formatos:
+O caminho de cada página. Falta código para baixar, para extrair os outros frameworks e para os outros formatos:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
@@ -55,6 +54,8 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
+| O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
+| A conta do CPF | `src/cpf.rs` |
 | Que valor conta, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
@@ -78,7 +79,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, o extrator do Inertia, o passo que percorre as chaves, as regras de nome de chave e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, o extrator do Inertia, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
@@ -102,7 +103,6 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | Parte (planejada) | Lado |
 | --- | --- |
 | Os outros extratores | Biblioteca, com **um arquivo por framework**, todos com a [mesma interface](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) |
-| As regras que olham a forma do valor | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | **A rede:** baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
 | Escrever os formatos `jsonl` e `wlbr` | Programa |

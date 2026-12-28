@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível exposto nos payloads de hidratação de aplicações web: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador que foram para o HTML sem aparecer na tela.
 
-> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, com `--html`, e aponta dados sensíveis pelo nome da chave. Ele ainda não baixa páginas, não lê os outros frameworks e não olha a forma dos valores. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, com `--html`, e aponta dados sensíveis pelo nome da chave e pela forma do valor. Ele ainda não baixa páginas nem lê os outros frameworks. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
@@ -25,13 +25,15 @@ Salve a página com o `curl` e passe o arquivo. O programa não usa a rede:
 ```text
 $ curl --fail --silent --show-error --output conta.html https://loja.exemplo/conta
 $ hydraleak --html conta.html
-high    password      Inertia  conta.html  props.user.password
-1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+medium  cpf-value            Inertia  conta.html  props.orders[0].document
+medium  email-value          Inertia  conta.html  props.user.email
+high    password             Inertia  conta.html  props.user.password
+1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
 ```
 
 Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está. O valor nunca aparece. O que as regras procuram está em [as regras de hoje](docs/reference/rules.md#as-regras-de-hoje).
 
-**Um achado é um ponto para conferir,** e não uma falha confirmada: a ferramenta não sabe se o CPF na página é o da própria conta ou o de outra pessoa.
+**Um achado é um ponto para conferir,** e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa. Por isso uma página com login costuma ter achado: um app feito com o kit do Laravel, por exemplo, manda o e-mail da conta em toda página.
 
 O código de saída é `0` se pelo menos uma página foi lida, nada falhou e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
@@ -41,7 +43,7 @@ O código de saída é `0` se pelo menos uma página foi lida, nada falhou e nã
 
 - **Uma lista de URLs,** uma por linha, pela entrada padrão. O programa só vai requisitar essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Ele vai examinar uma página por vez, com um limite de requisições configurável. O timeout e um cabeçalho para páginas com login também estão no plano.
 - **Os outros frameworks** da tabela abaixo.
-- **Regras sobre o valor:** hash bcrypt, JWT, CPF válido e e-mail, com qualquer nome de chave. Uma regra para `is_admin` e as suas próprias regras, num arquivo YAML, também estão no plano.
+- **Mais regras:** o CPF só com dígitos, o hash do Django, as chaves da Stripe e do GitHub e o `is_admin`. As suas próprias regras, num arquivo YAML, também estão no plano.
 - **A opção `--format`,** com `jsonl`, para outro programa ler, e `wlbr`, que escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br). Com `wlbr`, um achado não vai mudar o código de saída.
 
 A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
