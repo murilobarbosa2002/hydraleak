@@ -1,16 +1,15 @@
 # Saída
 
-O que cada formato entrega, o que não deve sair e como guardar o resultado. Nenhum formato tem código ainda. O que cada
-situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O que cada formato entrega, o que não deve sair e como guardar o resultado. Só o `text` tem código. O que cada situação
+quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
-Os exemplos usam a página `conta.html`, de [como funciona](how-it-works.md#um-exemplo). Eles foram escritos à mão, e os
-marcados como proposta podem mudar.
+Os exemplos usam a página `conta.html`, de [como funciona](how-it-works.md#um-exemplo). O do `text` é o que o programa
+deu. Os outros foram escritos à mão, e os marcados como proposta podem mudar.
 
 ## Qual formato usar
 
-**Situação:** Decidido, sem código
+**Situação:** O `text` existe, e é o que sai sem a opção `--format`. Ela e os outros dois estão decididos, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
-O desenho de cada linha está em aberto.
 
 | `--format` | Para quê | Traz os achados? | Registra a página que não foi lida? |
 | --- | --- | --- | --- |
@@ -20,24 +19,30 @@ O desenho de cada linha está em aberto.
 
 ## O formato `text`
 
-**Situação:** Decidido, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)). Os
-campos e o desenho da linha estão em aberto, menos a forma do caminho da chave
-([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
-
-O plano é cada achado trazer a página, o framework, o caminho da chave, a regra e a severidade. Proposta:
+**Situação:** Existe
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 
 ```text
-alta   conta.html  Inertia  props.user.password       password
-média  conta.html  Inertia  props.user.email          email
-média  conta.html  Inertia  props.orders[0].document  cpf-value
+$ hydraleak --html conta.html
+high    password      Inertia  conta.html  props.user.password
+1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
 ```
 
-O caminho pode faltar num achado, quando é grande demais
-([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). Como mostrar isso está em
-aberto, nos dois formatos.
+- **Cada achado é uma linha:** a [severidade](rules.md#severidade), a [regra](rules.md#as-regras-de-hoje), o framework,
+  o arquivo e o [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md). O caminho vem
+  por último, porque o site escolhe o tamanho dele.
+- **A última linha conta as páginas e os achados.** Ela também vai para a saída padrão, para um arquivo guardado dizer
+  se a página estava limpa. Uma página com um payload que falhou conta como não lida, mesmo que outro payload dela tenha
+  dado achado.
+- **`Inertia #2`** é o segundo payload da página. O número só aparece quando há mais de um, e conta os que falharam.
+- **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
+  ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
+  jeito.
+- **O nome do arquivo sai como você o passou,** menos um caractere de controle ou invisível, que sai como `\u{1b}`.
 
-Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`.
+O e-mail e o CPF desta página não saem: as regras que olham o valor ainda não existem.
+
+Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`, quando ele existir.
 
 ## O formato `jsonl`
 
@@ -46,6 +51,8 @@ Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler 
 campos estão em aberto, menos a forma do caminho da chave, a mesma do `text`: `props.users[0].email`. Um nome vazio, que
 começa por número ou que tem um ponto ou outro símbolo vai entre colchetes e aspas, como `props.textos["pedidos.index"]`
 ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
+
+O caminho pode faltar num achado, quando é grande demais. Como mostrar isso está em aberto.
 
 Cada linha é um objeto JSON: um achado, ou uma página que não foi lida. Proposta, com um campo `type` que separa o
 achado da página:
@@ -98,14 +105,16 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O quê | Onde | Situação |
 | --- | --- | --- |
 | O valor que está na página | No formato `wlbr` | Decidido, sem código |
-| O valor que está na página | Nos formatos `text` e `jsonl` | Planejado |
+| O valor que está na página | No formato `text` | Existe |
+| O valor que está na página | No formato `jsonl` | Planejado |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
-| O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Decidido, sem código no programa ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)) |
+| O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
 | Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
 
 **O que pode sair mesmo assim,** no resultado ou nas mensagens:
 
 - **A URL,** com o token, o documento ou o `usuario:senha@` que ela levar.
+- **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
 - **O caminho da chave,** quando a aplicação usa um dado como nome de chave, como um e-mail.
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
@@ -115,22 +124,22 @@ Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][
 
 ## Como guardar o resultado
 
-**Situação:** Decidido, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
+**Situação:** Existe para o `text`. Quando o `jsonl` existir, ele é o melhor para guardar.
 
 ```bash
-hydraleak --format jsonl --html conta.html > achados.jsonl 2> mensagens.txt
+hydraleak --html conta.html > achados.txt 2> mensagens.txt
 echo "$?" > codigo.txt
 ```
 
-- **Guarde os três.** O código diz se há achado ou, sem achado, se algo falhou. O que não foi lido está nas mensagens e
-  no JSONL: com o código 1, só eles mostram uma falha.
+- **Guarde os três.** O código diz se há achado ou, sem achado, se algo falhou. O que não foi lido está nas mensagens, e
+  a conta final diz quantas páginas foram.
 - **Guarde-os com os dados do teste,** fora de qualquer repositório, inclusive um privado. O `alvo.txt` do `wlbr` e a
   página salva, que traz todos os valores, vão junto. Por quanto tempo guardar está em
   [aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados).
 - **No PowerShell,** grave o código com `$LASTEXITCODE > codigo.txt`: o `$?` só diz `True` ou `False`. No Windows
-  PowerShell 5.1, o `>` grava em UTF-16 ([documentação][powershell-encoding]), e muitos leitores de JSONL esperam UTF-8.
-  O PowerShell 7 grava em UTF-8.
+  PowerShell 5.1, o `>` grava em UTF-16 ([documentação][powershell-encoding]), e o PowerShell 7, em UTF-8. No 5.1, rode
+  antes `[Console]::OutputEncoding = [Text.Encoding]::UTF8`: sem isso, um acento no caminho da chave pode sair trocado
+  no arquivo.
 
 [private-output]: ../contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo
 [powershell-encoding]:

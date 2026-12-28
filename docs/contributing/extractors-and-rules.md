@@ -6,8 +6,8 @@ que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md
 e aponta para cá.
 
 **Hoje existe o extrator do Inertia,** com o lab e as páginas dele, em `labs/inertia` e `testdata/inertia`. Existem
-também as regras de nome de chave, em `rules/rules.yaml`. O programa ainda não chama nenhum dos dois. O que está abaixo
-é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+também as regras de nome de chave, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo é o
+caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 

@@ -8,7 +8,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
   sem ela, e pelo motivo certo: um teste que falha por um erro da própria preparação não prova nada.
 - **Teste o que pode ser observado:** o que a função devolve, o que foi escrito, o código de saída. Não qual função
   interna foi chamada.
-- **O nome diz o comportamento,** não a função: `without_options_it_says_it_does_not_examine_pages_yet_and_fails`.
+- **O nome diz o comportamento,** não a função: `without_options_it_says_how_to_examine_a_page`.
 - **Cubra as bordas:** vazio, falha, resposta cortada, duas vezes seguidas, o servidor que responde 500.
 - **Um teste que falha é um defeito,** no código ou no teste. Descubra qual antes de mudar qualquer um dos dois. "Já
   estava falhando" não é resposta, e nunca se enfraquece um teste para ele passar.
@@ -22,7 +22,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
-| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` | A ajuda e a versão, nas duas formas, o argumento inválido e a execução sem opções |
+| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída e a saída fechada |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor
@@ -162,10 +162,10 @@ python scripts/refactoring/cli_snapshot.py record target/debug/hydraleak ../hydr
 python scripts/refactoring/cli_snapshot.py compare ../hydraleak-snapshot/before ../hydraleak-snapshot/after
 ```
 
-"Nada mudou" quer dizer que a saída é a mesma, byte a byte. A gravação só vale na mesma máquina, porque a saída muda com
-o sistema: no Windows, a ajuda diz `hydraleak.exe`. Se falta um caso que a sua mudança toca, acrescente-o em `CASES`
-**antes** de mexer no código e grave o `before` de novo. Todas as worktrees veem a mesma `../hydraleak-snapshot`: com
-mais de uma aberta, ponha o número da issue no nome.
+"Nada mudou" quer dizer que a saída é a mesma, byte a byte. A gravação só vale na mesma máquina, porque algumas
+mensagens trazem o texto do sistema, como a de um resultado que não pôde ser escrito. Se falta um caso que a sua mudança
+toca, acrescente-o em `CASES` **antes** de mexer no código e grave o `before` de novo. Todas as worktrees veem a mesma
+`../hydraleak-snapshot`: com mais de uma aberta, ponha o número da issue no nome.
 
 ### Os refactorings que mais servem aqui
 

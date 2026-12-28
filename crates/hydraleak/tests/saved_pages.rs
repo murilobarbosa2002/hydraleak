@@ -1,0 +1,412 @@
+use std::fs;
+use std::io::{ErrorKind, Read};
+use std::net::TcpListener;
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use assert_cmd::cargo_bin_cmd;
+
+const CLEAN: &str =
+    r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script>"#;
+const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script>"#;
+const CUT: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"a":"valor-ficticio"#;
+
+struct Answer {
+    code: Option<i32>,
+    results: String,
+    messages: String,
+}
+
+struct Folder(PathBuf);
+
+impl Deref for Folder {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+fn folder_of(test: &str) -> Folder {
+    let of_this_run = format!("{test}-{}", process::id());
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(of_this_run);
+    fs::create_dir_all(&folder).unwrap();
+    Folder(folder)
+}
+
+fn folder_with(test: &str, pages: &[(&str, &[u8])]) -> Folder {
+    let folder = folder_of(test);
+    for (name, page) in pages {
+        fs::write(folder.join(name), page).unwrap();
+    }
+    folder
+}
+
+fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
+    let output = cargo_bin_cmd!("hydraleak")
+        .current_dir(folder)
+        .arg("--html")
+        .args(pages)
+        .write_stdin(input)
+        .output()
+        .unwrap();
+    Answer {
+        code: output.status.code(),
+        results: String::from_utf8(output.stdout).unwrap(),
+        messages: String::from_utf8(output.stderr).unwrap(),
+    }
+}
+
+fn examine(folder: &Path, pages: &[&str]) -> Answer {
+    examine_with_input(folder, pages, b"")
+}
+
+fn lab_pages() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/inertia")
+}
+
+#[test]
+fn the_leaky_pages_show_where_the_data_is_and_never_the_data() {
+    let answer = examine(
+        &lab_pages(),
+        &["adapter-2-leaky.html", "adapter-3-leaky.html"],
+    );
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(answer.messages, "");
+    assert_eq!(
+        answer.results,
+        "\
+high    password      Inertia  adapter-2-leaky.html  props.orders[0].customer.password
+high    access-token  Inertia  adapter-2-leaky.html  props.orders[0].customer.remember_token
+high    password      Inertia  adapter-2-leaky.html  props.user.password
+high    access-token  Inertia  adapter-2-leaky.html  props.user.remember_token
+high    password      Inertia  adapter-3-leaky.html  props.orders[0].customer.password
+high    access-token  Inertia  adapter-3-leaky.html  props.orders[0].customer.remember_token
+high    password      Inertia  adapter-3-leaky.html  props.user.password
+high    access-token  Inertia  adapter-3-leaky.html  props.user.remember_token
+2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 8 achados: 8 high
+"
+    );
+}
+
+#[test]
+fn the_safe_pages_have_no_findings_and_nothing_to_say() {
+    let answer = examine(
+        &lab_pages(),
+        &["adapter-2-safe.html", "adapter-3-safe.html"],
+    );
+    assert_eq!(answer.code, Some(0));
+    assert_eq!(answer.messages, "");
+    assert_eq!(
+        answer.results,
+        "2 páginas: 2 lidas, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
+#[test]
+fn the_last_line_counts_each_severity() {
+    let page = LEAK.replace(r#""props":{"#, r#""props":{"token":"a1","cpf":"a1","#);
+    let folder = folder_with("severities", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert!(
+        answer
+            .results
+            .starts_with("medium  cpf           Inertia  a.html  props.cpf\n")
+    );
+    assert!(answer.results.ends_with(
+        "\n1 página: 1 lida, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium\n"
+    ));
+}
+
+#[test]
+fn a_page_that_was_not_read_gives_2_even_beside_a_clean_one() {
+    let huge = vec![b' '; 50 * 1024 * 1024 + 1];
+    let two = [CLEAN, CUT].concat();
+    let folder = folder_with(
+        "unread",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("cut.html", CUT.as_bytes()),
+            ("two.html", two.as_bytes()),
+            ("empty.html", b""),
+            ("gzip.html", b"\x1f\x8b\x08\0\0\0\0\0"),
+            ("huge.html", &huge),
+        ],
+    );
+    fs::create_dir(folder.join("pages")).unwrap();
+    for (page, message) in [
+        (
+            "cut.html",
+            "não lida: cut.html: 1 de 1 payload do Inertia não foi lido (cortado)\n",
+        ),
+        (
+            "two.html",
+            "não lida: two.html: 1 de 2 payloads do Inertia não foi lido (cortado)\n",
+        ),
+        ("empty.html", "não lida: empty.html: o arquivo está vazio\n"),
+        (
+            "gzip.html",
+            "não lida: gzip.html: nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; se a página veio comprimida, salve-a com curl --compressed\n",
+        ),
+        (
+            "huge.html",
+            "não lida: huge.html: o arquivo passa de 50 MiB\n",
+        ),
+        (
+            "pages",
+            "não lida: pages: é uma pasta; passe os arquivos dela\n",
+        ),
+        (
+            "absent.html",
+            "não lida: absent.html: o arquivo não existe\n",
+        ),
+        (
+            "*.htm",
+            "não lida: *.htm: o arquivo não existe; o terminal não trocou o * pelos nomes dos arquivos\n",
+        ),
+    ] {
+        for pages in [[page, "clean.html"], ["clean.html", page]] {
+            let answer = examine(&folder, &pages);
+            assert_eq!(answer.messages, message);
+            assert_eq!(answer.code, Some(2), "{page}");
+            assert_eq!(
+                answer.results,
+                "2 páginas: 1 lida, 1 não lida, 0 sem framework conhecido. 0 achados\n",
+                "{page}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_finding_wins_over_a_page_that_was_not_read() {
+    let folder = folder_with(
+        "finding-wins",
+        &[("leak.html", LEAK.as_bytes()), ("empty.html", b"")],
+    );
+    for pages in [["leak.html", "empty.html"], ["empty.html", "leak.html"]] {
+        let answer = examine(&folder, &pages);
+        assert_eq!(answer.code, Some(1));
+        assert_eq!(
+            answer.messages,
+            "não lida: empty.html: o arquivo está vazio\n"
+        );
+        assert_eq!(answer.results.lines().count(), 2);
+    }
+}
+
+#[test]
+fn a_page_of_exactly_fifty_mebibytes_is_read() {
+    let mut page = CLEAN.as_bytes().to_vec();
+    page.resize(50 * 1024 * 1024, b' ');
+    let folder = folder_with("fifty", &[("a.html", &page)]);
+    assert_eq!(examine(&folder, &["a.html"]).code, Some(0));
+}
+
+#[test]
+fn a_page_without_a_known_framework_only_gives_2_when_no_other_was_read() {
+    let folder = folder_with(
+        "unknown",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("other.html", b"<p>oi</p>"),
+        ],
+    );
+    let alone = examine(&folder, &["other.html"]);
+    assert_eq!(alone.code, Some(2));
+    assert_eq!(alone.messages, "sem framework conhecido: other.html\n");
+    assert_eq!(
+        alone.results,
+        "1 página: 0 lidas, 0 não lidas, 1 sem framework conhecido. 0 achados\n"
+    );
+    let beside = examine(&folder, &["other.html", "clean.html"]);
+    assert_eq!(beside.code, Some(0));
+    assert_eq!(beside.messages, "sem framework conhecido: other.html\n");
+}
+
+#[test]
+fn the_payload_has_a_number_when_the_page_has_more_than_one() {
+    let page = [CUT, "</script>", LEAK].concat();
+    let folder = folder_with("numbers", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert!(
+        answer
+            .results
+            .starts_with("high    password      Inertia #2  a.html  props.password\n")
+    );
+    assert!(answer.results.contains("1 não lida,"));
+    assert_eq!(answer.messages.lines().count(), 1);
+}
+
+#[test]
+fn each_reason_is_said_once_for_all_the_payloads_that_failed() {
+    let bad = LEAK.replace(r#""props""#, "props");
+    let page = [bad.as_str(), &bad, CLEAN, CUT].concat();
+    let folder = folder_with("reasons", &[("a.html", page.as_bytes())]);
+    assert_eq!(
+        examine(&folder, &["a.html"]).messages,
+        "não lida: a.html: 3 de 4 payloads do Inertia não foram lidos (JSON inválido, cortado)\n"
+    );
+}
+
+#[test]
+fn the_findings_of_a_page_come_out_before_the_next_page_is_read() {
+    let folder = folder_with("streaming", &[("leak.html", LEAK.as_bytes())]);
+    let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+        .current_dir(&*folder)
+        .args(["--html", "leak.html", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut results = program.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut first_letter = [0];
+        results.read_exact(&mut first_letter).unwrap();
+        sender.send(first_letter).unwrap();
+    });
+    let before_the_next_page = receiver.recv_timeout(Duration::from_secs(20));
+    drop(program.stdin.take());
+    assert_eq!(before_the_next_page, Ok(*b"h"));
+    assert_eq!(program.wait().unwrap().code(), Some(1));
+}
+
+#[test]
+fn the_page_can_come_from_the_standard_input() {
+    let folder = folder_of("input");
+    let answer = examine_with_input(&folder, &["-"], LEAK.as_bytes());
+    assert_eq!(answer.code, Some(1));
+    assert!(
+        answer
+            .results
+            .starts_with("high    password      Inertia  (entrada padrão)  props.password\n")
+    );
+    let twice = examine_with_input(&folder, &["-", "-"], CLEAN.as_bytes());
+    assert_eq!(twice.code, Some(2));
+    assert_eq!(
+        twice.messages,
+        "não lida: (entrada padrão): o arquivo está vazio\n"
+    );
+}
+
+#[test]
+fn a_finding_without_a_path_says_so() {
+    let page = LEAK.replace(
+        r#""props":{"#,
+        &format!(r#""props":{{"{}":{{"token":"a1"}},"#, "k".repeat(20_000)),
+    );
+    let folder = folder_with("without-path", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert!(
+        answer
+            .results
+            .starts_with("medium  token         Inertia  a.html  (caminho omitido)\n")
+    );
+    assert!(answer.results.contains("a.html  props.password\n"));
+}
+
+#[test]
+fn the_name_of_the_file_only_loses_what_the_terminal_would_obey() {
+    let names = [
+        "relatório 1.html",
+        "relato\u{301}rio.html",
+        "d'água.html",
+        "a\u{202e}lmth.html",
+        "a\u{200b}b.html",
+    ];
+    let folder = folder_of("names");
+    for (name, shown) in names.into_iter().zip([
+        "relatório 1.html",
+        "relato\u{301}rio.html",
+        "d'água.html",
+        r"a\u{202e}lmth.html",
+        r"a\u{200b}b.html",
+    ]) {
+        assert_eq!(
+            examine(&folder, &[name]).messages,
+            format!("não lida: {shown}: o arquivo não existe\n")
+        );
+    }
+    let nested = Path::new("pasta").join("a.html");
+    let nested = nested.to_str().unwrap();
+    assert_eq!(
+        examine(&folder, &[nested]).messages,
+        format!("não lida: {nested}: o arquivo não existe\n")
+    );
+}
+
+#[test]
+fn nothing_the_page_cites_is_requested() {
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    server.set_nonblocking(true).unwrap();
+    let address = format!("http://{}/dados.json", server.local_addr().unwrap());
+    let page = format!(
+        r#"<link rel="preload" href="{address}"><script src="{address}"></script>{}"#,
+        LEAK.replace(r#""props""#, &format!(r#""url":"{address}","props""#))
+    );
+    let folder = folder_with("network", &[("a.html", page.as_bytes())]);
+    assert_eq!(examine(&folder, &["a.html"]).code, Some(1));
+    assert_eq!(server.accept().unwrap_err().kind(), ErrorKind::WouldBlock);
+}
+
+#[test]
+fn a_closed_output_stops_the_program_without_a_panic() {
+    let many = vec![r#"{"password":"a1"}"#; 50_000].join(",");
+    let page = LEAK.replace(r#""props":{"#, &format!(r#""props":{{"a":[{many}],"#));
+    let folder = folder_with("closed", &[("a.html", page.as_bytes())]);
+    let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+        .current_dir(&*folder)
+        .args(["--html", "a.html"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(program.stdout.take());
+    let mut messages = String::new();
+    program
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_string(&mut messages)
+        .unwrap();
+    assert_eq!(program.wait().unwrap().code(), Some(1));
+    assert_eq!(messages, "");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_is_said_and_is_never_a_clean_page() {
+    let folder = folder_with(
+        "full",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("leak.html", LEAK.as_bytes()),
+        ],
+    );
+    for (page, code) in [("clean.html", 2), ("leak.html", 1)] {
+        let output = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+            .current_dir(&*folder)
+            .args(["--html", page])
+            .stdout(fs::File::options().write(true).open("/dev/full").unwrap())
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code));
+        let messages = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            messages.starts_with("erro: o resultado não pôde ser escrito"),
+            "{messages}"
+        );
+    }
+}

@@ -19,8 +19,8 @@ em [`bin/wlbr`][wlbr-bin].
   `#[allow]` vai no próprio atributo:
   `#[allow(clippy::cast_precision_loss, reason = "contagens pequenas cabem em f64")]`.
 - **A ajuda do CLI vai no atributo do `clap`,** e não em `///`: `#[command(about = "...")]`, como no `Cli`, de
-  `bin/hydraleak/cli.rs`, e `#[arg(help = "...")]` na opção que tiver um campo. Hoje só há `--help` e `--version`, que o
-  `cli.rs` recria em português com `Arg::help`.
+  `bin/hydraleak/cli.rs`, e `#[arg(help = "...")]` na opção que tiver um campo. O `cli.rs` recria o `--help` e o
+  `--version` em português, com `Arg::help`.
 - Arquivos de configuração (workflows, TOML, `justfile`) podem ter um comentário curto com um porquê que não é óbvio,
   como a escolha de um runner do CI. No `justfile`, a última linha antes de uma receita diz o que ela faz, porque o
   `just --list` a mostra.
@@ -48,7 +48,7 @@ num lugar e fica velho no outro.
 | É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `MARK`, em `inertia.rs`, com `data-page` |
 | São vários do mesmo tipo, e alguém percorre todos ou usa a ordem | Uma `const` com a lista ou a tabela | `CPF_WEIGHTS`, no `wlbr` |
 | É uma frase com um dado dentro, dita em mais de um lugar | Uma função que a monta | `describe_reading`, no `wlbr` |
-| Já tem nome na biblioteca padrão ou numa crate | O nome de lá | `ExitCode::FAILURE`, em `bin/hydraleak/main.rs`, em vez de `ExitCode::from(1)` |
+| Já tem nome na biblioteca padrão ou numa crate | O nome de lá | `ExitCode::FAILURE`, em `bin/hydraleak/report.rs`, em vez de `ExitCode::from(1)` |
 | É escolhido por quem usa | Uma opção do comando | O tempo máximo de espera por uma página (planejado) |
 
 **Um nome de chave suspeito, como `password`, não é um literal do código.** Ele vai para `rules/rules.yaml`, porque é
@@ -120,8 +120,9 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
 
 - Nada de `unsafe`: o lint do workspace o proíbe.
 - Nada de `unwrap` nem `expect` fora dos testes. No programa, um erro sobe com `?` e `anyhow::Context`. O `anyhow` ainda
-  não é dependência: ele entra com a primeira leitura que pode falhar. A única exceção é compilar uma regex fixa dentro
-  de um `LazyLock`: ela só falha se o código estiver errado, e qualquer teste mostra.
+  não é dependência: ele entra com o primeiro erro que precisa subir. A falha de uma página não sobe: `read_page`, em
+  `reading.rs`, devolve o motivo, e o `Report` o mostra com o nome do arquivo e segue para a próxima. A única exceção é
+  compilar uma regex fixa dentro de um `LazyLock`: ela só falha se o código estiver errado, e qualquer teste mostra.
 - Não use `as` para calar o compilador. Uma conversão que pode perder valor usa `try_from`; quando não há como
   evitar, o `#[allow]` carrega o `reason`.
 - Uma forma tem uma declaração. Importe-a; não a escreva de novo.
@@ -159,12 +160,12 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
   argumento recusado, que pode ser uma URL com um token. O arquivo de `--html` que não abriu não é um argumento
   recusado: a mensagem diz qual foi. A mensagem pronta de uma biblioteca pode trazer um segredo
   ([já aconteceu](../bugs/command-line.md)).
-- Em stdout vai só o resultado que alguém redireciona, como os achados em JSONL (planejado). O resto vai para stderr.
-- Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Os códigos de hoje:
-  `0` para `--help` e `--version`, `1` quando roda sem opções, porque ainda não examina páginas, e `2` para argumentos
-  inválidos, como no `clap`. Os de quando ele examinar páginas (decididos, sem código) estão
-  em [códigos de saída](../reference/command-line.md#códigos-de-saída). Neles, `1` é só para achado: quem
-  escrever a primeira leitura de página troca o `1` de hoje.
+- Em stdout vai o resultado que alguém redireciona: os achados e, no `text`, a conta final. O resto vai para stderr, com
+  `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída de erro está fechada, e o `println!`, se é a
+  padrão que está.
+- Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Eles são `0` sem
+  achado, `1` com achado e `2` para uso errado, página não lida ou nenhuma página reconhecida ([códigos de
+  saída](../reference/command-line.md#códigos-de-saída)).
 
 [read-error-bug]: https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/lists.md#o-verify-e-o-generate-não-diziam-qual-arquivo-falhou
 

@@ -10,7 +10,7 @@ paths:
 
 Convenções completas em `docs/contributing/extractors-and-rules.md` e `docs/contributing/privacy.md`.
 
-- O extrator do Inertia e as regras de nome de chave existem. O programa ainda não os chama. Os outros extratores e as
+- O extrator do Inertia e as regras de nome de chave existem, e o programa os usa com `--html`. Os outros extratores e as
   regras de valor são planejados: não os cite como prontos.
 - Uma página de `testdata/` é salva com `just lab <framework>`, e nunca editada à mão. Mude o lab e salve de novo.
 - Um extrator por framework, um arquivo cada, todos com a mesma interface: reconhecer e extrair. Ele recebe o texto da

@@ -62,10 +62,15 @@ crates/hydraleak/
   src/rules.rs                o arquivo de regras, lido e conferido
   src/key_words.rs            um nome de chave partido em palavras
   src/findings.rs             as regras aplicadas a um payload
+  src/examination.rs          os bytes de uma página, do texto aos achados
+  src/visible_text.rs         o que o terminal obedeceria ou esconderia
   src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
   src/bin/hydraleak/cli.rs    os argumentos
+  src/bin/hydraleak/reading.rs  a leitura de um arquivo ou da entrada padrão
+  src/bin/hydraleak/report.rs   as linhas da saída e o código de saída
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
   tests/extractors.rs         cada extrator contra todas as páginas de testdata
+  tests/saved_pages.rs        o programa com --html
 ```
 
 O que está planejado já tem lado:
@@ -76,7 +81,7 @@ O que está planejado já tem lado:
 | As regras que olham a forma do valor | Biblioteca |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
-| Escrever os achados e escolher o código de saída | Programa |
+| Escrever os formatos `jsonl` e `wlbr` | Programa |
 
 ### As travas
 

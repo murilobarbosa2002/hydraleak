@@ -1,0 +1,194 @@
+use std::collections::BTreeMap;
+use std::io::{self, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use hydraleak::examination::{Examination, FrameworkInPage};
+use hydraleak::extraction::Unreadable;
+use hydraleak::findings::Finding;
+use hydraleak::rules::{Rules, Severity};
+use hydraleak::visible_text::escape_what_the_terminal_would_obey;
+
+use crate::EXAMINATION_FAILED;
+use crate::reading::STANDARD_INPUT;
+
+const LONGEST_SEVERITY: usize = "medium".len();
+const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
+    se a página veio comprimida, salve-a com curl --compressed";
+
+pub struct Report<W> {
+    results: W,
+    longest_rule: usize,
+    read: usize,
+    unread: usize,
+    unknown: usize,
+    findings: BTreeMap<Severity, usize>,
+}
+
+impl<W: Write> Report<W> {
+    pub fn new(results: W, rules: &Rules) -> Self {
+        Self {
+            results,
+            longest_rule: rules.longest_id(),
+            read: 0,
+            unread: 0,
+            unknown: 0,
+            findings: BTreeMap::new(),
+        }
+    }
+
+    pub fn add(&mut self, page: &Path, examination: &Examination) -> io::Result<()> {
+        match examination {
+            Examination::Empty => self.add_unread(page, "o arquivo está vazio"),
+            Examination::NotText => self.add_unread(page, NOT_TEXT),
+            Examination::UnknownFramework => {
+                self.unknown += 1;
+                say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
+            }
+            Examination::Recognized(frameworks) => {
+                let failures: Vec<_> = frameworks.iter().filter_map(describe_failures).collect();
+                if failures.is_empty() {
+                    self.read += 1;
+                } else {
+                    self.add_unread(page, &failures.join("; "));
+                }
+                for framework in frameworks {
+                    self.write_findings(page, framework)?;
+                }
+                self.results.flush()?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn add_unread(&mut self, page: &Path, reason: &str) {
+        self.unread += 1;
+        say_if_someone_listens(&format!("não lida: {}: {reason}", show_name(page)));
+    }
+
+    pub fn finish(&mut self) -> io::Result<()> {
+        let pages = self.read + self.unread + self.unknown;
+        let findings = self.count_findings();
+        let by_severity: Vec<_> = self
+            .findings
+            .iter()
+            .map(|(severity, count)| format!("{count} {}", severity.name()))
+            .collect();
+        let detail = if by_severity.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", by_severity.join(", "))
+        };
+        writeln!(
+            self.results,
+            "{}: {}, {}, {} sem framework conhecido. {}{detail}",
+            count(pages, "página", "páginas"),
+            count(self.read, "lida", "lidas"),
+            count(self.unread, "não lida", "não lidas"),
+            self.unknown,
+            count(findings, "achado", "achados"),
+        )?;
+        self.results.flush()
+    }
+
+    pub fn exit_code(&self) -> ExitCode {
+        if self.count_findings() == 0 && self.unread == 0 && self.read > 0 {
+            ExitCode::SUCCESS
+        } else {
+            self.exit_code_when_cut()
+        }
+    }
+
+    pub fn exit_code_when_cut(&self) -> ExitCode {
+        if self.count_findings() > 0 {
+            ExitCode::FAILURE
+        } else {
+            ExitCode::from(EXAMINATION_FAILED)
+        }
+    }
+
+    fn count_findings(&self) -> usize {
+        self.findings.values().sum()
+    }
+
+    fn write_findings(&mut self, page: &Path, examined: &FrameworkInPage) -> io::Result<()> {
+        let page = show_name(page);
+        for (position, findings) in examined.payloads.iter().enumerate() {
+            let framework = if examined.payloads.len() == 1 {
+                examined.framework.name().to_owned()
+            } else {
+                format!("{} #{}", examined.framework.name(), position + 1)
+            };
+            for finding in findings.iter().flatten() {
+                self.write_finding(&page, &framework, finding)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn write_finding(&mut self, page: &str, framework: &str, finding: &Finding) -> io::Result<()> {
+        let severity = finding.rule.severity;
+        *self.findings.entry(severity).or_default() += 1;
+        writeln!(
+            self.results,
+            "{:<LONGEST_SEVERITY$}  {:<rule_width$}  {framework}  {page}  {}",
+            severity.name(),
+            finding.rule.id,
+            finding.path.as_deref().unwrap_or("(caminho omitido)"),
+            rule_width = self.longest_rule,
+        )
+    }
+}
+
+pub fn say_if_someone_listens(message: &str) {
+    writeln!(io::stderr(), "{message}").ok();
+}
+
+fn show_name(page: &Path) -> String {
+    if page.as_os_str() == STANDARD_INPUT {
+        return "(entrada padrão)".to_owned();
+    }
+    escape_what_the_terminal_would_obey(&page.to_string_lossy())
+}
+
+fn count(number: usize, one: &str, many: &str) -> String {
+    format!("{number} {}", if number == 1 { one } else { many })
+}
+
+fn describe_failures(examined: &FrameworkInPage) -> Option<String> {
+    let failures: Vec<_> = examined
+        .payloads
+        .iter()
+        .filter_map(|payload| payload.as_ref().err())
+        .collect();
+    let mut reasons = Vec::new();
+    for reason in failures.iter().map(|failure| describe(**failure)) {
+        if !reasons.contains(&reason) {
+            reasons.push(reason);
+        }
+    }
+    (!failures.is_empty()).then(|| {
+        format!(
+            "{} de {} do {} não {} ({})",
+            failures.len(),
+            count(examined.payloads.len(), "payload", "payloads"),
+            examined.framework.name(),
+            if failures.len() == 1 {
+                "foi lido"
+            } else {
+                "foram lidos"
+            },
+            reasons.join(", "),
+        )
+    })
+}
+
+fn describe(failure: Unreadable) -> &'static str {
+    match failure {
+        Unreadable::CutShort => "cortado",
+        Unreadable::InvalidJson => "JSON inválido",
+        Unreadable::UnexpectedShape => "forma inesperada",
+        Unreadable::TooLarge => "grande demais",
+        Unreadable::TooDeep => "aninhado demais",
+    }
+}

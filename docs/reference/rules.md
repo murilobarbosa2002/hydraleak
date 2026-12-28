@@ -1,15 +1,14 @@
 # Regras
 
-O que uma regra olha, como conferir um achado e o arquivo de regras. **As regras de nome de chave estão no código,** e o
-programa ainda não as usa. As de valor são planejadas. O que cada situação quer dizer está no
-[índice](README.md#o-que-cada-situação-quer-dizer).
+O que uma regra olha, como conferir um achado e o arquivo de regras. **As regras de nome de chave existem.** As de valor
+são planejadas. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 Quem vai escrever uma regra para o projeto lê
 [extratores e regras](../contributing/extractors-and-rules.md#como-entra-uma-regra).
 
 ## O que é uma regra
 
-**Situação:** As de nome de chave estão decididas, com código só na biblioteca
+**Situação:** As de nome de chave existem
 ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). As de valor são planejadas.
 
 Uma regra diz que nome de chave, ou que forma de valor, não deveria estar numa página. As mesmas regras valem para todos
@@ -22,8 +21,7 @@ os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
 
 ## As regras de hoje
 
-**Situação:** Decidido, com código só na biblioteca
-([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
+**Situação:** Existe ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 
 | Regra | Severidade | O que ela acha | Quando é esperado |
 | --- | --- | --- | --- |
@@ -46,10 +44,11 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 
 ## Como conferir um achado
 
-**Situação:** Planejado.
+**Situação:** Existe para as regras de nome de chave, em páginas do Inertia. O que esta seção diz do Livewire, do Nuxt e das
+regras de valor é planejado.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
-do caminho, como `document`, e responda:
+do caminho, como `password`, e responda:
 
 1. **O valor é o que a regra diz?** Um número de pedido pode ter a forma de um CPF.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
@@ -67,9 +66,8 @@ fazer em cada framework está no [`README.md`](../../README.md#frameworks).
 
 ## Severidade
 
-**Situação:** Decidido, com código só na biblioteca
-([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-severidade)). Como cada formato da
-saída escreve a severidade está em aberto.
+**Situação:** Existe ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-severidade)). O
+`text` escreve a severidade como no arquivo.
 
 | No arquivo | O que alguém faz com o dado |
 | --- | --- |
@@ -84,7 +82,7 @@ severidade
 
 ## O arquivo de regras
 
-**Situação:** O formato está decidido, com código só na biblioteca
+**Situação:** O formato existe
 ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-arquivo)). O arquivo de quem usa é
 planejado.
 

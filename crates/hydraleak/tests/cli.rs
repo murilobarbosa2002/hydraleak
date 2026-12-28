@@ -19,8 +19,11 @@ fn help_is_in_portuguese() {
         .success()
         .stdout(
             predicate::str::starts_with("Acha dado sensível exposto")
-                .and(predicate::str::contains("\nUso: hydraleak"))
+                .and(predicate::str::contains(
+                    "\nUso: hydraleak --html <ARQUIVO>...\n",
+                ))
                 .and(predicate::str::contains("\nOpções:\n"))
+                .and(predicate::str::contains("sem usar a rede"))
                 .and(predicate::str::contains("Mostra esta ajuda"))
                 .and(predicate::str::contains("Mostra a versão")),
         )
@@ -49,21 +52,48 @@ fn the_short_version_is_the_long_one() {
 }
 
 #[test]
-fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
-    for argument in [
-        "https://loja.exemplo/conta?token=ficticio",
-        "--token=ficticio",
-        "--help=ficticio",
+fn help_and_version_only_work_alone() {
+    for arguments in [
+        ["--html", "conta.html", "-V.html"].as_slice(),
+        &["--html", "conta.html", "--help"],
+        &["-h", "-V"],
+        &["-V.html"],
+        &["-help"],
     ] {
         cargo_bin_cmd!("hydraleak")
-            .arg(argument)
+            .args(arguments)
+            .assert()
+            .code(2)
+            .stdout("")
+            .stderr(predicate::str::starts_with(
+                "erro: --help e --version só valem sozinhos",
+            ));
+    }
+}
+
+#[test]
+fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
+    for arguments in [
+        ["https://loja.exemplo/conta?token=ficticio"].as_slice(),
+        &["--token=ficticio"],
+        &["--help=ficticio"],
+        &["--html"],
+        &["--html", "https://loja.exemplo/conta?token=ficticio"],
+        &["--html=HTTP://loja.exemplo/conta?token=ficticio"],
+        &[
+            "--html",
+            "conta.html",
+            "https://loja.exemplo/conta?token=ficticio",
+        ],
+    ] {
+        cargo_bin_cmd!("hydraleak")
+            .args(arguments)
             .assert()
             .code(2)
             .stdout("")
             .stderr(
-                predicate::str::starts_with("erro: argumento inválido")
-                    .and(predicate::str::contains("--help"))
-                    .and(predicate::str::contains("entrada padrão"))
+                predicate::str::starts_with("erro: ")
+                    .and(predicate::str::contains("--html"))
                     .and(predicate::str::contains("ficticio").not())
                     .and(predicate::str::contains("loja.exemplo").not()),
             );
@@ -71,12 +101,13 @@ fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
 }
 
 #[test]
-fn without_options_it_says_it_does_not_examine_pages_yet_and_fails() {
+fn without_options_it_says_how_to_examine_a_page() {
     cargo_bin_cmd!("hydraleak")
         .assert()
-        .code(1)
+        .code(2)
         .stdout("")
-        .stderr(predicate::str::starts_with(
-            "erro: o hydraleak ainda não examina páginas",
-        ));
+        .stderr(
+            predicate::str::starts_with("erro: ")
+                .and(predicate::str::contains("--html conta.html")),
+        );
 }

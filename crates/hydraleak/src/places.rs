@@ -1,18 +1,9 @@
 use serde_json::Value;
 
 use crate::extraction::Unreadable;
+use crate::visible_text::is_visible;
 
 const MOST_STEPS_IN_A_PATH: usize = 127;
-const BLANK_LETTERS: [char; 8] = [
-    '\u{115f}',
-    '\u{1160}',
-    '\u{2800}',
-    '\u{3164}',
-    '\u{ffa0}',
-    '\u{13441}',
-    '\u{13442}',
-    '\u{1d159}',
-];
 
 #[derive(Clone, Copy)]
 enum Step<'a> {
@@ -123,10 +114,6 @@ fn escape(key: &str) -> String {
             _ => letter.escape_unicode().to_string(),
         })
         .collect()
-}
-
-fn is_visible(letter: char) -> bool {
-    letter == '\'' || !BLANK_LETTERS.contains(&letter) && letter.escape_debug().eq([letter])
 }
 
 #[cfg(test)]
