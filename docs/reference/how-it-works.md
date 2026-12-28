@@ -1,8 +1,8 @@
 # Como funciona
 
-O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Só os passos de
-reconhecer e extrair têm código, para o Inertia, e o programa ainda não os usa. O que cada situação quer dizer está no
-[índice](README.md#o-que-cada-situação-quer-dizer).
+O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. Têm código os
+passos de reconhecer e extrair, só para o Inertia, e o de percorrer. O programa ainda não usa nenhum. O que cada
+situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 ## O caminho de uma página
 
@@ -16,7 +16,7 @@ programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only
 | 2. Baixar, só quando a entrada é uma lista de URLs | Uma URL da lista | O HTML e os cabeçalhos da resposta |
 | 3. Reconhecer | O HTML | O framework, ou nenhum conhecido |
 | 4. Extrair | O HTML de um framework reconhecido | Cada payload de hidratação como dado, com a rota, se a página a diz, e o endereço dos dados que faltam no HTML, ou a falha de leitura dele |
-| 5. Percorrer | O payload | Cada chave, com o valor e o caminho dela |
+| 5. Percorrer | O payload | Cada chave e cada item de lista, com o valor e o caminho dele |
 | 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra e a severidade |
 | 7. Relatar | Os achados, os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
 
@@ -28,7 +28,8 @@ programa só requisita as URLs que recebe ([ADR-0016](../adr/0016-hydraleak-only
 ## Um exemplo
 
 **Situação:** Planejado. A página é inventada, e o resultado foi escrito à mão, porque o programa ainda não a examina. A
-notação do caminho da chave está em aberto.
+forma do caminho da chave está decidida
+([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
 
 O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela mostra só o nome:
 
@@ -57,7 +58,8 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
 3. **Reconhecer.** A tag `<script data-page="app" type="application/json">` é a do Inertia
    ([fontes](../framework-sources.md#inertia)).
 4. **Extrair.** O payload é o JSON dentro dela. Os dados da aplicação estão em `props`.
-5. **Percorrer.** Cada campo de `props` ganha um caminho, inclusive o que está dentro de uma lista:
+5. **Percorrer.** Cada chave e cada item de lista do payload ganha um caminho, inclusive `props.user` e
+   `props.orders[0]`. Em `props`, os que têm um valor simples são estes:
 
    | Caminho da chave | Valor na página |
    | --- | --- |
@@ -103,8 +105,9 @@ lida.
 ## O que a ferramenta não vê
 
 **Situação:** Planejado, menos as duas primeiras linhas, que o
-[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide, e as do App Router e do framework que
-ainda não é lido, que o ADR-0017 decide.
+[ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) decide, as do App Router e do framework que
+ainda não é lido, que o ADR-0017 decide, e a da chave repetida, que o
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) decide.
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
@@ -115,6 +118,7 @@ ainda não é lido, que o ADR-0017 decide.
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
+| O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 
 ## O que um resultado vazio quer dizer

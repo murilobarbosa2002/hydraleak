@@ -50,10 +50,10 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    Ele recebe o texto da página e devolve uma `Extraction`
    ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). Não baixa nada,
    não lê arquivo, não usa outro extrator e não decide se um campo é sensível, que é o trabalho das regras. Percorrer as
-   chaves e guardar o caminho de cada uma é um passo comum a todos. O HTML vem de um servidor em que ninguém confia: há
-   um limite de tamanho e de profundidade, e a falha não leva o trecho em que ocorreu, porque ele é dado da página.
-   Depois, acrescente o framework ao `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de `testdata/`
-   dele ao `tests/extractors.rs`.
+   chaves e escrever o caminho de cada uma é um passo comum a todos, em `places.rs`. O HTML vem de um servidor em que
+   ninguém confia: há um limite de tamanho e de profundidade, e a falha não leva o trecho em que ocorreu, porque ele é
+   dado da página. Depois, acrescente o framework ao `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de
+   `testdata/` dele ao `tests/extractors.rs`.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
@@ -66,7 +66,7 @@ primeiro o que o framework manda.
 
 | O caso | O que prova |
 | --- | --- |
-| A página que vaza | O framework é reconhecido, e o payload sai inteiro, com a rota. Quando o passo de percorrer as chaves existir, também o caminho de uma chave aninhada, como `props.auth.user.password` |
+| A página que vaza | O framework é reconhecido, o payload sai inteiro, com a rota, e cada chave tem o caminho certo, como `props.orders[0].customer.password` |
 | A página segura | O payload sai, e nenhuma regra aponta nada nele. É o teste de falso positivo |
 | A página de outro framework | O extrator não a reconhece como dele |
 | A página cortada em cada posição | Antes da marca, ela é de outro framework. Da marca ao fim do payload, é uma falha. Depois, o payload sai inteiro |

@@ -4,6 +4,7 @@ use std::path::Path;
 
 use hydraleak::extraction::Extraction;
 use hydraleak::framework::Framework;
+use hydraleak::places::pick_from_places;
 
 fn folder_of(framework: Framework) -> &'static str {
     match framework {
@@ -51,5 +52,68 @@ fn each_page_is_recognized_only_by_the_extractor_of_its_framework() {
                 );
             }
         }
+    }
+}
+
+fn read_paths_of_the_props(page: &str) -> Vec<String> {
+    let page = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/inertia")
+        .join(page);
+    let html = fs::read_to_string(page).unwrap();
+    let Extraction::Recognized(readings) = Framework::Inertia.extract(&html) else {
+        panic!("a página não foi reconhecida");
+    };
+    let content = &readings[0].as_ref().unwrap().content;
+    pick_from_places(content, |place| {
+        Some(place.path()).filter(|path| path.starts_with("props."))
+    })
+    .unwrap()
+}
+
+#[test]
+fn the_leaky_pages_of_inertia_have_the_whole_user_in_two_places() {
+    let expected = [
+        "props.errors",
+        "props.orders",
+        "props.orders[0]",
+        "props.orders[0].customer",
+        "props.orders[0].customer.document",
+        "props.orders[0].customer.email",
+        "props.orders[0].customer.id",
+        "props.orders[0].customer.is_admin",
+        "props.orders[0].customer.name",
+        "props.orders[0].customer.password",
+        "props.orders[0].customer.remember_token",
+        "props.orders[0].id",
+        "props.orders[0].note",
+        "props.orders[0].total",
+        "props.user",
+        "props.user.document",
+        "props.user.email",
+        "props.user.id",
+        "props.user.is_admin",
+        "props.user.name",
+        "props.user.password",
+        "props.user.remember_token",
+    ];
+    for page in ["adapter-2-leaky.html", "adapter-3-leaky.html"] {
+        assert_eq!(read_paths_of_the_props(page), expected, "{page}");
+    }
+}
+
+#[test]
+fn the_safe_pages_of_inertia_have_only_what_the_screen_shows() {
+    let expected = [
+        "props.errors",
+        "props.orders",
+        "props.orders[0]",
+        "props.orders[0].id",
+        "props.orders[0].note",
+        "props.orders[0].total",
+        "props.user",
+        "props.user.name",
+    ];
+    for page in ["adapter-2-safe.html", "adapter-3-safe.html"] {
+        assert_eq!(read_paths_of_the_props(page), expected, "{page}");
     }
 }

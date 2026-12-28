@@ -6,10 +6,10 @@ os desta página só valem quando deixam uma mudança mais fácil de achar, de t
 Onde cada coisa fica está em [arquitetura](architecture.md). A forma do código está em [estilo](code-style.md), e as
 soluções prontas, em [design patterns](design-patterns.md). Aqui está como julgar um caso.
 
-**De onde vêm os exemplos.** O `hydraleak` só tem o extrator do Inertia, e nenhuma regra. Um item que começa por
-**Exemplo** é inventado, e o código real pode usar outros nomes. Um que cita o `wlbr` existe: é o CLI do projeto irmão,
-[wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma arquitetura, e o link leva ao
-arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
+**De onde vêm os exemplos.** O `hydraleak` só tem o extrator do Inertia e o passo que percorre as chaves, e nenhuma
+regra. Um item que começa por **Exemplo** é inventado, e o código real pode usar outros nomes. Um que cita o `wlbr`
+existe: é o CLI do projeto irmão, [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma
+arquitetura, e o link leva ao arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
 
 ## A regra da dependência
 

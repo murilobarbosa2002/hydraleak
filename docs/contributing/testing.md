@@ -17,7 +17,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | O extrator do Inertia, em `inertia.rs`, e o caminho das chaves, em `places.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Um caso positivo e um negativo para cada uma, e todas as páginas seguras | Planejado |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido é achado, qualquer que seja a pontuação | Planejado |

@@ -19,7 +19,7 @@ Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 | Problema | Padrão | Onde |
 | --- | --- | --- |
 | Uma decisão que não precisa de rede, de disco nem de tela | Função pura | `extract`, em `inertia.rs`. Aplicar regras é planejado. No `wlbr`, `contains_personal_data` e `build_target_lists` |
-| Um processamento em etapas | Linha de montagem: cada etapa recebe o que a anterior devolveu | Baixar, reconhecer, extrair, aplicar as regras e relatar (planejado) |
+| Um processamento em etapas | Linha de montagem: cada etapa recebe o que a anterior devolveu | Baixar, reconhecer, extrair, percorrer, aplicar as regras e relatar. Só o segundo, o terceiro e o quarto têm código |
 | Muitos formatos de fora para a mesma pergunta | Cada extrator converte o formato do framework numa forma só, e as regras só conhecem essa | `Payload`, em `extraction.rs`, que todo extrator devolve |
 | Dado que pode ser calculado | Derivado: calculado, nunca guardado à mão | O `CHANGELOG.md`, que sai de `docs/releases/` |
 | Garantir que o derivado está em dia | Comparar o que está no Git com o que seria gerado | `just changelog-check`, no CI |
@@ -37,7 +37,8 @@ Fique com a primeira opção que resolve:
 2. **Um `enum` com `match`,** quando os casos são conhecidos. Com um caso novo, o código
    [não compila](https://doc.rust-lang.org/book/ch06-02-match.html) até cada `match` tratá-lo. Um `==` e uma tabela não
    avisam: ao acrescentar um caso, procure também com `git grep` onde o `enum` é comparado.
-3. **Um passo recebido como parâmetro,** com `impl Fn`, como em `has_number`, em `pii.rs`, no `wlbr`.
+3. **Um passo recebido como parâmetro,** com `impl Fn`, ou `impl FnMut` se ele puder acumular algo, como em
+   `pick_from_places`, em `places.rs`, que recebe o que procurar em cada lugar.
 4. **Uma `trait` da biblioteca padrão,** como `Iterator`, `TryFrom` ou `Display`.
 5. **Uma `trait` nossa,** só com duas implementações reais e uma função genérica que receba as duas. Sem essa função, a
    `trait` [não faz nada que um método comum não faça](https://matklad.github.io/2020/08/15/concrete-abstraction.html).
@@ -73,11 +74,9 @@ Um newtype é uma `struct` com um campo só, privado, criada por uma função qu
   [`Deref`](https://rust-unofficial.github.io/patterns/anti_patterns/deref.html), que abre todos os métodos do tipo de
   dentro.
 
-Hoje o código não tem nenhum. Este exemplo é só uma sugestão:
-
-| Se fosse assim | O que passaria sem aviso | O tipo que resolve |
-| --- | --- | --- |
-| O caminho de uma chave é um `String`, como `props.user.email` | Uma chave que tem um ponto no nome. `{"user.email": 1}` e `{"user": {"email": 1}}` dão o mesmo caminho, e quem lê procura no lugar errado | Um newtype com a lista das chaves, que escreve o caminho num lugar só e marca o ponto que faz parte do nome |
+Hoje o código não tem nenhum. O caso mais perto é `Place`, em `places.rs`: ele guarda os passos, e só `path` escreve o
+texto. Guardado como `String`, com os nomes juntados por ponto, o caminho de `{"user.email": 1}` seria igual ao de
+`{"user": {"email": 1}}`. Ele não é um newtype porque leva também o valor.
 
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
 
@@ -110,7 +109,7 @@ Estes três não entram hoje:
 
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
-| Builder | As `struct` nossas são pequenas: `Cli` não tem campos, e `Payload` tem três, todos obrigatórios. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
+| Builder | As `struct` nossas são pequenas: `Cli` não tem campos, e `Payload` e `Place` têm três e dois, todos obrigatórios. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
 | State | O programa roda uma vez e termina: nenhum objeto muda de estado | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 
