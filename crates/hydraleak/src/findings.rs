@@ -106,7 +106,7 @@ fn gives_something_away(value: &Value, around: Surroundings) -> bool {
 }
 
 fn says_nothing(text: &str) -> bool {
-    ["1", "true", "false", "null"]
+    ["1", "true", "false", "null", "undefined"]
         .iter()
         .any(|word| text.trim().eq_ignore_ascii_case(word))
 }
@@ -193,6 +193,8 @@ mod tests {
             json!(" True "),
             json!("false"),
             json!("NULL"),
+            json!("undefined"),
+            json!(["undefined"]),
             json!("********"),
             json!("••••••"),
             json!("000.000.000-00"),
@@ -210,10 +212,23 @@ mod tests {
     }
 
     #[test]
+    fn a_field_the_application_hid_with_superjson_is_not_a_finding() {
+        let page = json!({
+            "json": {"user": {"name": "Ana", "password": null, "remember_token": null}},
+            "meta": {"values": {
+                "user.password": ["undefined"],
+                "user.remember_token": ["undefined"]
+            }}
+        });
+        assert_eq!(found_in(&page), []);
+    }
+
+    #[test]
     fn a_value_that_gives_something_away_is_a_finding() {
         for value in [
             json!("$2y$12$exemplo"),
             json!("flamengo"),
+            json!("undefined1"),
             json!("Senha"),
             json!("minha senha"),
             json!("10"),
