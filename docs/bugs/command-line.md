@@ -96,7 +96,8 @@ um script ou de um comentário esconde o corte.
 `a_page_of_the_lab_is_never_unknown_wherever_it_is_cut`, em `crates/hydraleak/src/examination.rs`, corta duas páginas do
 lab em todas as posições, e `a_page_cut_before_the_data_is_never_a_clean_page`, em
 `crates/hydraleak/tests/saved_pages.rs`, roda o programa. Os dois falham sem o conserto. O que nada confere: uma página
-cortada depois do primeiro payload, em que o programa lê o que chegou.
+cortada depois do primeiro payload, em que o programa lê o que chegou. Outro conserto, também de 2026-12-29, [trata
+desse corte](#uma-página-cortada-entre-dois-componentes-passava-por-limpa).
 
 ## Uma página cortada no meio de um acento recebia o conselho errado
 
@@ -146,3 +147,53 @@ acaba em meia letra.
 `a_page_cut_in_the_middle_of_a_letter_looks_cut`, em `crates/hydraleak/src/examination.rs`, corta textos com letras de
 dois, três e quatro bytes em toda posição, e falha sem o conserto. O teste das páginas do lab,
 `a_page_of_the_lab_is_never_unknown_wherever_it_is_cut`, também falha.
+
+## Uma página cortada entre dois componentes passava por limpa
+
+- **Data:** 2026-12-29
+- **Severidade:** média
+- **Commit:** `141a6d47`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma página do Livewire que chegou cortada entre dois componentes saía como lida, com o código 0. O que vinha depois do
+corte não foi examinado, e nada avisava:
+
+```text
+$ hydraleak --html painel.html
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+### Causa raiz
+
+A conferência do `</html>` só valia para uma página sem framework conhecido. A regra foi escrita quando só o Inertia era
+lido, e ele costuma ter um payload por página: depois dele, o corte não leva dado. O ADR-0017 citava o limite. No
+Livewire, cada componente tem o seu payload. O extrator dele entrou sem mudar a regra, com o limite já registrado na
+issue #59.
+
+### Como foi encontrado
+
+Na revisão do extrator do Livewire, na issue #56. Virou a issue #59.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num script, um vazamento num componente que não chegou passaria
+por página limpa.
+
+### Correção
+
+Uma página com os dados lidos e sem `</html>` sai como examinada em parte, em todo framework que o programa lê. Os
+achados do que chegou continuam saindo.
+
+**O que se perde:** uma página completa que omite essa tag passa a sair com 2 se não houver achado.
+
+**O que continua escapando:** um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou
+no `srcdoc` de um `<iframe>`. Uma página salva por um navegador também: ele fecha as tags que faltam.
+
+### Verificação
+
+`a_page_of_the_lab_is_only_clean_when_its_end_arrives`, em `crates/hydraleak/src/examination.rs`, corta uma página de
+cada framework em toda posição, e `a_page_cut_after_the_first_data_is_examined_in_part`, em
+`crates/hydraleak/tests/saved_pages.rs`, roda o programa. Os dois falham sem o conserto. O que nada confere: quantas
+páginas completas omitem o `</html>`. De 218 projetos públicos com Livewire ou Inertia, um tinha páginas assim.

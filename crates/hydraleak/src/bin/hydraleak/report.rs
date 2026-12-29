@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use hydraleak::examination::{Examination, FrameworkInPage};
+use hydraleak::examination::{EndOfThePage, Examination, FrameworkInPage};
 use hydraleak::extraction::{LeftOut, Unreadable};
 use hydraleak::findings::Finding;
 use hydraleak::rules::{Rules, Severity};
@@ -16,8 +16,7 @@ use crate::reading::STANDARD_INPUT;
 const LONGEST_SEVERITY: usize = "medium".len();
 const MOST_NAMES_SHOWN: usize = 10;
 const MOST_BYTES_OF_A_NAME_SHOWN: usize = 100;
-const LOOKS_CUT: &str = "nenhum framework foi reconhecido, e a página parece cortada, \
-    porque não tem </html>";
+const LOOKS_CUT: &str = "a página parece cortada, porque não tem </html>";
 const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
     se a página veio comprimida, salve-a com curl --compressed";
 
@@ -48,25 +47,29 @@ impl<W: Write> Report<W> {
         match examination {
             Examination::Empty => self.add_unread(page, "o arquivo está vazio"),
             Examination::NotText => self.add_unread(page, NOT_TEXT),
-            Examination::LooksCut => self.add_unread(page, LOOKS_CUT),
+            Examination::LooksCut => {
+                self.add_unread(
+                    page,
+                    &format!("nenhum framework foi reconhecido, e {LOOKS_CUT}"),
+                );
+            }
             Examination::UnknownFramework => {
                 self.unknown += 1;
                 say_if_someone_listens(&format!("sem framework conhecido: {}", show_name(page)));
             }
-            Examination::Recognized { read, unread } => {
-                let left_out: Vec<_> = read.iter().flat_map(describe_left_out).collect();
+            Examination::Recognized { read, unread, end } => {
+                let mut left_out: Vec<_> = read.iter().flat_map(describe_left_out).collect();
                 let mut reasons: Vec<_> = read
                     .iter()
                     .filter_map(describe_failures)
                     .chain(describe_unread(unread))
                     .collect();
-                if !reasons.is_empty() {
+                if reasons.is_empty() {
+                    left_out.extend(describe_a_missing_end(*end));
+                    self.add_read(page, &left_out);
+                } else {
                     reasons.extend(left_out);
                     self.add_unread(page, &reasons.join("; "));
-                } else if left_out.is_empty() {
-                    self.read += 1;
-                } else {
-                    self.add_in_part(page, &left_out.join("; "));
                 }
                 for framework in read {
                     self.write_findings(page, framework)?;
@@ -82,11 +85,16 @@ impl<W: Write> Report<W> {
         say_if_someone_listens(&format!("não lida: {}: {reason}", show_name(page)));
     }
 
-    fn add_in_part(&mut self, page: &Path, reason: &str) {
+    fn add_read(&mut self, page: &Path, left_out: &[String]) {
+        if left_out.is_empty() {
+            self.read += 1;
+            return;
+        }
         self.in_part += 1;
         say_if_someone_listens(&format!(
-            "examinada em parte: {}: {reason}",
-            show_name(page)
+            "examinada em parte: {}: {}",
+            show_name(page),
+            left_out.join("; ")
         ));
     }
 
@@ -239,6 +247,13 @@ fn describe_left_out(examined: &FrameworkInPage) -> impl Iterator<Item = String>
     .map(move |(what_happened, names)| {
         format!("o {framework} {what_happened}: {}", show_names(names))
     })
+}
+
+fn describe_a_missing_end(end: EndOfThePage) -> Option<String> {
+    match end {
+        EndOfThePage::Found => None,
+        EndOfThePage::Missing => Some(LOOKS_CUT.to_owned()),
+    }
 }
 
 fn show_names(names: &BTreeSet<String>) -> String {

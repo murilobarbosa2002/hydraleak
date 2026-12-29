@@ -35,6 +35,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Fluxo de trabalho | Duas linhas de uma tabela apareciam partidas | Baixa | `c345e345` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Fluxo de trabalho | Quebrar o código de propósito deu um resultado falso | Média | não há | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Fluxo de trabalho | A descrição do projeto no GitHub dava frameworks planejados como lidos | Baixa | `4fdedda3` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-29 | Linha de comando | Uma página cortada entre dois componentes passava por limpa | Média | `141a6d47` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

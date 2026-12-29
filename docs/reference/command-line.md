@@ -137,7 +137,7 @@ saída, e não pelo texto da mensagem, que pode mudar entre versões.
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
+| `examinada em parte:`, com o arquivo e o motivo: o nome dos dados que faltam, ou o aviso de que a página parece cortada | Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo | Existe |
@@ -154,6 +154,7 @@ examinada em parte: conta.html: o Inertia busca depois: orders, stats
 examinada em parte: conta-inteira.html: o Inertia não conseguiu calcular: orders
 examinada em parte: painel.html: o Livewire busca depois: lazy-orders
 examinada em parte: pedido.html: o Next.js (Pages Router) busca depois: pageProps
+examinada em parte: loja.html: a página parece cortada, porque não tem </html>
 sem framework conhecido: sobre.html
 ```
 
@@ -185,8 +186,9 @@ hydraleak --format wlbr --html conta.html | wlbr target --output alvo.txt
 
 - **Se o servidor responder com erro no segundo exemplo,** o `curl` não escreve nada, e o `hydraleak` recebe uma página
   vazia, que conta como não lida, e sai com 2. Se a conexão cair no meio, chega uma página cortada. Se o corte veio
-  antes do fim do primeiro payload, ela conta como não lida. Se veio depois, ele examina o que chegou, não avisa do
-  corte e pode sair com 0. Num script, use `set -o pipefail`: nesse último caso, o código passa a ser o do `curl`.
+  antes do fim do primeiro payload, ela conta como não lida. Se veio depois, ele examina o que chegou, avisa do corte e
+  sai com 1 ou 2. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou no
+  `srcdoc` de um `<iframe>`, e o código pode ser 0. Com `set -o pipefail`, ele passa a ser o do `curl`.
 - **Os exemplos são para o `bash`.** O PowerShell não aceita o `<`: use `Get-Content urls.txt | hydraleak`. Nele, o
   código de saída fica em `$LASTEXITCODE`, e o `$?` só diz `True` ou `False`.
 - **No Windows PowerShell 5.1,** escreva `curl.exe`, porque `curl` sozinho é outro comando. Salve a página num arquivo:

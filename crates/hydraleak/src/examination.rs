@@ -3,10 +3,11 @@ use std::str::from_utf8;
 use crate::extraction::{Extraction, LeftOut, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
+use crate::html_pieces::find_closing_tag;
 use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
-const END_OF_THE_PAGE: &[u8] = b"</html";
+const TAG_OF_THE_WHOLE_PAGE: &[u8] = b"html";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Examination<'r> {
@@ -17,7 +18,14 @@ pub enum Examination<'r> {
     Recognized {
         read: Vec<FrameworkInPage<'r>>,
         unread: Vec<UnreadFramework>,
+        end: EndOfThePage,
     },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EndOfThePage {
+    Found,
+    Missing,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -46,23 +54,25 @@ pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
         .filter_map(|framework| examine_framework(framework, &html, &mut search))
         .collect();
     let unread = find_unread_frameworks(&html);
+    let end = find_the_end_of_the_page(&html);
     if !read.is_empty() || !unread.is_empty() {
-        Examination::Recognized { read, unread }
-    } else if bytes == Bytes::SomeInvalid || html.contains('\0') {
-        Examination::NotText
-    } else if !has_the_end_of_the_page(&html) {
-        Examination::LooksCut
-    } else if bytes == Bytes::LastLetterCut {
-        Examination::NotText
-    } else {
-        Examination::UnknownFramework
+        return Examination::Recognized { read, unread, end };
+    }
+    if bytes == Bytes::SomeInvalid || html.contains('\0') {
+        return Examination::NotText;
+    }
+    match end {
+        EndOfThePage::Missing => Examination::LooksCut,
+        EndOfThePage::Found if bytes == Bytes::LastLetterCut => Examination::NotText,
+        EndOfThePage::Found => Examination::UnknownFramework,
     }
 }
 
-fn has_the_end_of_the_page(html: &str) -> bool {
-    html.as_bytes()
-        .windows(END_OF_THE_PAGE.len())
-        .any(|part| part.eq_ignore_ascii_case(END_OF_THE_PAGE))
+fn find_the_end_of_the_page(html: &str) -> EndOfThePage {
+    match find_closing_tag(html, 0, TAG_OF_THE_WHOLE_PAGE) {
+        Some(_) => EndOfThePage::Found,
+        None => EndOfThePage::Missing,
+    }
 }
 
 fn examine_framework<'r>(
@@ -150,7 +160,7 @@ mod tests {
 
     fn paths_in(page: &[u8]) -> Vec<Result<Vec<String>, Unreadable>> {
         let rules = Rules::of_the_project().unwrap();
-        let Examination::Recognized { read, unread } = examine_page(page, &rules) else {
+        let Examination::Recognized { read, unread, .. } = examine_page(page, &rules) else {
             panic!("a página não foi reconhecida");
         };
         assert_eq!(unread, []);
@@ -237,6 +247,8 @@ mod tests {
             "<p>ação</p>",
             "<html><body>",
             "<html></htm",
+            "<html></html",
+            "<html><html-editor>oi</html-editor>",
             "oi",
             r#"{"html":1}"#,
         ] {
@@ -287,6 +299,33 @@ mod tests {
                 } else {
                     assert_ne!(examined, Examination::UnknownFramework, "corte em {end}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_page_of_the_lab_is_only_clean_when_its_end_arrives() {
+        let rules = Rules::of_the_project().unwrap();
+        let is_clean = |page: &[u8]| {
+            matches!(
+                examine_page(page, &rules),
+                Examination::Recognized { read, unread, end: EndOfThePage::Found }
+                    if unread.is_empty()
+                        && read.iter().flat_map(|found| &found.payloads).all(Result::is_ok)
+            )
+        };
+        for page in [
+            include_str!("../../../testdata/inertia/adapter-3-safe.html"),
+            include_str!("../../../testdata/livewire/livewire-3-safe.html"),
+            include_str!("../../../testdata/next-pages-router/next-16-safe.html"),
+        ] {
+            let whole = page.find("</html>").unwrap() + "</html>".len();
+            for end in 0..=page.len() {
+                assert_eq!(
+                    is_clean(&page.as_bytes()[..end]),
+                    end >= whole,
+                    "corte em {end}"
+                );
             }
         }
     }
