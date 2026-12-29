@@ -65,10 +65,14 @@ fn read_piece(rest: &mut Peekable<Chars>) -> Option<Piece> {
         }
         '[' => read_class(rest).map(|()| Piece::Letter),
         '\\' => rest
-            .next_if(|sign| sign.is_ascii_punctuation() && !matches!(sign, '<' | '>'))
+            .next_if(|sign| stands_for_one_letter(*sign) && !matches!(sign, '<' | '>'))
             .map(|_| Piece::Letter),
         letter => is_plain(letter).then_some(Piece::Letter),
     }
+}
+
+fn stands_for_one_letter(escaped: char) -> bool {
+    escaped.is_ascii_punctuation() || matches!(escaped, 'n' | 'r' | 't')
 }
 
 fn is_plain(letter: char) -> bool {
@@ -123,7 +127,7 @@ fn read_class(rest: &mut Peekable<Chars>) -> Option<()> {
     while rest.next_if_eq(&']').is_none() {
         let first = rest.next()?;
         if first == '\\' {
-            rest.next_if(char::is_ascii_punctuation)?;
+            rest.next_if(|sign| stands_for_one_letter(*sign))?;
         } else if first.is_ascii_alphanumeric() {
             if rest.next_if_eq(&'-').is_some() && rest.peek() != Some(&']') {
                 rest.next_if(|last| last.is_ascii_alphanumeric() && *last >= first)?;
@@ -158,6 +162,10 @@ mod tests {
             ("(?:a|(?:b|c))d", "cd"),
             ("a|b", "b"),
             ("[a-z]{1000}", &"a".repeat(1000)),
+            (r"a\r\n\tb", "a\r\n\tb"),
+            (r"a\n{2}b", "a\n\nb"),
+            (r"[\r\n\t ]+", " \t\n\r"),
+            (r"[a\n-]+", "-\na"),
         ] {
             let read = ValuePattern::read(pattern).unwrap_or_else(|| panic!("{pattern}"));
             assert!(read.matches_the_whole(value), "{pattern}");
@@ -190,7 +198,11 @@ mod tests {
             r"\ba",
             r"\pL",
             r"\x41",
-            r"\n",
+            r"\f",
+            r"\v",
+            r"\0",
+            r"\R",
+            r"\N",
             r"\Aa",
             r"\Qa\E",
             r"\1",
@@ -229,6 +241,10 @@ mod tests {
             "[a",
             r"[\d]",
             r"[\w-]",
+            r"[\f]",
+            r"[\n-a]",
+            r"[a-\n]",
+            "[a\n]",
             r"[a-\]]",
             "[a-z-9]",
             "a{1001}",

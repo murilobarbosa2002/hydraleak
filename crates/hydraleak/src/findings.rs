@@ -51,8 +51,10 @@ impl<'r> PageSearch<'r> {
             };
             around_each_step.push(around);
             let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
-            let has_shape =
-                |text: &str, shape: &ValueShape| !is_label(text, around) && shape.accepts(text);
+            let has_shape = |text: &str, shape: &ValueShape| {
+                !(around == Surroundings::TextOfTheScreen && has_no_number(text))
+                    && shape.accepts(text)
+            };
             rules
                 .each()
                 .filter(|rule| match &rule.target {
@@ -118,14 +120,22 @@ fn is_masked(text: &str) -> bool {
 
 fn is_label(text: &str, around: Surroundings) -> bool {
     around == Surroundings::TextOfTheScreen
-        && (text.trim().contains(char::is_whitespace) || !text.contains(char::is_numeric))
+        && (text.trim().contains(char::is_whitespace) || has_no_number(text))
+}
+
+fn has_no_number(text: &str) -> bool {
+    !text.contains(char::is_numeric)
 }
 
 #[cfg(test)]
 mod tests {
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
     use serde_json::{Map, json};
 
     use super::*;
+
+    const LINE_OF_A_KEY: &str = "Y2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh";
 
     fn found_in(content: &Value) -> Vec<(String, String)> {
         let rules = Rules::of_the_project().unwrap();
@@ -336,6 +346,125 @@ mod tests {
             content[format!("{key}_id")] = json!("a2");
             assert_eq!(found_in(&content), [("secret".to_owned(), key.to_owned())]);
         }
+    }
+
+    fn pem(label: &str, content: &str) -> String {
+        format!("-----BEGIN {label}-----\n{content}\n-----END {label}-----\n")
+    }
+
+    fn rules_in(value: &str) -> Vec<String> {
+        rules_that_find(&json!({ "signer": value }))
+    }
+
+    #[test]
+    fn a_private_key_is_found_by_its_shape_however_it_is_written() {
+        let certificate = pem("CERTIFICATE", LINE_OF_A_KEY);
+        let with_password = format!(
+            "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,{}\n\n{LINE_OF_A_KEY}",
+            "0A".repeat(16)
+        );
+        for key in [
+            pem("PRIVATE KEY", LINE_OF_A_KEY),
+            pem("RSA PRIVATE KEY", LINE_OF_A_KEY),
+            pem("RSA PRIVATE KEY", &with_password),
+            pem("EC PRIVATE KEY", LINE_OF_A_KEY),
+            pem("OPENSSH PRIVATE KEY", LINE_OF_A_KEY),
+            pem("ENCRYPTED PRIVATE KEY", LINE_OF_A_KEY),
+            pem("PGP PRIVATE KEY BLOCK", LINE_OF_A_KEY),
+        ] {
+            for written in [
+                key.clone(),
+                key.replace('\n', "\r\n"),
+                key.replace('\n', "\n\t  "),
+                key.replace('\n', r"\n"),
+                key.replace('\n', r"\r\n"),
+                key.replace('\n', " "),
+                key.replace('\n', ""),
+                format!("\"{}\"", key.trim()),
+                format!("'{}',", key.trim()),
+                format!("{certificate}{key}"),
+                format!("{key}{certificate}"),
+                key.split("-----END").next().unwrap().to_owned(),
+            ] {
+                assert_eq!(rules_in(&written), ["private-key-value"], "{written:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_private_key_is_found_when_the_whole_of_it_is_in_base64() {
+        let two_lines = format!("{LINE_OF_A_KEY}\n{LINE_OF_A_KEY}");
+        for before in [
+            "",
+            &pem("EC PARAMETERS", "BggqhkjOPQMBBw=="),
+            &pem("CERTIFICATE", &two_lines),
+        ] {
+            for label in [
+                "PRIVATE KEY",
+                "RSA PRIVATE KEY",
+                "DSA PRIVATE KEY",
+                "EC PRIVATE KEY",
+                "OPENSSH PRIVATE KEY",
+                "ENCRYPTED PRIVATE KEY",
+                "PGP PRIVATE KEY BLOCK",
+            ] {
+                let encoded = STANDARD.encode(format!("{before}{}", pem(label, &two_lines)));
+                let (almost_all, last_line) = encoded.split_at(encoded.len() - 20);
+                for written in [
+                    format!("{almost_all}\n{last_line}\n"),
+                    format!("\"{encoded}\""),
+                    encoded,
+                ] {
+                    assert_eq!(rules_in(&written), ["private-key-value"], "{written:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn what_only_looks_like_a_private_key_is_not_a_finding() {
+        let first_line = pem("PRIVATE KEY", "").lines().next().unwrap().to_owned();
+        for value in [
+            pem("PUBLIC KEY", LINE_OF_A_KEY),
+            pem("CERTIFICATE", LINE_OF_A_KEY),
+            pem("PRIVATE KEY", ""),
+            pem("PRIVATE KEY", "..."),
+            pem("PRIVATE KEY", "YOUR_PRIVATE_KEY"),
+            pem("PRIVATE KEY", "[REDACTED]"),
+            pem("PRIVATE KEY", &LINE_OF_A_KEY[1..]),
+            format!("Cole a chave, que começa por {first_line}"),
+            format!("Exemplo: {}", pem("PRIVATE KEY", LINE_OF_A_KEY)),
+            STANDARD.encode(pem("PUBLIC KEY", LINE_OF_A_KEY)),
+            STANDARD.encode(&first_line),
+            STANDARD.encode(pem("PRIVATE KEY", "YOUR_PRIVATE_KEY_GOES_HERE")),
+            first_line,
+        ] {
+            assert!(rules_in(&value).is_empty(), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn the_shape_of_a_private_key_counts_where_the_name_is_silent() {
+        let key = pem("PRIVATE KEY", LINE_OF_A_KEY);
+        let content = json!({
+            "errors": {"signer": key},
+            "private_key": key,
+            "private_key_id": key,
+        });
+        let found = found_in(&content);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(rule, path)| (rule.as_str(), path.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("private-key-value", "errors.signer"),
+                ("secret", "private_key"),
+                ("private-key-value", "private_key"),
+                ("private-key-value", "private_key_id"),
+            ]
+        );
     }
 
     #[test]

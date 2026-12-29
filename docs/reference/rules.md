@@ -33,6 +33,7 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
 | `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
+| `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também o base64 desse texto | Nunca |
 | `jwt-value` | `medium` | Um valor que é um JWT | Quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
@@ -44,17 +45,20 @@ As outras olham o nome.
 - **Uma palavra que explica o nome cala as regras que olham o nome.** `password_reset_url` é um endereço, e
   `api_token_id`, `personal_access_token_id`, `refresh_token_id` e `reset_token_id` são o identificador de um token: um
   número, um UUID ou um nome. Se a aplicação guarda o próprio token num desses quatro, ele passa calado, a não ser que
-  seja um JWT. Já `access_token_id`, `auth_token_id`, `session_token_id` e `user_token_id` são achados: neles, é mais
-  comum a aplicação guardar o próprio token.
-- **O mesmo vale para o identificador de uma chave.** `private_key_id` e `encryption_key_id` são calados, e uma chave
-  guardada num deles também, como em `SSH_PRIVATE_KEY_ID_RSA`. `secret_key_id` e `secret_access_key_id` são achados,
-  porque é comum guardarem o próprio segredo.
-- **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número.
+  seja um JWT, que a `jwt-value` acha pela forma. Já `access_token_id`, `auth_token_id`, `session_token_id` e
+  `user_token_id` são achados: neles, é mais comum a aplicação guardar o próprio token.
+- **O mesmo vale para o identificador de uma chave.** `private_key_id` e `encryption_key_id` são calados. Uma chave
+  guardada num deles só é achada se tiver a forma que a `private-key-value` conhece. `secret_key_id` e
+  `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo.
+- **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
+  uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
   como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
-  tela. Uma senha só de letras ali dentro também passa calada.
-- **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`.
+  tela. Uma senha só de letras ali dentro também passa calada. Para as regras que olham o valor, sozinho ou junto com o
+  nome, basta um algarismo para ele deixar de ser um rótulo.
+- **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password` ou uma chave privada em
+  `private_key`.
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
   por causa dele.
 

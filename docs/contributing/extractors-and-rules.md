@@ -126,7 +126,7 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
    | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf` |
-   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, JWT, CPF válido, e-mail |
+   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, chave privada, JWT, CPF válido, e-mail |
    | Os dois | O nome conhecido que só interessa com certo valor | O nome é de outra coisa, e o valor bate | `is_admin` com `true` ou 1 |
 
 3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, com o [sentido de cada
@@ -143,11 +143,12 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | Nome `token` | `token` | `csrf_token`, que a página precisa levar |
    | Nome `api_token` | `api_token` | `api_token_id`, que é o número dele |
    | Valor com forma de CPF | `529.982.247-25` | `529.982.247-24`, com um dígito errado, e `52998224725`, que pode ser um pedido |
+   | Valor com forma de chave privada | O começo do PEM e 40 letras de base64 | Um certificado, uma chave pública e um molde, como `YOUR_PRIVATE_KEY` |
    | Os dois, na flag de administrador | `is_admin: true` | `is_admin: false`, e `isAdminRoute: true`, que é de uma tela |
 
    O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras que só olham o nome,
    em `findings.rs`. Numa regra com os dois, quem diz que valor conta é a expressão regular, mas nulo, objeto e um texto
-   que é rótulo de tradução nunca contam.
+   sem algarismo debaixo de uma chave como `errors` nunca contam.
 
    Se a regra ainda acha um nome parecido, como `api_token_id`, acrescente a `unless_words` a palavra que o explica. Ela
    vale para toda regra que olha o nome da chave. **Prefira a palavra composta à curta:** `id` calaria `id_token`, que é
@@ -173,9 +174,10 @@ usar a opção de regras próprias (planejada), com o arquivo fora do repositór
 O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, que ficam em outros projetos e ainda não
 existem. Quando existirem:
 
-- **Acrescentar uma regra** não quebra nenhum dos dois, se ela usa os campos que já estão no formato.
-- **Mudar o formato,** com um campo novo, renomeado ou com outro sentido, quebra quem o lê: um campo desconhecido recusa
-  o arquivo. A mudança tem a issue dela, e o pull request diz o que cada projeto precisa mudar.
+- **Acrescentar uma regra** não quebra nenhum dos dois, se ela usa os campos e as construções de expressão regular que já
+  estão no formato.
+- **Mudar o formato,** com um campo novo, renomeado ou com outro sentido, ou com uma construção nova nas expressões,
+  quebra quem o lê: um campo ou uma construção desconhecida recusa o arquivo. A mudança tem a issue dela, e o pull request diz o que cada projeto precisa mudar.
 - **Renomear ou apagar uma regra** muda a saída do `hydraleak`, que traz o nome da regra em cada achado. Quem filtra o
   JSONL por esse nome para de achar o que procurava. Registre no changelog, na linha "Para quem usa".
 
@@ -208,6 +210,9 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
   ou um número montado pelo próprio teste a partir de uma base inventada.
 - **Senhas, hashes e tokens:** de um usuário fictício, fixos no código do lab, e nunca usados em outro lugar. Um hash
   gerado a cada execução mudaria o HTML.
+- **Chaves privadas:** 40 letras de base64 inventadas, nunca uma chave gerada. O `gitleaks` recusa o texto inteiro de uma
+  chave. No `rules.yaml`, o exemplo não tem a última linha, e nenhum texto depois dele acaba em `KEY` e cinco traços.
+  Num teste em Rust, o nome do bloco fica numa variável, como na função `pem`, de `findings.rs`.
 
 O `gitleaks` roda em todo commit local e nos commits de cada pull request, e um token fictício com cara de verdadeiro
 pode fazê-lo recusar. Ele aceitou os do lab do Inertia: um hash bcrypt e um `remember_token` escrito em palavras. Se

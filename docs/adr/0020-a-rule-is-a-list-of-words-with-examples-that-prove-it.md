@@ -6,7 +6,8 @@ Aceito (2026-12-28). Emendado no mesmo dia: entram as regras que olham a forma d
 está decidido quando a `version` sobe. No mesmo dia: uma regra pode olhar o nome da chave e a forma do valor juntos, e a
 primeira é a da flag de administrador. Ainda no mesmo dia: o texto `undefined` também não conta numa regra de nome.
 Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo dia: o identificador de uma chave é
-calado em dois.
+calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressões aceitam quebra de linha e tabulação, e
+o rótulo de tela só cala uma regra de valor se o texto não tem algarismo.
 
 ## Contexto
 
@@ -74,18 +75,29 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
 - **Só um texto é comparado,** quando a regra não diz o nome da chave. Um número JSON não: um CPF que começa por zero já
   perdeu o zero, e completar com zeros faria de 1% dos horários um CPF.
 - **As expressões usam um subconjunto que Rust, Go e Java leem igual.** Pode: texto em ASCII, `\` antes de pontuação
-  (menos `<` e `>`), `[...]`, `(?:...)`, `|`, `?`, `*`, `+` e `{n,m}` até 1000, sem zero à esquerda. Não pode: `^`, `$`,
-  `.` sem barra, `\d`, `\w`, `\s`, `(?i)`, `[^...]`, `&&` e um grupo repetido, que estourou a pilha do Java num teste.
-  `value_pattern.rs` recusa o que não está na lista.
+  (menos `<` e `>`), `\n`, `\r`, `\t`, `[...]`, `(?:...)`, `|`, `?`, `*`, `+` e `{n,m}` até 1000, sem zero à esquerda.
+  Não pode: `^`, `$`, `.` sem barra, `\d`, `\w`, `\s`, `(?i)`, `[^...]`, `&&` e um grupo repetido, que estourou a pilha
+  do Java num teste. `value_pattern.rs` recusa o que não está na lista.
 - **O CPF só é achado com pontos e traço,** e se os dígitos verificadores batem. Um em cada cem números de 11 dígitos
   passa na conta: numa página com 200 telefones, isso daria ao menos um falso em 87% dos sorteios.
 - **`unless_words` não vale aqui:** uma palavra como `name` explica um nome, e não muda o que o valor é.
-  `interface_text` vale, com as duas condições do rótulo de tela.
+  `interface_text` só cala um texto sem algarismo, como um e-mail de exemplo num `placeholder`. O espaço não conta: uma
+  chave privada tem espaço e não é um rótulo.
+- **Uma chave privada é achada pelo começo, com 40 letras de base64 em seguida.** A última linha não é exigida, porque
+  uma chave cortada ainda entrega uma parte. A quebra de linha pode ser de verdade, estar escrita como `\n` no texto,
+  ter virado espaço ou ter sumido. O outro caminho era trocar toda quebra por espaço antes de comparar. Cada leitor
+  teria de repetir esse passo, e um que não confere os exemplos deixaria de achar a chave sem ninguém notar. Em base64,
+  o começo do PEM e o nome `PRIVATE KEY` bastam, seguidos de 100 letras: o molde de uma chave tem menos.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
   [e-mail](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address) e a [conta do
-  CPF](http://web.archive.org/web/20230114144555/http://www.receita.fazenda.gov.br/aplicacoes/atcta/cpf/funcoes.js).
+  CPF](http://web.archive.org/web/20230114144555/http://www.receita.fazenda.gov.br/aplicacoes/atcta/cpf/funcoes.js). As
+  da chave privada, em 2026-12-29: a [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468), o
+  [OpenSSL](https://docs.openssl.org/master/man1/openssl-format-options/), a [chave antiga com
+  senha](https://docs.openssl.org/master/man3/PEM_read_bio_PrivateKey/), o
+  [OpenSSH](https://github.com/openssh/openssh-portable/blob/V_10_0_P1/sshkey.c#L72) e o
+  [PGP](https://www.rfc-editor.org/rfc/rfc9580).
 
 ### Uma regra que olha a chave e o valor
 
@@ -95,8 +107,8 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
 - **O valor que conta é o que casa com a expressão,** e a lista de valores das regras de nome não vale aqui. Um booleano
   ou um número é comparado como o JSON o escreve.
 - **Nulo e objeto não contam,** e uma lista conta uma vez, na chave dela, se um item casa.
-- **`unless_words` vale, porque a regra olha o nome.** `interface_text` só cala um texto: um `true` do JSON não é rótulo
-  de tela.
+- **`unless_words` vale, porque a regra olha o nome.** `interface_text` só cala um texto sem algarismo: um `true` do
+  JSON não é rótulo de tela.
 - **Os exemplos são pedaços de payload, e quem os prova é a própria busca.** Assim o arquivo mostra também o valor que
   não é achado, como `is_admin: false`.
 
@@ -151,9 +163,9 @@ outro ataque.
   chave](https://github.com/googleapis/google-auth-library-python/blob/2ea24b03436765fa3cf279ce148482ff6332136b/google/auth/crypt/base.py#L74-L111),
   e `encryption_key_id`. Numa leitura igual à do token, no mesmo dia, nenhum de 113 trechos com esses nomes mostra a
   própria chave, e 31 não dizem o que o campo guarda. Os 53 de `private_key_id` são todos de documentação. Um nome como
-  `SSH_PRIVATE_KEY_ID_RSA`, em que `id_rsa` é o arquivo da chave, também passa calado: a busca do GitHub deu 29 arquivos
-  com nomes assim, contra 187 mil com `private_key_id`. A palavra `key_id` calaria também `secret_key_id` e
-  `secret_access_key_id`, em que o campo é o segredo em 18 de 57 trechos e em 28 de 63.
+  `SSH_PRIVATE_KEY_ID_RSA`, em que `id_rsa` é o arquivo da chave, também é calado, e a chave ali só é achada pela forma:
+  a busca do GitHub deu 29 arquivos com nomes assim, contra 187 mil com `private_key_id`. A palavra `key_id` calaria
+  também `secret_key_id` e `secret_access_key_id`, em que o campo é o segredo em 18 de 57 trechos e em 28 de 63.
 - **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
   `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
@@ -167,17 +179,20 @@ outro ataque.
 - **O e-mail da própria conta é achado.** O kit do Laravel manda a conta logada em toda página, então toda página com
   login de um app feito com ele sai com o código 1.
 - **Passam calados nas regras de valor** o CPF só com dígitos, que Pix e Mercado Pago usam, um token depois de `Bearer`,
-  "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, e um e-mail sem algarismo debaixo de
-  `errors`.
+  "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, um e-mail sem algarismo debaixo de
+  `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, num JSON guardado como texto, no
+  formato do PuTTY ou do PGP com um cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a
+  quebra no meio de `PRIVATE KEY`.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
   casaria.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
-  `--release`, uma página com um valor só, de 10 MiB, levou até 3 segundos.
+  `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de arquivo como
-  `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da
-  Stripe, que manda `client_secret`.
+  `logo@2x.png`, um molde de chave privada com 40 letras seguidas no lugar dela, contando a barra e o `n` de uma quebra
+  escrita como `\n`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
+  pagamento da Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
@@ -185,9 +200,13 @@ outro ataque.
   respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
   exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase e
   da AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois
-  tetos são uma escolha.
+  tetos são uma escolha. A regra da chave privada entrou depois dessa medição. Em 2026-12-29, ela foi testada com 106
+  chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos
+  parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro antes e uma depois. Em base64, achou 102.
+  Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo resultado em Rust, Go e Java, com 882 valores.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
-  campo novo sobe a `version`. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
+  campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
+  arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
 - Com letras raras do Unicode, um leitor em Go ou em Java pode comparar diferente.
 
 ## Rever quando
