@@ -1,0 +1,27 @@
+name: hydraleak-lab-nuxt
+
+x-app: &app
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/safe-account').then((page) => process.exit(page.ok ? 0 : 1), () => process.exit(1))"]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+services:
+  nuxt-3:
+    <<: *app
+    build:
+      context: .
+      args:
+        NUXT: nuxt-3
+    ports:
+      - "127.0.0.1:8133:3000"
+
+  nuxt-4:
+    <<: *app
+    build:
+      context: .
+      args:
+        NUXT: nuxt-4
+    ports:
+      - "127.0.0.1:8134:3000"

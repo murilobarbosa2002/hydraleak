@@ -27,3 +27,5 @@ Thumbs.db
 # Node (só os apps de labs/)
 node_modules/
 .next/
+.nuxt/
+.output/
