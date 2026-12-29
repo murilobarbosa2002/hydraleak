@@ -7,7 +7,8 @@ novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, 
 padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte,
 como a de espera do Next.js, e essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada
 conta como não lida. Emendado (2026-12-29): uma página com um componente do Livewire que carrega depois também é
-examinada em parte, e também uma página reconhecida que parece cortada.
+examinada em parte, e também uma página reconhecida que parece cortada. No mesmo dia: a página do Nuxt que só traz o
+endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes.
 
 ## Contexto
 
@@ -57,9 +58,9 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia, o Livewire
-3 e 4 e o Next.js com Pages Router, e não para o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a
-indicação da lista do `wordlists-pt-br` não têm código.
+**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para todos os frameworks
+lidos. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do `wordlists-pt-br` não têm
+código.
 
 ### A página salva
 
@@ -122,10 +123,13 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 ### A página que só traz o endereço dos dados
 
 - **Ela sai como "examinada em parte",** com o endereço. O que veio no HTML é examinado como em qualquer página.
+- **O endereço sai sem o que vem depois do `?`.** O Nuxt copia para ele a query string da página, que pode levar um
+  token, e a mensagem vai para o log do CI. O que se perde: quem quer ler o arquivo de uma página com query string pega
+  o endereço inteiro no código-fonte.
 - **O código é `2` se não houver achado.**
 - **O programa nunca busca esse endereço.** Quem escolhe o que é requisitado é quem testa.
-- **Se o HTML traz os dados e também o endereço,** como no Nuxt 4 com `payloadExtraction` em `'client'`, nada falta, e a
-  página conta como lida.
+- **Se o HTML traz os dados e também o endereço,** nada falta, e a página conta como lida. Nenhuma versão lida do Nuxt
+  faz isso: com `payloadExtraction` em `'client'`, na 4, os dados vão no HTML, sem o endereço.
 
 ### A página que só traz o nome dos dados
 
@@ -142,8 +146,9 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
 - **Basta o nome.** Um dado com esse nome já no HTML não muda nada: o navegador o pede de novo, e a resposta não está na
   página.
 - **"Não lida" vence.** Se outra parte da página não foi lida, ela conta como não lida, e a mensagem diz as duas coisas.
-- **A mensagem mostra no máximo dez nomes de cada caso,** e quantos faltam. Um nome em branco ou com mais de 100 bytes
-  na tela sai como `(nome omitido)`. Os dois números são uma escolha.
+- **A mensagem mostra no máximo dez nomes de cada caso,** e quantos faltam. Um nome em branco ou com mais de 500 bytes
+  na tela sai como `(nome omitido)`. Os dois números são uma escolha. O segundo era 100, e o endereço de uma rota
+  comprida passava dele.
 - **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
   aparece.
 - **Um componente do Livewire com `lazy` ou `defer` também deixa a página "examinada em parte",** com o nome dele. O que
@@ -175,7 +180,8 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - **Uma página de espera do Next.js também nunca sai com `0`.** Uma página estática que busca tudo numa API sai: ela não
   diz que falta algo.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
-  vazamento. Passar ao programa um `_payload.json` já salvo não está decidido.
+  vazamento. Uma rota `swr` sem nenhuma busca também traz o endereço, e sai em parte sem que falte nada. Passar ao
+  programa um `_payload.json` já salvo não está decidido.
 - **O HTML permite omitir o `</html>`.** Uma página completa e sem essa tag sai com `2` se não houver achado, e também
   um pedaço de página salvo à mão ou um arquivo que não é HTML, como um JSON. Em 2026-12-29, de 218 projetos públicos no
   GitHub com Livewire ou Inertia, um tinha páginas sem a tag. O Next.js ficou fora dessa conta. Um `</html>` em qualquer

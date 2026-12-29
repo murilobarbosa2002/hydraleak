@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::extraction::Unreadable;
 use crate::visible_text::is_visible;
 
-const MOST_STEPS_IN_A_PATH: usize = 127;
+pub(crate) const MOST_STEPS_IN_A_PATH: usize = 127;
 
 #[derive(Clone, Copy)]
 enum Step<'a> {
@@ -37,6 +37,17 @@ impl<'a> Place<'a, '_> {
                 Step::Item(item) => format!("[{item}]"),
             })
             .collect()
+    }
+
+    pub(crate) fn is_on_the_way_to(&self, paths: &[&[&str]]) -> bool {
+        paths.iter().any(|path| {
+            self.steps.len() <= path.len()
+                && self
+                    .steps
+                    .iter()
+                    .zip(*path)
+                    .all(|(step, name)| matches!(step, Step::Key(key) if key == name))
+        })
     }
 
     pub(crate) fn depth(&self) -> usize {

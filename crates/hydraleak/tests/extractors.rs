@@ -7,12 +7,14 @@ use hydraleak::findings::PageSearch;
 use hydraleak::framework::Framework;
 use hydraleak::places::pick_from_places;
 use hydraleak::rules::Rules;
+use serde_json::json;
 
 fn folder_of(framework: Framework) -> &'static str {
     match framework {
         Framework::Inertia => "inertia",
         Framework::Livewire => "livewire",
         Framework::NextPagesRouter => "next-pages-router",
+        Framework::Nuxt => "nuxt",
     }
 }
 
@@ -139,7 +141,12 @@ fn find_in_page(html: &str, framework: Framework) -> Vec<(String, String)> {
     let mut search = PageSearch::new(&rules);
     readings
         .into_iter()
-        .flat_map(|reading| search.find_in(&reading.unwrap().content).unwrap())
+        .flat_map(|reading| {
+            let payload = reading.unwrap();
+            search
+                .find_in(&payload.content, payload.data_starts_at)
+                .unwrap()
+        })
         .map(|finding| (finding.rule.id.clone(), finding.path.unwrap()))
         .collect()
 }
@@ -244,6 +251,132 @@ fn the_leaky_page_of_next_gives_these_findings() {
         .find(|(name, _)| name == "next-16-leaky.html")
         .unwrap();
     assert_eq!(find_in_page(&html, Framework::NextPagesRouter), expected);
+}
+
+#[test]
+fn the_leaky_pages_of_nuxt_give_these_findings() {
+    let user = [
+        ("cpf-value", "document"),
+        ("email-value", "email"),
+        ("password", "password"),
+        ("password-hash-value", "password"),
+        ("access-token", "remember_token"),
+    ];
+    let customer = [
+        ("cpf-value", "document"),
+        ("email-value", "email"),
+        ("admin-flag", "is_admin"),
+        ("password", "password"),
+        ("password-hash-value", "password"),
+        ("access-token", "remember_token"),
+    ];
+    let only_the_password = [
+        ("password", "password"),
+        ("password-hash-value", "password"),
+    ];
+    let pages: BTreeMap<String, String> = read_saved_pages()
+        .remove("nuxt")
+        .unwrap()
+        .into_iter()
+        .collect();
+    let of_nuxt_3 = r#"data["$fyRCa5Cs-28W6lmeGPCuxrez96sTZuH4XFNKcNIGY7ks"]"#;
+    let of_nuxt_4 = r#"data["$f2ajnhr9hb5apt"]"#;
+    let error_of_nuxt_3 = r#"_errors["$fbNdAtvMtete6I25ArZ3Llgr2tayAkzwwWIJvAKF6V3A"]"#;
+    let error_of_nuxt_4 = r#"_errors["$fqjc8ezqpeabi"]"#;
+    let server_component = "data.UserCard_xMHFn0FBrFQJVc8z6HZ7GLWezPaK3u467HocGBrTsE";
+    let state = ("state", &[("access-token", "accessToken")][..]);
+    for (name, places) in [
+        (
+            "nuxt-3-leaky.html",
+            vec![
+                (&*format!("{of_nuxt_3}.orders[0].customer"), &customer[..]),
+                (&format!("{of_nuxt_3}.user"), &user),
+                state,
+            ],
+        ),
+        (
+            "nuxt-4-leaky.html",
+            vec![
+                (&*format!("{of_nuxt_4}.orders[0].customer"), &customer[..]),
+                (&format!("{of_nuxt_4}.user"), &user),
+                state,
+            ],
+        ),
+        (
+            "nuxt-3-failed-leaky.html",
+            vec![(&*format!("{error_of_nuxt_3}.data.data.user"), &user[..])],
+        ),
+        (
+            "nuxt-4-failed-leaky.html",
+            vec![(&*format!("{error_of_nuxt_4}.data.data.user"), &user[..])],
+        ),
+        (
+            "nuxt-4-server-component-leaky.html",
+            vec![(&*format!("{server_component}.params.props.user"), &user[..])],
+        ),
+        (
+            "nuxt-4-shared-leaky.html",
+            vec![("data.account.user", &only_the_password[..])],
+        ),
+    ] {
+        let expected: Vec<_> = places
+            .into_iter()
+            .flat_map(|(place, found)| {
+                found
+                    .iter()
+                    .map(move |(rule, field)| ((*rule).to_owned(), format!("{place}.{field}")))
+            })
+            .collect();
+        assert_eq!(
+            find_in_page(&pages[name], Framework::Nuxt),
+            expected,
+            "{name}"
+        );
+    }
+    let leaky = pages.keys().filter(|name| name.ends_with("-leaky.html"));
+    assert_eq!(leaky.count(), 6);
+}
+
+#[test]
+fn what_failed_in_nuxt_is_data_and_not_text_of_the_screen() {
+    let list = json!([
+        {"error": 1, "_errors": 3},
+        {"data": 2},
+        r#"{"user":{"email":"ana@loja.exemplo"},"errors":{"password":"A senha é obrigatória"}}"#,
+        {"account": 4},
+        ["NuxtError", 5],
+        {"data": 6},
+        {"email": 7},
+        "bruno@loja.exemplo"
+    ]);
+    let html = format!(r#"<script id="__NUXT_DATA__">{list}</script>"#);
+    let expected = [
+        ("email-value", "_errors.account.data.email"),
+        ("email-value", "error.data.user.email"),
+    ]
+    .map(|(rule, path)| (rule.to_owned(), path.to_owned()));
+    assert_eq!(find_in_page(&html, Framework::Nuxt), expected);
+}
+
+#[test]
+fn the_shared_object_of_nuxt_comes_out_once_with_a_date_and_a_list() {
+    let html = read_saved_pages()
+        .remove("nuxt")
+        .unwrap()
+        .into_iter()
+        .find(|(name, _)| name == "nuxt-4-shared-leaky.html")
+        .unwrap()
+        .1;
+    let Extraction::Recognized(readings) = Framework::Nuxt.extract(&html) else {
+        panic!("a página não foi reconhecida");
+    };
+    let account = &readings[0].as_ref().unwrap().content["data"]["account"];
+    assert_eq!(account["user"]["createdAt"], "2026-01-15T12:00:00.000Z");
+    assert_eq!(account["user"]["roles"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        account["orders"][0],
+        json!({"id": 104, "note": "Entrega expressa", "customer": null})
+    );
 }
 
 #[test]

@@ -3,8 +3,8 @@
 Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
 [`README.md`](../../README.md).
 
-**Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router,** com `--html`, e
-aplica as regras. O que está marcado como planejado não tem código.
+**Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
+com `--html`, e aplica as regras. O que está marcado como planejado não tem código.
 
 ## O fluxo de dados
 
@@ -48,6 +48,9 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como uma página do Inertia é reconhecida e lida | `src/inertia.rs`: `extract` |
 | Como uma página do Livewire 3 e 4 é reconhecida e lida, e como o par dele é desfeito | `src/livewire.rs`: `extract` |
 | Como uma página do Next.js com Pages Router é reconhecida e lida | `src/next_pages_router.rs`: `extract` |
+| Como uma página do Nuxt 3 e 4 é reconhecida e lida, com a configuração pública e o endereço dos dados | `src/nuxt.rs`: `extract` |
+| Como a lista do Nuxt vira o dado, ou os limites da montagem | `src/devalue.rs`: `Unfolder` |
+| O que é um literal JavaScript simples | `src/javascript_literal.rs`: `write_as_json` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
@@ -82,7 +85,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
@@ -155,14 +158,16 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-O maior arquivo de `src/` é o `rules.rs`, com cerca de 330 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
-irmão, mostra como um cresce: o
+O maior arquivo de `src/` é o `devalue.rs`, com cerca de 400 linhas de código, fora os testes. O `wlbr`, o CLI do
+projeto irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
 
 - Comportamento novo nasce no seu próprio módulo, e quem já existe recebe a chamada.
 - O `main.rs` só despacha: ler as URLs, baixar e relatar ganham cada um o seu arquivo.
 - O extrator de um framework que passa a ter partes, como a leitura dos pedaços do RSC, vira uma pasta com o nome dele.
+  Uma parte que lê um formato de fora dele, como a lista da biblioteca `devalue` ou um literal JavaScript, fica num
+  módulo em `src/`.
 - A divisão de um arquivo tem a issue dela. Não adiante um pedaço numa issue de outro assunto.
 - Mova primeiro e mude depois, em commits separados ([testes](testing.md#refatorar-com-segurança)).
 - Não abra uma refatoração de um arquivo grande junto com uma correção.

@@ -59,8 +59,9 @@ As outras olham o nome.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
   como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
-  tela. Uma senha só de letras ali dentro também passa calada. Para as regras que olham o valor, sozinho ou junto com o
-  nome, basta um algarismo para ele deixar de ser um rótulo.
+  tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
+  contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um
+  algarismo para ele deixar de ser um rótulo.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
   endereço `otpauth://` também.
@@ -72,8 +73,7 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 
 ## Como conferir um achado
 
-**Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router. O que esta seção diz do
-Nuxt é planejado.
+**Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
 do caminho, como `password`, e responda:
@@ -81,7 +81,8 @@ do caminho, como `password`, e responda:
 1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` ou um `secret_key_id` pode
    ser só o identificador, um `tokenSecret` pode ser o nome de um segredo guardado em outro lugar, um JWT pode ser uma
    chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um achado em `query` só repete a URL que você
-   pediu, a não ser que o servidor ponha algo ali.
+   pediu, a não ser que o servidor ponha algo ali. No Nuxt, o que está em `config.public` vai para todo mundo de
+   propósito, e a chave `anon` do Supabase, do formato antigo, é um JWT. O que não pode estar ali é um segredo.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
@@ -94,8 +95,11 @@ sempre o do componente: um que carrega depois conta duas vezes, uma pelo `wire:s
 caminho que começa por `data.forMount` é um parâmetro de um componente que carrega depois, e está em base64, no
 `x-intersect` ou no `x-init` da tag.
 
-No Nuxt, o número ao lado da chave não é o valor, e sim a posição dele na lista
-([fontes](../framework-sources.md#nuxt)).
+No Nuxt, o caminho também é o do dado. No código-fonte, o número ao lado da chave não é o valor, e sim a posição dele na
+lista, contada do zero ([fontes](../framework-sources.md#nuxt)). O nome depois de `data`, como em
+`data["$f2ajnhr9hb5apt"]`, é o que o Nuxt deu à busca: procure por ele, ou dê o seu com `useAsyncData('conta', ...)`. Um
+`state.accessToken` está escrito como `$saccessToken`. Um caminho que começa por `config` está no outro `<script>`, em
+`window.__NUXT__.config`. O mesmo objeto em dois lugares sai uma vez só, e o conserto pode ter de ser feito nos dois.
 
 Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave, um token ou o segredo do segundo fator que já
 foi numa página precisa ser trocado. Não use uma credencial achada para entrar no sistema ([aspectos

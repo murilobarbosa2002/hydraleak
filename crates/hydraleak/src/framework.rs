@@ -2,16 +2,23 @@ use crate::extraction::Extraction;
 use crate::inertia;
 use crate::livewire;
 use crate::next_pages_router;
+use crate::nuxt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Framework {
     Inertia,
     Livewire,
     NextPagesRouter,
+    Nuxt,
 }
 
 impl Framework {
-    pub const ALL: [Self; 3] = [Self::Inertia, Self::Livewire, Self::NextPagesRouter];
+    pub const ALL: [Self; 4] = [
+        Self::Inertia,
+        Self::Livewire,
+        Self::NextPagesRouter,
+        Self::Nuxt,
+    ];
 
     #[must_use]
     pub fn name(self) -> &'static str {
@@ -19,6 +26,7 @@ impl Framework {
             Self::Inertia => "Inertia",
             Self::Livewire => "Livewire",
             Self::NextPagesRouter => "Next.js (Pages Router)",
+            Self::Nuxt => "Nuxt",
         }
     }
 
@@ -28,6 +36,7 @@ impl Framework {
             Self::Inertia => inertia::extract(html),
             Self::Livewire => livewire::extract(html),
             Self::NextPagesRouter => next_pages_router::extract(html),
+            Self::Nuxt => nuxt::extract(html),
         }
     }
 }

@@ -3,8 +3,9 @@
 Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o que ele faz. Quem vai mudar o código lê as
 [convenções](../contributing/README.md).
 
-**Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router,** com `--html`, e
-aplica as regras. Ele não baixa páginas, e nenhuma versão foi publicada. Cada seção diz em que situação está.
+**Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
+com `--html`, e aplica as regras. Ele não baixa páginas, e nenhuma versão foi publicada. Cada seção diz em que situação
+está.
 
 ## As páginas
 

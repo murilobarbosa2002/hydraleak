@@ -63,6 +63,9 @@ crates/hydraleak/
   src/inertia.rs              o extrator do Inertia
   src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router
+  src/nuxt.rs                 o extrator do Nuxt 3 e 4
+  src/devalue.rs              a lista do Nuxt, desfeita com os limites dela
+  src/javascript_literal.rs   um literal JavaScript simples, escrito como JSON
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
   src/key_words.rs            um nome de chave partido em palavras

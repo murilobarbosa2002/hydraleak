@@ -1,9 +1,10 @@
 use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
+use crate::nuxt::START_OF_THE_CONFIG;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnreadFramework {
     NextAppRouter,
-    Nuxt,
+    NuxtInJavaScript,
     OldLivewire,
     SvelteKit,
     Angular,
@@ -21,12 +22,13 @@ enum Mark {
     Class(&'static str),
     ScriptId(&'static str),
     ScriptCode(&'static str),
+    ScriptCodeUnlessItStartsWith(&'static str, &'static str),
 }
 
 impl UnreadFramework {
     pub const ALL: [Self; 10] = [
         Self::NextAppRouter,
-        Self::Nuxt,
+        Self::NuxtInJavaScript,
         Self::OldLivewire,
         Self::SvelteKit,
         Self::Angular,
@@ -42,7 +44,7 @@ impl UnreadFramework {
         match self {
             Self::OldLivewire => "Livewire (2 ou anterior)",
             Self::NextAppRouter => "Next.js (App Router)",
-            Self::Nuxt => "Nuxt",
+            Self::NuxtInJavaScript => "Nuxt (payload em JavaScript)",
             Self::SvelteKit => "SvelteKit",
             Self::Angular => "Angular",
             Self::SolidStart => "SolidStart",
@@ -60,10 +62,8 @@ impl UnreadFramework {
                 Mark::ScriptCode("self.__next_f"),
                 Mark::Attribute("data-next-flight"),
             ],
-            Self::Nuxt => &[
-                Mark::ScriptId("__NUXT_DATA__"),
-                Mark::Attribute("data-nuxt-data"),
-                Mark::ScriptCode("window.__NUXT__"),
+            Self::NuxtInJavaScript => &[
+                Mark::ScriptCodeUnlessItStartsWith("window.__NUXT__", START_OF_THE_CONFIG),
                 Mark::IdWith("__nuxt", "data-server-rendered"),
             ],
             Self::SvelteKit => &[
@@ -129,13 +129,16 @@ impl Mark {
                 .attribute("class")
                 .is_some_and(|classes| classes.split_whitespace().any(|one| one == *class)),
             Self::ScriptId(id) => tag.is_a(SCRIPT) && has_id(id),
-            Self::ScriptCode(_) => false,
+            Self::ScriptCode(_) | Self::ScriptCodeUnlessItStartsWith(..) => false,
         }
     }
 
     fn is_in_code(&self, code: &str) -> bool {
         match self {
             Self::ScriptCode(mark) => code.contains(mark),
+            Self::ScriptCodeUnlessItStartsWith(mark, start) => {
+                code.contains(mark) && !code.trim_start().starts_with(start)
+            }
             Self::Attribute(_)
             | Self::TagWith(..)
             | Self::IdWith(..)
@@ -151,7 +154,7 @@ impl Mark {
             Self::TagWith(tag_name, _) => has_name(&format!("<{tag_name}")),
             Self::IdWith(id, name) => tag.contains(id) && has_name(name),
             Self::Class(value) | Self::ScriptId(value) => tag.contains(value),
-            Self::ScriptCode(_) => false,
+            Self::ScriptCode(_) | Self::ScriptCodeUnlessItStartsWith(..) => false,
         }
     }
 }
@@ -166,14 +169,14 @@ fn holds_code(script: &Tag) -> bool {
 #[cfg(test)]
 mod tests {
     use super::UnreadFramework::{
-        Angular, Astro, Leptos, NextAppRouter, Nuxt, OldLivewire, ReactOnRails,
+        Angular, Astro, Leptos, NextAppRouter, NuxtInJavaScript, OldLivewire, ReactOnRails,
         RemixAndReactRouter, SolidStart, SvelteKit,
     };
     use super::*;
 
-    const PAGES: [(UnreadFramework, &str); 32] = [
+    const PAGES: [(UnreadFramework, &str); 30] = [
         (
-            Nuxt,
+            NuxtInJavaScript,
             r#"<div data-server-rendered="true" id="__nuxt"></div><script defer src="/_nuxt/static/1/a/state.js"></script>"#,
         ),
         (
@@ -185,7 +188,7 @@ mod tests {
             r#"<div class="js-react-on-rails-component" style="display:none" data-props="{&quot;a&quot;:1}"></div>"#,
         ),
         (
-            Nuxt,
+            NuxtInJavaScript,
             r#"<script type="text/javascript">window.__NUXT__={data:[]}</script>"#,
         ),
         (
@@ -209,20 +212,12 @@ mod tests {
             r#"<template data-next-flight='[1,"a"]'></template>"#,
         ),
         (
-            Nuxt,
-            r#"<script type="application/json" data-nuxt-data="nuxt-app" data-ssr="true" id="__NUXT_DATA__">[]</script>"#,
-        ),
-        (
-            Nuxt,
-            r#"<script type="application/json" data-nuxt-data="loja" data-ssr="true">[]</script>"#,
-        ),
-        (
-            Nuxt,
-            "<script>window.__NUXT__={};window.__NUXT__.config={public:{}}</script>",
-        ),
-        (
-            Nuxt,
+            NuxtInJavaScript,
             r#"<script>window.__NUXT__=(function(a){return {data:[a]}}("a"))</script>"#,
+        ),
+        (
+            NuxtInJavaScript,
+            r#"<script type="module">import p from "/_payload.js";window.__NUXT__={...p,...({state:{}})}</script>"#,
         ),
         (
             SvelteKit,
@@ -314,7 +309,7 @@ mod tests {
             assert_eq!(find_unread_frameworks(&page), [framework], "{page}");
         }
         let page = "<svg><path><script>window.__NUXT__={icon:'<svg></svg>'}</script>";
-        assert_eq!(find_unread_frameworks(page), [Nuxt]);
+        assert_eq!(find_unread_frameworks(page), [NuxtInJavaScript]);
     }
 
     #[test]
@@ -350,6 +345,9 @@ mod tests {
             "<script>window._$HY||(e=>{})();_$HY={events:[]}</script>",
             r#"<script src="/__sveltekit_1a2b.js"></script>"#,
             r#"<div id="__nuxt"></div>"#,
+            "<script>window.__NUXT__={};window.__NUXT__.config={public:{}}</script>",
+            "<script>\nwindow.__NUXT__={};window.__NUXT__.config={public:{}}</script>",
+            r#"<script type="application/json" data-nuxt-data="a" id="__NUXT_DATA__">[]</script>"#,
             r#"<div data-server-rendered="true" id="app"></div>"#,
             r#"<script type="module">window.__reactRouterContext&&window.__reactRouterContext.isSpaMode</script>"#,
             "",
@@ -377,7 +375,10 @@ mod tests {
                 ReactOnRails,
             ),
             (r#"<astro-island uid="a" comp"#, Astro),
-            (r#"<div data-server-rendered="true" id="__nuxt" cl"#, Nuxt),
+            (
+                r#"<div data-server-rendered="true" id="__nuxt" cl"#,
+                NuxtInJavaScript,
+            ),
         ] {
             assert_eq!(find_unread_frameworks(page), [framework], "{page}");
         }
