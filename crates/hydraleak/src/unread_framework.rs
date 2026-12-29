@@ -315,6 +315,16 @@ mod tests {
     }
 
     #[test]
+    fn a_drawing_without_a_closing_tag_does_not_hide_the_mark() {
+        for (framework, page) in PAGES {
+            let page = format!("<svg><title>Loja</svg>{page}");
+            assert_eq!(find_unread_frameworks(&page), [framework], "{page}");
+        }
+        let page = "<svg><path><script>window.__NUXT__={icon:'<svg></svg>'}</script>";
+        assert_eq!(find_unread_frameworks(page), [Nuxt]);
+    }
+
+    #[test]
     fn a_page_that_only_talks_about_a_mark_is_not_confused() {
         for (_, page) in PAGES {
             let as_text = page.replace('&', "&amp;").replace('<', "&lt;");

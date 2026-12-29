@@ -75,6 +75,9 @@ em `json_reader.rs`, `places.rs` e `findings.rs`.
   só descartar um `Value` com 20 mil níveis derrubou um programa de teste, numa pilha de 2 MiB, em 2026-12-27.
 - **Um payload enorme não é lido.** Um extrator lê no máximo 10 MiB por página, somando os payloads do framework dele.
   Um JSON hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
+- **Uma busca para a frente não recomeça a cada tag.** Procurar o próximo `</svg>` a cada `<script>` levou 38 segundos
+  numa página de 480 KB feita para isso, e 0,2 segundo com a posição guardada, medido em 2026-12-28. Quem procura guarda
+  a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.
 - **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
   achado deixa de ser escrito quando os nomes nele passam de 10 KiB ou os caminhos da página chegam a 10 MiB. O achado
   sai mesmo assim ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).

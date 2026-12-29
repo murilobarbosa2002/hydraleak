@@ -343,11 +343,57 @@ mod tests {
             "<math><style/></math>",
             "<svg><title>Loja</title></svg>",
             "<svg/>",
+            "<svg><title>Loja</svg>",
+            "<SVG><TITLE>Loja</SVG >",
+            "<svg><style>.a{}</svg>",
+            "<svg><textarea></svg>",
+            "<svg><script>a()</svg>",
+            "<svg><script>a()</SVG >",
+            "<svg><script>a()</svg\n>",
+            "<svg><script>a()</svg\x0C>",
+            "<svg><script>a()</script></svg><svg><script>a()</svg>",
+            "<svg><script/>",
+            "<svg><foreignObject><textarea>use <!-- aqui</textarea></foreignObject></svg>",
+            r#"<svg><foreignObject><style>a:after{content:"<b title='"}</style></foreignObject></svg>"#,
+            "<svg><foreignObject><textarea></foreignObject></svg>",
+            "<math><script></math>",
+            "<svg><title>Loja",
+            r#"<svg><![CDATA[ a>b; c='<i d="'; ]]></svg>"#,
+            r#"<svg><style><![CDATA[ a>b{} c='<i d="'; ]]></style></svg>"#,
         ] {
             for page in [in_an_attribute(payload), in_a_script(payload)] {
-                let props = &read_only_payload(&format!("{drawing}{page}")).content["props"];
+                let page = format!("{drawing}{page}<math></math>");
+                let props = &read_only_payload(&page).content["props"];
                 assert_eq!(props, &json!({"a": 1}), "{drawing}");
             }
+        }
+    }
+
+    #[test]
+    fn a_drawing_left_open_does_not_change_the_text_of_the_payload() {
+        let payload = r#"{"component":"A","props":{"a":"<b>&amp;<\/b><!-- <svg><\/svg></svgs>"}}"#;
+        let page = format!("<svg><g><div id='app'></div>{}", in_a_script(payload));
+        assert_eq!(
+            read_only_payload(&page).content["props"]["a"],
+            "<b>&amp;</b><!-- <svg></svg></svgs>"
+        );
+    }
+
+    #[test]
+    fn a_drawing_does_not_hide_that_the_page_was_cut_inside_the_mark() {
+        for drawing in ["<svg><script/>", "<svg><script>a()</svg>"] {
+            let page = format!("{drawing}<div id='app' data-page='{{");
+            assert_eq!(extract(&page), unreadable(Unreadable::CutShort), "{page}");
+        }
+    }
+
+    #[test]
+    fn a_payload_that_a_drawing_left_open_breaks_is_a_failure_and_not_another_framework() {
+        let whole = in_a_script(r#"{"component":"A","props":{"icon":"<svg></svg>"}}"#);
+        let cut = whole.split_once('A').unwrap().0;
+        for payload in [&whole, cut] {
+            let page = format!("<svg><path>{payload}");
+            assert_eq!(extract(&page), unreadable(Unreadable::CutShort), "{page}");
         }
     }
 
@@ -360,6 +406,22 @@ mod tests {
                 Extraction::AnotherFramework,
                 "{before}"
             );
+        }
+    }
+
+    #[test]
+    fn outside_a_drawing_a_script_does_not_close_in_itself_as_in_a_browser() {
+        let page =
+            in_a_script(r#"{"component":"A","props":{"a":1}}"#).replace("json\">", "json\"/>");
+        assert_eq!(read_only_payload(&page).content["props"]["a"], 1);
+    }
+
+    #[test]
+    fn outside_a_drawing_a_cdata_section_ends_at_the_first_angle_bracket_as_in_a_browser() {
+        let page = in_an_attribute(r#"{"component":"A","props":{"a":1}}"#);
+        for before in ["<![CDATA[>", "<svg></svg><![CDATA[ a>b"] {
+            let payload = read_only_payload(&format!("{before}{page}"));
+            assert_eq!(payload.content["props"]["a"], 1, "{before}");
         }
     }
 

@@ -1,9 +1,14 @@
 use std::borrow::Cow;
+use std::cell::Cell;
+use std::collections::BTreeMap;
 
-use html5gum::{DefaultEmitter, Error, StartTag, State, Token, Tokenizer};
+use html5gum::{
+    DefaultEmitter, Emitter, Error, ForwardingEmitter, StartTag, State, Token, Tokenizer,
+    naive_next_state,
+};
 
 pub const SCRIPT: &str = "script";
-const DRAWINGS: [&[u8]; 2] = [b"svg", b"math"];
+const DRAWINGS: &[&str] = &["svg", "math"];
 
 pub struct Tag(StartTag<usize>);
 
@@ -25,25 +30,96 @@ impl Tag {
     }
 }
 
+struct EmitterWithDrawings<'d> {
+    emitter: DefaultEmitter<usize>,
+    open_drawings: &'d Cell<usize>,
+}
+
+impl ForwardingEmitter for EmitterWithDrawings<'_> {
+    type Token = Token<usize>;
+
+    fn inner(&mut self) -> &mut impl Emitter<Token = Self::Token> {
+        &mut self.emitter
+    }
+
+    fn adjusted_current_node_present_but_not_in_html_namespace(&mut self) -> bool {
+        self.open_drawings.get() > 0
+    }
+}
+
+struct ClosingTags<'h> {
+    html: &'h str,
+    next: BTreeMap<Vec<u8>, Option<usize>>,
+}
+
+impl ClosingTags<'_> {
+    fn is_the_next_of(&mut self, tag_name: &[u8], start: usize) -> bool {
+        let of_a_drawing = DRAWINGS
+            .iter()
+            .filter_map(|drawing| self.find(drawing.as_bytes(), start))
+            .min();
+        self.find(tag_name, start)
+            .is_some_and(|of_the_tag| of_a_drawing.is_none_or(|drawing| of_the_tag < drawing))
+    }
+
+    fn find(&mut self, tag_name: &[u8], start: usize) -> Option<usize> {
+        let known = self.next.get(tag_name).copied().unwrap_or(Some(0));
+        if known.is_none_or(|position| position >= start) {
+            return known;
+        }
+        let bytes = self.html.as_bytes();
+        let next = self
+            .html
+            .get(start..)
+            .unwrap_or_default()
+            .match_indices("</")
+            .map(|(position, _)| start + position)
+            .find(|position| closes(&bytes[position + "</".len()..], tag_name));
+        self.next.insert(tag_name.to_vec(), next);
+        next
+    }
+}
+
+fn closes(tag: &[u8], tag_name: &[u8]) -> bool {
+    tag.split_at_checked(tag_name.len())
+        .is_some_and(|(name, rest)| {
+            name.eq_ignore_ascii_case(tag_name)
+                && rest
+                    .first()
+                    .is_some_and(|byte| byte.is_ascii_whitespace() || b"/>".contains(byte))
+        })
+}
+
 pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
     let mut open_script: Option<(Tag, String)> = None;
-    let mut open_drawings = 0_usize;
+    let open_drawings = Cell::new(0_usize);
+    let mut closing_tags = ClosingTags {
+        html,
+        next: BTreeMap::new(),
+    };
     let mut is_cut_inside_a_tag = false;
     let mut end_of_last_token = 0;
     let mut emitter = DefaultEmitter::<usize>::new_with_span();
     emitter.naively_switch_states(true);
+    let emitter = EmitterWithDrawings {
+        emitter,
+        open_drawings: &open_drawings,
+    };
     let mut tokenizer = Tokenizer::new_with_emitter(html, emitter);
     while let Some(Ok(token)) = tokenizer.next() {
         end_of_last_token = match token {
             Token::StartTag(tag) => {
                 let end = tag.span.end;
-                let is_closed = tag.self_closing && open_drawings > 0;
-                if is_closed {
+                let is_markup_inside = open_drawings.get() > 0
+                    && naive_next_state(&tag.name).is_some()
+                    && (tag.self_closing || !closing_tags.is_the_next_of(&tag.name, end));
+                if is_markup_inside {
                     tokenizer.set_state(State::Data);
                 }
                 if is_drawing(&tag.name) && !tag.self_closing {
-                    open_drawings += 1;
+                    open_drawings.set(open_drawings.get() + 1);
                 }
+                let is_closed = is_markup_inside && tag.self_closing;
                 if *tag.name == *SCRIPT.as_bytes() && !is_closed {
                     open_script = Some((Tag(tag), String::new()));
                 } else {
@@ -56,7 +132,7 @@ pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
                     see(Piece::Script(script, code));
                 }
                 if is_drawing(&tag.name) {
-                    open_drawings = open_drawings.saturating_sub(1);
+                    open_drawings.set(open_drawings.get().saturating_sub(1));
                 }
                 tag.span.end
             }
@@ -83,5 +159,5 @@ pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
 }
 
 fn is_drawing(tag_name: &[u8]) -> bool {
-    DRAWINGS.contains(&tag_name)
+    DRAWINGS.iter().any(|name| *tag_name == *name.as_bytes())
 }

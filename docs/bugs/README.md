@@ -26,6 +26,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Extratores | O nome de um grupo de dados adiados saía como achado | Média | `7b0d322b` | [extractors](extractors.md) |
 | 2026-12-28 | Linha de comando | Uma página cortada antes dos dados passava por limpa | Média | `a5a0418e` | [command-line](command-line.md) |
 | 2026-12-28 | Regras | Uma senha que a aplicação escondeu saía como achado | Média | `95939b17` | [rules](rules.md) |
+| 2026-12-28 | Extratores | Um SVG com o `<title>` sem fechar escondia os dados da página | Média | `e621f52b` | [extractors](extractors.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

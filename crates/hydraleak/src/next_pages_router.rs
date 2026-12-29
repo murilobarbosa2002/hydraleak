@@ -157,6 +157,12 @@ mod tests {
     }
 
     #[test]
+    fn a_drawing_without_a_closing_tag_does_not_hide_the_payload() {
+        let page = in_the_page(r#"{"props":{"a":1}}"#).replace("Ana", "<svg><title>Loja</svg>");
+        assert_eq!(read_only_payload(&page).content["props"]["a"], 1);
+    }
+
+    #[test]
     fn what_the_framework_escapes_comes_out_as_it_was() {
         let json = r#"{"props":{"note":"\u003cmanhã\u003e \u0026 \"água\" \u2028"}}"#;
         let payload = read_only_payload(&in_the_page(json));
