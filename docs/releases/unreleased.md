@@ -48,10 +48,10 @@ lê, com os dados lidos e sem `</html>`, sai como examinada em parte: o corte po
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs`,
 `outcome.rs` e `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia, o Livewire 3 e 4, o Next.js com Pages Router e o Nuxt 3 e 4 são lidos. A opção `--format` e a
-lista de URLs não existem. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou
-no `srcdoc` de um `<iframe>`, e também uma página salva por um navegador, que fecha as tags que faltam. Uma página
-completa sem essa tag sai com 2 se não houver achado.
+**Limites.** Só o Inertia, o Livewire 3 e 4, o Next.js com Pages Router e o Nuxt 3 e 4 são lidos. A lista de URLs não
+existe. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou no `srcdoc` de um
+`<iframe>`, e também uma página salva por um navegador, que fecha as tags que faltam. Uma página completa sem essa tag
+sai com 2 se não houver achado.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão. O limite de 50 MiB
@@ -63,6 +63,33 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 
 **Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
 Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
+
+### O formato `jsonl`
+
+`hydraleak --html conta.html --format jsonl` escreve o resultado com um objeto JSON por linha: cada achado, cada página e
+um resumo no fim.
+
+**Por quê.** O `text` é para pessoas, e pode mudar. Um CI que só quer parar com um achado `high`, ou um programa que
+monta um relatório, precisava separar as colunas dele, e as páginas que não foram lidas só saíam nas mensagens.
+
+**Como funciona.** Toda página tem uma linha, também a que foi lida sem achado, com a situação e os motivos em códigos
+fixos. Sem o resumo, o arquivo está cortado. O arquivo só tem ASCII, e o valor achado nunca sai. As mensagens e os
+códigos de saída são os do `text`.
+
+**Onde está.** `json_lines.rs`, `cli.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e o `id` de cada
+framework, em `framework.rs` e `unread_framework.rs`.
+
+**Limites.** Um `grep` por uma palavra com acento não acha nada no arquivo. O número do payload diz a ordem dele, e não a
+tag da página. Um nome de arquivo que não é um texto válido perde o que não deu para ler.
+
+**Testes.** As linhas exatas de duas páginas do lab, cada situação e cada código, os nomes hostis, a saída fechada, o
+disco cheio no Linux e o `text` e o `jsonl` lado a lado em todas as páginas salvas. O exemplo de CI foi rodado à mão com o
+`jq` 1.8.1.
+
+**Referências.** A emenda no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
+
+**Para quem usa:** a opção `--format` aceita `text`, que continua o padrão, e `jsonl`.
 
 ### O extrator do Inertia
 
@@ -527,8 +554,8 @@ uma página que ninguém examinou passaria por limpa.
 patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
 `add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
 
-**Limites.** Só o `--html` e o formato `text` têm código. Continuam em aberto os campos do JSONL, o formato da linha
-para o `wlbr` e o redirecionamento.
+**Limites.** Só o `--html` e os formatos `text` e `jsonl` têm código. Continua em aberto o formato da linha para o
+`wlbr` e o redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

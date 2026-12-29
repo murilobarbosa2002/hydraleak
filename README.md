@@ -39,12 +39,14 @@ O código de saída é `0` se pelo menos uma página foi lida, nada falhou nem f
 
 **Uma página de um framework da tabela abaixo que ainda não é lido** sai como não lida, se a marca dele for a padrão. Uma de um framework que o programa não conhece, ou que trocou a marca, como um Angular com `APP_ID` próprio, sai como "sem framework conhecido" e, ao lado de uma página lida, não muda o código: leia as mensagens. Se ela não tem `</html>`, parece cortada e conta como não lida. Uma página de um framework que o programa lê, com os dados lidos e sem `</html>`, sai como examinada em parte.
 
+Para outro programa ler, use `--format jsonl`: um objeto JSON por linha, com cada achado, cada página e um resumo no fim ([o formato](docs/reference/output.md#o-formato-jsonl)).
+
 ## O que vem depois (planejado)
 
 - **Uma lista de URLs,** uma por linha, pela entrada padrão. O programa só vai requisitar essas: não segue links, não adivinha caminhos e não varre endereços ([ADR-0016](docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Ele vai examinar uma página por vez, com um limite de requisições configurável. O timeout e um cabeçalho para páginas com login também estão no plano.
 - **Os outros frameworks** da tabela abaixo.
 - **Mais regras:** o CPF só com dígitos, o hash do Django e as chaves da Stripe e do GitHub. As suas próprias regras, num arquivo YAML, também estão no plano.
-- **A opção `--format`,** com `jsonl`, para outro programa ler, e `wlbr`, que escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br). Com `wlbr`, um achado não vai mudar o código de saída.
+- **O formato `wlbr`,** na opção `--format`, que escreve só as rotas e os nomes de campo, nunca os valores, para o `wlbr target`, do [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br). Com `wlbr`, um achado não vai mudar o código de saída.
 
 A [documentação técnica](docs/reference/README.md) detalha a entrada, as saídas, os códigos de saída e o que a ferramenta não vê, e diz o que já existe de cada um.
 

@@ -55,6 +55,22 @@ impl UnreadFramework {
         }
     }
 
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::NextAppRouter => "next-app-router",
+            Self::NuxtInJavaScript => "nuxt-in-javascript",
+            Self::OldLivewire => "old-livewire",
+            Self::SvelteKit => "sveltekit",
+            Self::Angular => "angular",
+            Self::SolidStart => "solidstart",
+            Self::Leptos => "leptos",
+            Self::RemixAndReactRouter => "remix-and-react-router",
+            Self::Astro => "astro",
+            Self::ReactOnRails => "react-on-rails",
+        }
+    }
+
     fn marks(self) -> &'static [Mark] {
         match self {
             Self::OldLivewire => &[Mark::Attribute("wire:initial-data")],
@@ -300,6 +316,25 @@ mod tests {
             );
         }
         assert_eq!(UnreadFramework::ALL.len(), 10);
+    }
+
+    #[test]
+    fn each_framework_has_an_id_for_programs() {
+        assert_eq!(
+            UnreadFramework::ALL.map(UnreadFramework::id),
+            [
+                "next-app-router",
+                "nuxt-in-javascript",
+                "old-livewire",
+                "sveltekit",
+                "angular",
+                "solidstart",
+                "leptos",
+                "remix-and-react-router",
+                "astro",
+                "react-on-rails",
+            ]
+        );
     }
 
     #[test]

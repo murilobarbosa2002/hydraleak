@@ -15,9 +15,8 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 - **O nome diz o comportamento,** não a função: `without_options_it_says_how_to_examine_a_page`.
 - **Cubra as bordas:** vazio, falha, resposta cortada, duas vezes seguidas, o servidor que responde 500.
 - **Um limite de tempo não se prova pelo código de saída.** No Windows, o programa derrubado pelo `timeout` do
-  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito. Em `saved_pages.rs`, a função
-  `examine_with_input` mede o tempo e falha com uma mensagem própria. Um teste que roda o programa sem ela não tem essa
-  conferência.
+  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito. Em `saved_pages.rs`, a função `run`
+  mede o tempo e falha com uma mensagem própria. Um teste que roda o programa sem ela não tem essa conferência.
 - **Um teste que falha é um defeito,** no código ou no teste. Descubra qual antes de mudar qualquer um dos dois. "Já
   estava falhando" não é resposta, e nunca se enfraquece um teste para ele passar.
 
@@ -30,7 +29,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
-| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída e a saída fechada |
+| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída, a saída fechada e os formatos `text` e `jsonl` |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/`, `scripts/writing/` e `scripts/bugs/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor

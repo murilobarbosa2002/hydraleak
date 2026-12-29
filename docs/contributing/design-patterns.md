@@ -83,8 +83,8 @@ guarda os passos, e só `path` escreve o texto. Guardado como `String`, com os n
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
 
 - **`Plural`, em `variations.rs`, no `wlbr`:** `variations(name, kind, Plural::Add)` diz o que um `true` esconderia.
-- **Exemplo daqui, a saída:** texto, JSONL e `wlbr` são casos de um `OutputFormat`, como `OutputFormat::Text`. Um
-  `is_json` não teria lugar para o terceiro formato
+- **`OutputFormat`, em `cli.rs`:** `Text` e `Jsonl` são os casos de hoje, e o `wlbr` vai ser o terceiro. Um `is_json`
+  não teria lugar para o terceiro formato
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **`Extraction`, em `extraction.rs`:** a página não é deste framework, o payload saiu, ou não deu para ler. Dois `bool`
   dariam uma quarta combinação, a de um payload que saiu de uma página que não é do framework.

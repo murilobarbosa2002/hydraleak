@@ -12,6 +12,8 @@ use hydraleak::unread_framework::UnreadFramework;
 use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 
 use crate::EXAMINATION_FAILED;
+use crate::cli::OutputFormat;
+use crate::json_lines::{self, Cause, Line, name_of};
 use crate::reading::{LARGEST_PAGE_IN_MEBIBYTES, STANDARD_INPUT, UnreadFile};
 
 const LONGEST_SEVERITY: usize = "medium".len();
@@ -23,15 +25,17 @@ const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não s
 
 pub struct Report<W> {
     results: W,
+    format: OutputFormat,
     longest_rule: usize,
     pages: BTreeMap<Status, usize>,
     findings: BTreeMap<Severity, usize>,
 }
 
 impl<W: Write> Report<W> {
-    pub fn new(results: W, rules: &Rules) -> Self {
+    pub fn new(results: W, format: OutputFormat, rules: &Rules) -> Self {
         Self {
             results,
+            format,
             longest_rule: rules.longest_id(),
             pages: BTreeMap::new(),
             findings: BTreeMap::new(),
@@ -39,40 +43,41 @@ impl<W: Write> Report<W> {
     }
 
     pub fn add(&mut self, page: &Path, examination: &Examination) -> io::Result<()> {
-        let outcome = Outcome::of(examination);
-        let reasons: Vec<_> = outcome.reasons.iter().map(describe_reason).collect();
-        self.add_page(page, outcome.status, &reasons);
+        let Outcome { status, reasons } = Outcome::of(examination);
+        let sentences: Vec<_> = reasons.iter().map(describe_reason).collect();
+        say_what_happened(page, status, &sentences);
         match examination {
             Examination::Empty
             | Examination::NotText
             | Examination::LooksCut
-            | Examination::UnknownFramework => Ok(()),
+            | Examination::UnknownFramework => {}
             Examination::Recognized { read, .. } => {
                 for framework in read {
                     self.write_findings(page, framework)?;
                 }
-                self.results.flush()
             }
         }
+        let causes: Vec<_> = reasons.iter().flat_map(Cause::all_of).collect();
+        self.finish_page(page, status, &causes)
     }
 
-    pub fn add_unread_file(&mut self, page: &Path, problem: &UnreadFile) {
-        self.add_page(page, Status::Unread, &[describe_unread_file(problem)]);
+    pub fn add_unread_file(&mut self, page: &Path, problem: &UnreadFile) -> io::Result<()> {
+        say_what_happened(page, Status::Unread, &[describe_unread_file(problem)]);
+        self.finish_page(page, Status::Unread, &[problem.into()])
     }
 
-    fn add_page(&mut self, page: &Path, status: Status, reasons: &[String]) {
+    fn finish_page(&mut self, page: &Path, status: Status, reasons: &[Cause]) -> io::Result<()> {
         *self.pages.entry(status).or_default() += 1;
-        let what_happened = match status {
-            Status::Read => return,
-            Status::InPart => "examinada em parte",
-            Status::Unread => "não lida",
-            Status::UnknownFramework => "sem framework conhecido",
-        };
-        let mut message = format!("{what_happened}: {}", show_name(page));
-        if !reasons.is_empty() {
-            message = format!("{message}: {}", reasons.join("; "));
+        match self.format {
+            OutputFormat::Text => {}
+            OutputFormat::Jsonl => Line::Page {
+                source: &page.to_string_lossy(),
+                status: name_of(status),
+                reasons,
+            }
+            .write_to(&mut self.results)?,
         }
-        say_if_someone_listens(&message);
+        self.results.flush()
     }
 
     fn count_pages(&self, status: Status) -> usize {
@@ -80,6 +85,24 @@ impl<W: Write> Report<W> {
     }
 
     pub fn finish(&mut self) -> io::Result<()> {
+        match self.format {
+            OutputFormat::Text => self.write_the_count()?,
+            OutputFormat::Jsonl => Line::Summary {
+                format: json_lines::FORMAT,
+                version: env!("CARGO_PKG_VERSION"),
+                pages: self.pages.values().sum(),
+                read: self.count_pages(Status::Read),
+                partial: self.count_pages(Status::InPart),
+                unread: self.count_pages(Status::Unread),
+                unknown: self.count_pages(Status::UnknownFramework),
+                findings: self.count_findings(),
+            }
+            .write_to(&mut self.results)?,
+        }
+        self.results.flush()
+    }
+
+    fn write_the_count(&mut self) -> io::Result<()> {
         let findings = self.count_findings();
         let by_severity: Vec<_> = self
             .findings
@@ -100,8 +123,7 @@ impl<W: Write> Report<W> {
             count(self.count_pages(Status::Unread), "não lida", "não lidas"),
             self.count_pages(Status::UnknownFramework),
             count(findings, "achado", "achados"),
-        )?;
-        self.results.flush()
+        )
     }
 
     pub fn exit_code(&self) -> ExitCode {
@@ -126,32 +148,60 @@ impl<W: Write> Report<W> {
     }
 
     fn write_findings(&mut self, page: &Path, examined: &FrameworkInPage) -> io::Result<()> {
-        let page = show_name(page);
-        for (position, findings) in examined.payloads.iter().enumerate() {
-            let framework = if examined.payloads.len() == 1 {
-                examined.framework.name().to_owned()
-            } else {
-                format!("{} #{}", examined.framework.name(), position + 1)
-            };
+        let (source, name) = (page.to_string_lossy(), show_name(page));
+        for (findings, payload) in examined.payloads.iter().zip(1..) {
+            let mut framework = examined.framework.name().to_owned();
+            if examined.payloads.len() > 1 {
+                framework = format!("{framework} #{payload}");
+            }
             for finding in findings.iter().flatten() {
-                self.write_finding(&page, &framework, finding)?;
+                *self.findings.entry(finding.rule.severity).or_default() += 1;
+                match self.format {
+                    OutputFormat::Text => self.write_text_line(&name, &framework, finding)?,
+                    OutputFormat::Jsonl => Line::Finding {
+                        source: &source,
+                        framework: examined.framework.id(),
+                        payload,
+                        rule: &finding.rule.id,
+                        severity: finding.rule.severity.name(),
+                        key_path: finding.path.as_deref(),
+                    }
+                    .write_to(&mut self.results)?,
+                }
             }
         }
         Ok(())
     }
 
-    fn write_finding(&mut self, page: &str, framework: &str, finding: &Finding) -> io::Result<()> {
-        let severity = finding.rule.severity;
-        *self.findings.entry(severity).or_default() += 1;
+    fn write_text_line(
+        &mut self,
+        page: &str,
+        framework: &str,
+        finding: &Finding,
+    ) -> io::Result<()> {
         writeln!(
             self.results,
             "{:<LONGEST_SEVERITY$}  {:<rule_width$}  {framework}  {page}  {}",
-            severity.name(),
+            finding.rule.severity.name(),
             finding.rule.id,
             finding.path.as_deref().unwrap_or("(caminho omitido)"),
             rule_width = self.longest_rule,
         )
     }
+}
+
+fn say_what_happened(page: &Path, status: Status, reasons: &[String]) {
+    let what_happened = match status {
+        Status::Read => return,
+        Status::InPart => "examinada em parte",
+        Status::Unread => "não lida",
+        Status::UnknownFramework => "sem framework conhecido",
+    };
+    let parts: Vec<_> = [what_happened.to_owned(), show_name(page)]
+        .into_iter()
+        .chain((!reasons.is_empty()).then(|| reasons.join("; ")))
+        .collect();
+    say_if_someone_listens(&parts.join(": "));
 }
 
 pub fn say_if_someone_listens(message: &str) {

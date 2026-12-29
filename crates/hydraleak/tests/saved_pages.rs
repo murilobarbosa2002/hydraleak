@@ -9,6 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use assert_cmd::cargo_bin_cmd;
+use serde_json::{Value, json};
 
 const CLEAN: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script></html>"#;
 const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script></html>"#;
@@ -54,11 +55,14 @@ fn folder_with(test: &str, pages: &[(&str, &[u8])]) -> Folder {
 }
 
 fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
+    run(folder, &[&["--html"], pages].concat(), input)
+}
+
+fn run(folder: &Path, arguments: &[&str], input: &[u8]) -> Answer {
     let start = Instant::now();
     let output = cargo_bin_cmd!("hydraleak")
         .current_dir(folder)
-        .arg("--html")
-        .args(pages)
+        .args(arguments)
         .write_stdin(input)
         .timeout(MOST_TIME)
         .output()
@@ -76,6 +80,21 @@ fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
 
 fn examine(folder: &Path, pages: &[&str]) -> Answer {
     examine_with_input(folder, pages, b"")
+}
+
+fn examine_as_json_lines(folder: &Path, pages: &[&str]) -> Answer {
+    run(
+        folder,
+        &[&["--format", "jsonl", "--html"], pages].concat(),
+        b"",
+    )
+}
+
+fn read_json_lines(results: &str) -> Vec<Value> {
+    results
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
 }
 
 fn lab_pages() -> PathBuf {
@@ -758,26 +777,37 @@ fn each_reason_is_said_once_for_all_the_payloads_that_failed() {
 }
 
 #[test]
-fn the_findings_of_a_page_come_out_before_the_next_page_is_read() {
+fn what_is_known_of_a_page_comes_out_before_the_next_page_is_read() {
     let folder = folder_with("streaming", &[("leak.html", LEAK.as_bytes())]);
-    let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
-        .current_dir(&*folder)
-        .args(["--html", "leak.html", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut results = program.stdout.take().unwrap();
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let mut first_letter = [0];
-        results.read_exact(&mut first_letter).unwrap();
-        sender.send(first_letter).unwrap();
-    });
-    let before_the_next_page = receiver.recv_timeout(Duration::from_secs(20));
-    drop(program.stdin.take());
-    assert_eq!(before_the_next_page, Ok(*b"h"));
-    assert_eq!(program.wait().unwrap().code(), Some(1));
+    for (arguments, first_letter, code) in [
+        (&["--html", "leak.html", "-"][..], *b"h", 1),
+        (
+            &["--format", "jsonl", "--html", "missing.html", "-"],
+            *b"{",
+            2,
+        ),
+    ] {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+            .current_dir(&*folder)
+            .args(arguments)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut results = program.stdout.take().unwrap();
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            let mut first_letter = [0];
+            results.read_exact(&mut first_letter).unwrap();
+            sender.send(first_letter).unwrap();
+        });
+        let before_the_next_page = receiver.recv_timeout(Duration::from_secs(20));
+        drop(program.stdin.take());
+        let status = program.wait().unwrap();
+        assert_eq!(before_the_next_page, Ok(first_letter), "{arguments:?}");
+        assert_eq!(status.code(), Some(code), "{arguments:?}");
+    }
 }
 
 #[test]
@@ -923,23 +953,25 @@ fn a_closed_output_stops_the_program_without_a_panic() {
     let many = vec![r#"{"password":"a1"}"#; 50_000].join(",");
     let page = LEAK.replace(r#""props":{"#, &format!(r#""props":{{"a":[{many}],"#));
     let folder = folder_with("closed", &[("a.html", page.as_bytes())]);
-    let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
-        .current_dir(&*folder)
-        .args(["--html", "a.html"])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    drop(program.stdout.take());
-    let mut messages = String::new();
-    program
-        .stderr
-        .take()
-        .unwrap()
-        .read_to_string(&mut messages)
-        .unwrap();
-    assert_eq!(program.wait().unwrap().code(), Some(1));
-    assert_eq!(messages, "");
+    for format in ["text", "jsonl"] {
+        let mut program = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+            .current_dir(&*folder)
+            .args(["--format", format, "--html", "a.html"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        drop(program.stdout.take());
+        let mut messages = String::new();
+        program
+            .stderr
+            .take()
+            .unwrap()
+            .read_to_string(&mut messages)
+            .unwrap();
+        assert_eq!(program.wait().unwrap().code(), Some(1), "{format}");
+        assert_eq!(messages, "", "{format}");
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -953,17 +985,256 @@ fn a_full_disk_is_said_and_is_never_a_clean_page() {
         ],
     );
     for (page, code) in [("clean.html", 2), ("leak.html", 1)] {
-        let output = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
-            .current_dir(&*folder)
-            .args(["--html", page])
-            .stdout(fs::File::options().write(true).open("/dev/full").unwrap())
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(code));
-        let messages = String::from_utf8(output.stderr).unwrap();
-        assert!(
-            messages.starts_with("erro: o resultado não pôde ser escrito"),
-            "{messages}"
+        for format in ["text", "jsonl"] {
+            let output = Command::new(env!("CARGO_BIN_EXE_hydraleak"))
+                .current_dir(&*folder)
+                .args(["--format", format, "--html", page])
+                .stdout(fs::File::options().write(true).open("/dev/full").unwrap())
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(code), "{page} {format}");
+            let messages = String::from_utf8(output.stderr).unwrap();
+            assert!(
+                messages.starts_with("erro: o resultado não pôde ser escrito"),
+                "{messages}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_json_lines_have_the_findings_then_the_page_and_the_summary_at_the_end() {
+    let nuxt = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/nuxt");
+    let answer = examine_as_json_lines(
+        &nuxt,
+        &["nuxt-4-shared-leaky.html", "nuxt-4-cached-safe.html"],
+    );
+    assert_eq!(answer.code, Some(1));
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(
+        answer.results,
+        [
+            r#"{"type":"finding","source":"nuxt-4-shared-leaky.html","framework":"nuxt","payload":1,"rule":"password","severity":"high","key_path":"data.account.user.password"}"#,
+            r#"{"type":"finding","source":"nuxt-4-shared-leaky.html","framework":"nuxt","payload":1,"rule":"password-hash-value","severity":"high","key_path":"data.account.user.password"}"#,
+            r#"{"type":"page","source":"nuxt-4-shared-leaky.html","status":"read","reasons":[]}"#,
+            r#"{"type":"page","source":"nuxt-4-cached-safe.html","status":"partial","reasons":[{"code":"loaded-later","framework":"nuxt","names":["/cached-account/_payload.json"]}]}"#,
+            &format!(r#"{{"type":"summary","format":1,"version":"{version}","pages":2,"read":1,"partial":1,"unread":0,"unknown":0,"findings":2}}"#),
+            "",
+        ]
+        .join("\n")
+    );
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: nuxt-4-cached-safe.html: o Nuxt busca depois: /cached-account/_payload.json\n"
+    );
+}
+
+#[test]
+fn each_state_of_a_page_has_its_status_and_its_reasons_in_the_json_lines() {
+    let invalid = LEAK.replace(r#""props""#, "props");
+    let waiting = with_names_that_failed(
+        &with_names_for_later(CLEAN, &["b".to_owned(), "a".to_owned()]),
+        &["c".to_owned()],
+    );
+    let later = json!([
+        {"code": "loaded-later", "framework": "inertia", "names": ["a", "b"]},
+        {"code": "failed-on-the-server", "framework": "inertia", "names": ["c"]},
+    ]);
+    let angular = r#"<script id="ng-state" type="application/json">{}</script></html>"#;
+    let old_nuxt = "<script>window.__NUXT__={}</script></html>";
+    let deep = r#"<script id="__NUXT_DATA__">[["Ref",0]]</script></html>"#;
+    let pages: [(&str, &[u8], &str, Value); 11] = [
+        ("clean.html", CLEAN.as_bytes(), "read", json!([])),
+        ("about.html", b"<p>oi</p></html>", "unknown", json!([])),
+        ("empty.html", b"", "unread", json!([{"code": "empty"}])),
+        (
+            "packed.html",
+            b"\x1f\x8b\x08\0\0",
+            "unread",
+            json!([{"code": "not-text"}]),
+        ),
+        (
+            "half.html",
+            b"<p>oi</p>",
+            "unread",
+            json!([{"code": "page-looks-cut"}]),
+        ),
+        (
+            "without-end.html",
+            CLEAN.trim_end_matches("</html>").as_bytes(),
+            "partial",
+            json!([{"code": "page-looks-cut"}]),
+        ),
+        ("waiting.html", waiting.as_bytes(), "partial", later),
+        (
+            "angular.html",
+            angular.as_bytes(),
+            "unread",
+            json!([{"code": "framework-not-supported", "framework": "angular"}]),
+        ),
+        (
+            "two.html",
+            &[angular, old_nuxt].concat().into_bytes(),
+            "unread",
+            json!([
+                {"code": "framework-not-supported", "framework": "nuxt-in-javascript"},
+                {"code": "framework-not-supported", "framework": "angular"},
+            ]),
+        ),
+        (
+            "payloads.html",
+            &[&invalid, CLEAN, &invalid, CUT].concat().into_bytes(),
+            "unread",
+            json!([
+                {"code": "invalid-json", "framework": "inertia", "payload": 1},
+                {"code": "invalid-json", "framework": "inertia", "payload": 3},
+                {"code": "payload-cut", "framework": "inertia", "payload": 4},
+            ]),
+        ),
+        (
+            "deep.html",
+            deep.as_bytes(),
+            "unread",
+            json!([{"code": "too-deep", "framework": "nuxt", "payload": 1}]),
+        ),
+    ];
+    let files = pages.each_ref().map(|(name, page, ..)| (*name, *page));
+    let names = files.map(|(name, _)| name);
+    let answer = examine_as_json_lines(&folder_with("states", &files), &names);
+    assert_eq!(answer.code, Some(2));
+    let lines = read_json_lines(&answer.results);
+    assert_eq!(lines.len(), pages.len() + 1);
+    for (line, (name, _, status, reasons)) in lines.iter().zip(&pages) {
+        assert_eq!(
+            *line,
+            json!({"type": "page", "source": name, "status": status, "reasons": reasons})
         );
     }
+}
+
+#[test]
+fn the_summary_of_the_json_lines_counts_each_status_and_the_unread_files() {
+    let folder = folder_with(
+        "json-summary",
+        &[
+            ("clean.html", CLEAN.as_bytes()),
+            ("leak.html", LEAK.as_bytes()),
+            ("half.html", CLEAN.trim_end_matches("</html>").as_bytes()),
+            ("about.html", b"<p>oi</p></html>"),
+        ],
+    );
+    let pages = ["clean.html", "leak.html", "half.html", "about.html"];
+    let answer = examine_as_json_lines(&folder, &[&pages[..], &["missing.html", "."]].concat());
+    assert_eq!(answer.code, Some(1));
+    let lines = read_json_lines(&answer.results);
+    let [.., missing, dot, summary] = lines.as_slice() else {
+        panic!("faltam linhas: {}", answer.results);
+    };
+    assert_eq!(missing["reasons"], json!([{"code": "not-found"}]));
+    assert_eq!(dot["reasons"], json!([{"code": "is-a-folder"}]));
+    for (name, count) in [
+        ("pages", 6),
+        ("read", 2),
+        ("partial", 1),
+        ("unread", 2),
+        ("unknown", 1),
+        ("findings", 1),
+    ] {
+        assert_eq!(summary[name], count, "{name}");
+    }
+}
+
+#[test]
+fn the_two_formats_agree_on_every_saved_page() {
+    let saved_pages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    for folder in fs::read_dir(saved_pages).unwrap() {
+        let folder = folder.unwrap().path();
+        let names: Vec<_> = fs::read_dir(&folder)
+            .unwrap()
+            .map(|page| page.unwrap().file_name().into_string().unwrap())
+            .collect();
+        let names: Vec<_> = names.iter().map(String::as_str).collect();
+        let text = examine(&folder, &names);
+        let json = examine_as_json_lines(&folder, &names);
+        assert_eq!(text.code, json.code, "{folder:?}");
+        assert_eq!(text.messages, json.messages, "{folder:?}");
+        let lines = read_json_lines(&json.results);
+        let of_type = |kind| {
+            let is_of_the_type = move |line: &&Value| line["type"] == kind;
+            lines.iter().filter(is_of_the_type).collect::<Vec<_>>()
+        };
+        let findings = of_type("finding");
+        assert_eq!(of_type("page").len(), names.len());
+        assert_eq!(of_type("summary"), [lines.last().unwrap()]);
+        assert_eq!(lines.last().unwrap()["findings"], findings.len());
+        assert_eq!(text.results.lines().count(), findings.len() + 1);
+        for (line, finding) in text.results.lines().zip(findings) {
+            for part in ["severity", "rule", "source", "key_path"] {
+                let part = finding[part].as_str().unwrap();
+                assert!(line.contains(part), "{line}: {part}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_json_lines_only_have_ascii_and_give_back_the_exact_names() {
+    let hostile = "a\"b\\c\u{1b}[2K\n\u{7f}\u{9b}\u{202e}ção😀";
+    let key = serde_json::to_string(hostile).unwrap();
+    let page = LEAK.replace(
+        r#""props":{"#,
+        &format!(r#""deferredProps":{{"default":[{key}]}},"props":{{{key}:{{"token":"a1"}},"#),
+    );
+    let folder = folder_with("ação 😀", &[("ação 😀.html", page.as_bytes())]);
+    let answer = examine_as_json_lines(&folder, &["ação 😀.html", hostile]);
+    assert_eq!(answer.code, Some(1));
+    assert!(
+        answer
+            .results
+            .bytes()
+            .all(|byte| byte == b'\n' || (b' '..=b'~').contains(&byte)),
+        "{}",
+        answer.results
+    );
+    let lines = read_json_lines(&answer.results);
+    assert_eq!(lines.len(), 5);
+    assert_eq!(lines[3]["source"], hostile);
+    for line in &lines[..3] {
+        assert_eq!(line["source"], "ação 😀.html");
+    }
+    assert_eq!(lines[1]["key_path"], "props.password");
+    assert_eq!(lines[2]["reasons"][0]["names"], json!([hostile]));
+}
+
+#[test]
+fn a_finding_without_a_path_has_a_null_in_the_json_lines_and_no_value_comes_out() {
+    let page = LEAK.replace(
+        r#""props":{"#,
+        &format!(
+            r#""props":{{"{}":{{"token":"outro-ficticio"}},"#,
+            "k".repeat(20_000)
+        ),
+    );
+    let folder = folder_with("json-without-path", &[("a.html", page.as_bytes())]);
+    let answer = examine_as_json_lines(&folder, &["a.html"]);
+    let lines = read_json_lines(&answer.results);
+    assert_eq!(lines[0]["rule"], "token");
+    assert_eq!(lines[0].get("key_path"), Some(&Value::Null));
+    assert_eq!(lines[1]["key_path"], "props.password");
+    assert!(!answer.results.contains("ficticio"), "{}", answer.results);
+}
+
+#[test]
+fn the_json_lines_say_which_payload_and_call_the_standard_input_by_its_argument() {
+    let page = [CLEAN, LEAK].concat();
+    let folder = folder_of("json-input");
+    let answer = run(
+        &folder,
+        &["--html", "-", "--format", "jsonl"],
+        page.as_bytes(),
+    );
+    let lines = read_json_lines(&answer.results);
+    assert_eq!(lines[0]["source"], "-");
+    assert_eq!(lines[0]["payload"], 2);
+    assert_eq!(lines[1]["source"], "-");
 }

@@ -8,7 +8,7 @@ com `--html`, e aplica as regras. O que está marcado como planejado não tem c�
 
 ## O fluxo de dados
 
-O caminho de cada página. Falta código para baixar, para extrair os outros frameworks e para os outros formatos:
+O caminho de cada página. Falta código para baixar, para extrair os outros frameworks e para o formato `wlbr`:
 
 ```text
 ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
@@ -42,7 +42,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Um argumento, uma opção ou o texto de ajuda | `src/bin/hydraleak/cli.rs`: `Cli`. O `help_template` põe os títulos da ajuda em português |
 | O que o programa faz ao rodar, e as mensagens de uso errado | `src/bin/hydraleak/main.rs`: `main` |
 | O que um extrator devolve, ou os motivos de uma falha de leitura | `src/extraction.rs`: `Extraction`, `Payload` e `Unreadable` |
-| Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL` e a chamada de cada extrator |
+| Que frameworks existem | `src/framework.rs`: `Framework`, com a lista `ALL`, o nome, o `id` do `jsonl` e a chamada de cada extrator |
 | Que framework é conhecido e ainda não é lido, ou a marca dele | `src/unread_framework.rs`: `UnreadFramework` |
 | Como as tags e os scripts são separados, inclusive numa página cortada | `src/html_pieces.rs`: `read_pieces` |
 | Como uma página do Inertia é reconhecida e lida | `src/inertia.rs`: `extract` |
@@ -58,6 +58,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
 | Como um arquivo é lido, ou o tamanho máximo dele | `src/bin/hydraleak/reading.rs`: `read_page` |
 | As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |
+| Os campos do `jsonl`, o código de um motivo ou o que sai escapado nele | `src/bin/hydraleak/json_lines.rs`: `Line` e `Cause` |
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
@@ -87,7 +88,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
 | Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
-| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
+| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `report.rs` (a saída e o código) e `json_lines.rs` (as linhas do `jsonl`) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
 tela, a rede, o ambiente e o relógio dentro dela:
@@ -112,7 +113,7 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 | Os outros extratores | Biblioteca, com **um arquivo por framework**, todos com a [mesma interface](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | **A rede:** baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
-| Escrever os formatos `jsonl` e `wlbr` | Programa |
+| Escrever o formato `wlbr` | Programa |
 
 - **Um extrator não usa outro,** e isso só a revisão confere. O que dois usam fica num módulo próprio, com o nome do
   assunto.

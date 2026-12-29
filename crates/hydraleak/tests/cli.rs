@@ -24,6 +24,9 @@ fn help_is_in_portuguese() {
                 ))
                 .and(predicate::str::contains("\nOpções:\n"))
                 .and(predicate::str::contains("sem usar a rede"))
+                .and(predicate::str::contains("--format <FORMATO>"))
+                .and(predicate::str::contains("possible values").not())
+                .and(predicate::str::contains("default").not())
                 .and(predicate::str::contains("Mostra esta ajuda"))
                 .and(predicate::str::contains("Mostra a versão")),
         )
@@ -80,6 +83,19 @@ fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
         &["--html"],
         &["--html", "https://loja.exemplo/conta?token=ficticio"],
         &["--html=HTTP://loja.exemplo/conta?token=ficticio"],
+        &["--html", "conta.html", "--format", "ficticio"],
+        &["--html", "conta.html", "--format"],
+        &["--html", "conta.html", "--format", "wlbr"],
+        &["--html", "conta.html", "--format", "JSONL"],
+        &[
+            "--html",
+            "conta.html",
+            "--format",
+            "text",
+            "--format",
+            "jsonl",
+        ],
+        &["--format", "jsonl"],
         &[
             "--html",
             "conta.html",

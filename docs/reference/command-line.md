@@ -10,12 +10,13 @@ Como chamar o `hydraleak` e o que ele responde. O que cada situação quer dizer
 | Comando | Resposta | Onde sai | Código |
 | --- | --- | --- | --- |
 | `hydraleak --html conta.html` | Um achado por linha e a conta final. Uma mensagem para cada página não lida | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
+| `hydraleak --html conta.html --format jsonl` | O mesmo resultado, [para outro programa](output.md#o-formato-jsonl) | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
 | `hydraleak --help` ou `-h` | A ajuda, em português | Saída padrão | 0 |
 | `hydraleak --version` ou `-V` | O nome e o número da versão | Saída padrão | 0 |
 | `hydraleak`, sem opções | `erro: diga que página examinar, como em hydraleak --html conta.html` | Saída de erro | 2 |
 | `--help` ou `--version` junto de `--html conta.html`, ou um nome como `-V.html` sozinho | `erro: --help e --version só valem sozinhos` | Saída de erro | 2 |
 | Uma URL no lugar do arquivo de `--html` | `erro: --html recebe um arquivo, e não uma URL; salve a página antes, com o curl` | Saída de erro | 2 |
-| Qualquer outro argumento, inclusive `--format` e uma URL solta | `erro: argumento inválido; as opções estão em hydraleak --help` | Saída de erro | 2 |
+| Qualquer outro argumento, inclusive um formato que não existe, como `--format wlbr`, e uma URL solta | `erro: argumento inválido; as opções estão em hydraleak --help` | Saída de erro | 2 |
 
 A ajuda inteira:
 
@@ -26,6 +27,7 @@ Uso: hydraleak --html <ARQUIVO>...
 
 Opções:
       --html <ARQUIVO>...  Examina páginas salvas, sem usar a rede; - é a entrada padrão
+      --format <FORMATO>   Escolhe a saída: text, para ler, ou jsonl, para outro programa
   -h, --help               Mostra esta ajuda
   -V, --version            Mostra a versão
 ```
@@ -93,7 +95,7 @@ MiB não é lido.
 | `-h`, `--help` | Mostra a ajuda | Existe |
 | `-V`, `--version` | Mostra a versão | Existe |
 | `--html <arquivo>...` | Examina páginas salvas, sem usar a rede. `-` é a entrada padrão | Existe |
-| `--format <formato>` | Escolhe a [saída](output.md): `text`, `jsonl` ou `wlbr`. Sem ela, é o `text` | Decidido, sem código |
+| `--format <formato>` | Escolhe a [saída](output.md): `text` ou `jsonl`. Sem ela, é o `text`. O `wlbr` está decidido, sem código | Existe |
 | Sem nome definido | O limite de requisições. O valor padrão está em aberto | Decidido, sem código ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)) |
 | Sem nome definido | O timeout, e um cabeçalho para páginas com login | Planejado |
 | Sem nome definido | Um [arquivo de regras](rules.md#o-arquivo-de-regras) próprio | Planejado |
@@ -106,7 +108,7 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte existe para os frameworks que o programa lê. O `--format` não tem código.
+A página examinada em parte existe para os frameworks que o programa lê. O formato `wlbr` não tem código.
 
 | Código | Quando |
 | --- | --- |
@@ -118,7 +120,7 @@ A página examinada em parte existe para os frameworks que o programa lê. O `--
   sem parar um script.
 - **Nos outros formatos, todo achado dá 1, de qualquer [severidade](rules.md#severidade),** inclusive um que você já
   conferiu, como o e-mail da própria conta. Uma opção para aceitar um achado conhecido não está planejada. Um CI que
-  precise disso vai ler o `jsonl`, quando ele existir, e decidir por ele.
+  precise disso lê o `jsonl` e decide por ele, como no [exemplo](#parar-só-com-um-achado-high).
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
 - **Um framework que o programa conhece e ainda não lê conta como página não lida.** Vale também para uma página do
@@ -128,9 +130,10 @@ A página examinada em parte existe para os frameworks que o programa lê. O `--
 
 ## Mensagens
 
-As mensagens vão para a saída de erro, e o resultado, para a saída padrão. Assim, um `>` grava só o resultado. É a
-convenção de [estilo](../contributing/code-style.md#erros), e nenhum ADR a decide. Num script, decida pelo código de
-saída, e não pelo texto da mensagem, que pode mudar entre versões.
+As mensagens vão para a saída de erro, e o resultado, para a saída padrão. Assim, um `>` grava só o resultado. Elas são
+as mesmas com `text` e com `jsonl`
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)). Num
+script, decida pelo código de saída ou pelo `jsonl`, e não pelo texto da mensagem, que pode mudar entre versões.
 
 | Mensagem | Situação |
 | --- | --- |
@@ -168,7 +171,7 @@ sair](output.md#o-que-não-deve-sair).
 
 ## Exemplos num terminal
 
-**Situação:** Os dois primeiros existem. Os outros estão decididos, sem código
+**Situação:** Os três primeiros existem. Os outros estão decididos, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
 ```bash
@@ -177,6 +180,9 @@ curl --fail --silent --show-error --output conta.html https://loja.exemplo/conta
 
 # A mesma página, sem gravá-la no disco
 curl --fail --silent --show-error https://loja.exemplo/conta | hydraleak --html -
+
+# O resultado para outro programa
+hydraleak --html conta.html --format jsonl > achados.jsonl
 
 # Uma lista de URLs
 hydraleak < urls.txt
@@ -199,7 +205,7 @@ hydraleak --format wlbr --html conta.html | wlbr target --output alvo.txt
 
 **Situação:** Os códigos existem
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-Não há versão publicada para instalar no CI, e o `jsonl` ainda não existe: o exemplo guarda o `text`.
+Não há versão publicada para instalar no CI.
 
 Antes deste script, o job sobe a sua aplicação com dados de teste. O script salva a página, a examina, mostra o motivo e
 devolve o código do `hydraleak`:
@@ -230,5 +236,30 @@ exit "$code"
   `_payload.json` à parte.
 - **Use dados inventados, e chaves que só existem no CI.** Uma chave que a aplicação ponha no payload vai para o
   `conta.html`.
-- **Num repositório público, não guarde o `conta.html` nem o `achados.txt` como artefato, nem os mostre no log.** Quem
-  não é do projeto pode ler os dois. Mesmo com dados inventados, o achado aponta uma falha que pode estar em produção.
+- **Num repositório público, não guarde o `conta.html`, o `achados.txt` nem o `achados.jsonl` como artefato, nem os
+  mostre no log.** Quem não é do projeto pode lê-los. Mesmo com dados inventados, o achado aponta uma falha que pode
+  estar em produção.
+
+### Parar só com um achado `high`
+
+O código 1 sai com um achado de qualquer severidade. Para deixar passar os outros, leia o `jsonl` com o
+[`jq`](https://jqlang.org/), que já vem nas máquinas do GitHub Actions:
+
+```bash
+hydraleak --html conta.html --format jsonl > achados.jsonl || true
+
+jq --slurp --exit-status '
+  .[-1].type == "summary"
+  and .[-1].read > 0
+  and .[-1].partial + .[-1].unread == 0
+  and all(.[]; .severity != "high")
+' achados.jsonl
+```
+
+- **As três primeiras condições são o que o código 2 diria.** Sem elas, uma página que não foi lida, um comando errado e
+  um arquivo cortado deixariam o CI verde.
+- **O `jq` sai com 0 só se tudo for verdade.** Testado em 2026-12-29 com o `jq` 1.8.1: uma página limpa e uma só com
+  achado `medium` dão 0. Um achado `high`, uma página não lida ou em parte, nenhuma página reconhecida, um arquivo vazio
+  e um cortado dão outro número.
+- **Uma página sem framework conhecido ao lado de uma lida passa,** como no código 0. Para recusá-la também, some
+  `.[-1].unknown == 0`.

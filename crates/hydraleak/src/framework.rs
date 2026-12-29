@@ -31,6 +31,16 @@ impl Framework {
     }
 
     #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Inertia => "inertia",
+            Self::Livewire => "livewire",
+            Self::NextPagesRouter => "next-pages-router",
+            Self::Nuxt => "nuxt",
+        }
+    }
+
+    #[must_use]
     pub fn extract(self, html: &str) -> Extraction {
         match self {
             Self::Inertia => inertia::extract(html),

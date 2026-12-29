@@ -6,7 +6,7 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 ## O caminho de uma página
 
 **Situação:** Existe para uma página salva do Inertia, do Livewire 3 e 4, do Next.js com Pages Router ou do Nuxt 3 e 4,
-com as regras de hoje. Falta código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
+com as regras de hoje. Falta código para baixar, para extrair os outros frameworks e para o formato `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 

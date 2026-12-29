@@ -79,6 +79,7 @@ crates/hydraleak/
   src/bin/hydraleak/cli.rs    os argumentos
   src/bin/hydraleak/reading.rs  a leitura de um arquivo ou da entrada padrão
   src/bin/hydraleak/report.rs   as linhas da saída e o código de saída
+  src/bin/hydraleak/json_lines.rs  os campos e os códigos do jsonl
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
   tests/extractors.rs         cada extrator contra todas as páginas de testdata
   tests/saved_pages.rs        o programa com --html
@@ -91,7 +92,7 @@ O que está planejado já tem lado:
 | Extrair os outros frameworks | Biblioteca, com um arquivo por framework |
 | Ler as URLs da entrada padrão e o arquivo de regras próprias | Programa |
 | Baixar as páginas, uma por vez, com limite de requisições, cabeçalhos e timeout | Programa |
-| Escrever os formatos `jsonl` e `wlbr` | Programa |
+| Escrever o formato `wlbr` | Programa |
 
 ### As travas
 
