@@ -36,6 +36,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Fluxo de trabalho | Quebrar o código de propósito deu um resultado falso | Média | não há | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Fluxo de trabalho | A descrição do projeto no GitHub dava frameworks planejados como lidos | Baixa | `4fdedda3` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-29 | Linha de comando | Uma página cortada entre dois componentes passava por limpa | Média | `141a6d47` | [command-line](command-line.md) |
+| 2026-12-29 | Regras | O número de um token saía como o próprio token | Média | `df539039` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
