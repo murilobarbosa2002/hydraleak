@@ -52,6 +52,8 @@ As outras olham o nome.
   guardada num deles só é achada se tiver a forma que a `private-key-value` conhece. `secret_key_id` e
   `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo. O endereço de um segredo na AWS também
   é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e `private_key_arn` são achados.
+- **O lugar de um token numa resposta também é calado,** quando o nome traz `token_pointer`, como
+  `signInResponseRefreshTokenPointer`. Um token guardado numa chave assim só é achado se for um JWT.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
   `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa

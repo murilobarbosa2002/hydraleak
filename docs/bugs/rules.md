@@ -144,3 +144,55 @@ achar uma chave privada em PEM pela forma.
 `the_identifier_of_a_key_is_not_a_finding_and_the_key_beside_it_is`, em `crates/hydraleak/src/findings.rs`, falha sem o
 conserto. Os exemplos de `rules/rules.yaml` recusam o arquivo inteiro se `secret_key_id` ou `secret_access_key_id`
 deixarem de ser achados. O que nada confere: o que esses campos guardam em páginas reais.
+
+## O lugar de um token numa resposta saía como o próprio token
+
+- **Data:** 2026-12-29
+- **Severidade:** média
+- **Commit:** `a3db6eec`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Um site com o módulo `@sidebase/nuxt-auth` no provedor `local` saía com um achado `high` e o código 1, em toda página:
+
+```text
+$ hydraleak --html a.html
+high    access-token         Nuxt  a.html  config.public.auth.provider.refresh.token.signInResponseRefreshTokenPointer
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+O valor é `/refreshToken`, o campo da resposta da API em que o token vem.
+
+### Causa raiz
+
+A mesma do [número de um token](#o-número-de-um-token-saía-como-o-próprio-token): a regra `access-token` acha
+`refresh_token` dentro do nome, e nenhuma palavra de `unless_words` dizia que o resto do nome fala do lugar dele. O caso
+só apareceu com o extrator do Nuxt: o módulo grava as opções dele na configuração pública, que vai em toda página e
+passou a ser examinada.
+
+### Como foi encontrado
+
+Na revisão do extrator do Nuxt, ao passar pelo programa os padrões do módulo. Virou a issue #75.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, um site com esse módulo no provedor
+`local` ficaria vermelho.
+
+### Correção
+
+`unless_words` ganhou `token_pointer`, depois de uma [medida em código
+público](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências).
+
+**O que não foi feito:** calar `pointer`, que esconderia também um nome em que a palavra vem antes do segredo, como
+`pointerAccessToken`.
+
+**O que se perde:** um token guardado numa chave com `token_pointer` no nome só é achado se for um JWT.
+
+### Verificação
+
+`where_a_token_is_in_an_answer_is_not_a_finding_and_the_token_is`, em `crates/hydraleak/src/findings.rs`, falha sem o
+conserto. O exemplo `signInResponseRefreshTokenPointer`, em `rules/rules.yaml`, recusa o arquivo inteiro se a palavra
+sair, e `pointerAccessToken`, se ela virar `pointer`. Os padrões da 1.5.0 do módulo foram passados à mão, e saíram sem
+achado: nenhum teste os guarda.

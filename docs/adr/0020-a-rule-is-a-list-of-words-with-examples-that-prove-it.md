@@ -9,7 +9,8 @@ Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo
 calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressões aceitam quebra de linha e tabulação, e
 o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por fim, no mesmo dia: entram
 `manual_setup_key`, `plain_text_token`, `token_secret` e a regra do endereço que configura o segundo fator, e o endereço
-de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela.
+de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela, e
+um nome com `token_pointer`, que diz onde um token está numa resposta, é calado.
 
 ## Contexto
 
@@ -191,6 +192,15 @@ outro ataque.
 - **O endereço de um segredo na AWS é calado,** se o nome traz `secret_arn`: `tokenSecretArn` diz onde o segredo está, e
   não o que ele é. A palavra vale para todas as regras de nome, e cala também `client_secret_arn` e
   `db_password_secret_arn`.
+- **O lugar de um token numa resposta é calado,** se o nome traz `token_pointer`. No provedor `local`, o módulo
+  `@sidebase/nuxt-auth` põe a opção
+  [`signInResponseRefreshTokenPointer`](https://github.com/sidebase/nuxt-auth/blob/v1.5.0/src/module.ts#L81), com o
+  valor `/refreshToken`, na configuração pública do Nuxt, que vai em toda página. Em 2026-12-29, oito buscas no GitHub
+  deram 719 arquivos públicos, até 100 por busca. Em 130 deles, o trecho que a busca devolve tem um nome que as regras
+  achavam e a palavra cala. Em 83, ele traz também o valor: um caminho, como `/refresh_token`, ou um texto vazio, e
+  nenhum token. O outro caminho era a palavra `pointer`, que calaria também um nome em que ela vem antes do segredo,
+  como `pointer_client_secret`, caso que a busca não mediu. O que se perde: um token numa chave assim só é achado se for
+  um JWT.
 - **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
   `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o
   segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como `qrCodeSvg`.
@@ -233,14 +243,14 @@ outro ataque.
   exemplos das especificações de API da Stripe, do GitHub, do GitLab, do Kubernetes, do Supabase Auth e do Pix,
   respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
   exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase,
-  da Mux e da AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os
-  dois tetos são uma escolha. A regra da chave privada entrou depois dessa medição. Em 2026-12-29, ela foi testada com
-  106 chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos
-  parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro antes e uma depois. Em base64, achou 102.
-  Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo resultado em Rust, Go e Java, com 882 valores.
-  A regra do segundo fator também entrou depois da medição. Em 2026-12-29, ela achou 19 de 21 jeitos de escrever o
-  endereço e, de 12 textos parecidos, acusou um molde com 16 letras `X`. A expressão dela deu o mesmo resultado em Rust,
-  Go e Java, com 581 valores tirados de código público ou montados.
+  da Mux e da AWS, do código do `@sidebase/nuxt-auth`, de contratos públicos de API, da lista de parâmetros do
+  `wordlists-pt-br` e de conhecimento geral. Os dois tetos são uma escolha. A regra da chave privada entrou depois dessa
+  medição. Em 2026-12-29, ela foi testada com 106 chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada
+  uma escrita de 14 jeitos, e com 21 textos parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro
+  antes e uma depois. Em base64, achou 102. Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo
+  resultado em Rust, Go e Java, com 882 valores. A regra do segundo fator também entrou depois da medição. Em
+  2026-12-29, ela achou 19 de 21 jeitos de escrever o endereço e, de 12 textos parecidos, acusou um molde com 16 letras
+  `X`. A expressão dela deu o mesmo resultado em Rust, Go e Java, com 581 valores tirados de código público ou montados.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
   campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
   arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.

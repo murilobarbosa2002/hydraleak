@@ -392,6 +392,19 @@ mod tests {
         }
     }
 
+    #[test]
+    fn where_a_token_is_in_an_answer_is_not_a_finding_and_the_token_is() {
+        let content = json!({
+            "signInResponseRefreshTokenPointer": "/refreshToken",
+            "accessTokenPointer": "/access_token",
+            "refreshToken": "a1",
+        });
+        assert_eq!(
+            found_in(&content),
+            [("access-token".to_owned(), "refreshToken".to_owned())]
+        );
+    }
+
     fn pem(label: &str, content: &str) -> String {
         format!("-----BEGIN {label}-----\n{content}\n-----END {label}-----\n")
     }
