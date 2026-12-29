@@ -45,8 +45,8 @@ para um `curl` que falhou não passar por página limpa. Parece cortada uma pág
 `</html>`, também a que está em UTF-8 e acaba no meio de uma letra com acento. Uma página de um framework que o programa
 lê, com os dados lidos e sem `</html>`, sai como examinada em parte: o corte pode ter levado outro payload.
 
-**Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
-`visible_text.rs`, na biblioteca.
+**Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs`,
+`outcome.rs` e `visible_text.rs`, na biblioteca.
 
 **Limites.** Só o Inertia, o Livewire 3 e 4, o Next.js com Pages Router e o Nuxt 3 e 4 são lidos. A opção `--format` e a
 lista de URLs não existem. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou

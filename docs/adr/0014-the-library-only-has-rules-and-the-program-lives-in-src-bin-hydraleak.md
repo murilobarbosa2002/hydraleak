@@ -73,6 +73,7 @@ crates/hydraleak/
   src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload
   src/examination.rs          os bytes de uma página, do texto aos achados
+  src/outcome.rs              o estado de uma página examinada, e os motivos dele
   src/visible_text.rs         o que o terminal obedeceria ou esconderia
   src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
   src/bin/hydraleak/cli.rs    os argumentos

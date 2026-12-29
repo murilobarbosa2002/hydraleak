@@ -67,7 +67,7 @@ fn examine(pages: &[PathBuf], rules: &Rules) -> ExitCode {
         .try_for_each(|page| match read_page(page) {
             Ok(bytes) => report.add(page, &examine_page(&bytes, rules)),
             Err(problem) => {
-                report.add_unread(page, &problem);
+                report.add_unread_file(page, &problem);
                 Ok(())
             }
         })
