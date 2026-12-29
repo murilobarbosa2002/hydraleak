@@ -11,9 +11,10 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
   por que o bug existiu, como foi achado e como saber que não voltou. Um não substitui o outro.
 - **A lição que vale para outros lugares** vai também para a página da área em
   [`docs/contributing`](../contributing/README.md), e uma decisão vai para um [ADR](../adr/README.md).
-- **Entra aqui** o bug real que foi corrigido e a falha de processo que deixou uma lição. Uma ideia de melhoria não
-  entra, e um defeito ainda aberto fica numa issue até ser corrigido. O limite de um serviço de fora que virou uma
-  decisão fica só no ADR, como o [macOS fora do CI](../adr/0010-macos-stays-out-of-ci.md).
+- **Entra aqui** o bug real que foi corrigido, venha ele de uma branch `fix` ou não, e a falha de processo que deixou
+  uma lição. Uma ideia de melhoria não entra, e um defeito ainda aberto fica numa issue até ser corrigido. O limite de
+  um serviço de fora que virou uma decisão fica só no ADR, como o [macOS fora do
+  CI](../adr/0010-macos-stays-out-of-ci.md).
 - **Uma falha de segurança** segue o [`SECURITY.md`](../../SECURITY.md) e só entra aqui depois de corrigida.
 - **Nenhuma entrada cita um cliente,** nem um nome da lista de bloqueio, nem um dado de um teste real. Vale o que está
   em [privacidade](../contributing/privacy.md).
@@ -23,6 +24,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | Data | Categoria | Título | Severidade | Commit | Arquivo |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | Linha de comando | O erro de argumento repetia a URL digitada, com o token dela | Média | `4c11efd5` | [command-line](command-line.md) |
+| 2026-12-27 | Fluxo de trabalho | As páginas mandavam rodar só o `just check`, e o CI roda mais | Média | `9db997f3` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Extratores | O nome de um grupo de dados adiados saía como achado | Média | `7b0d322b` | [extractors](extractors.md) |
 | 2026-12-28 | Linha de comando | Uma página cortada antes dos dados passava por limpa | Média | `a5a0418e` | [command-line](command-line.md) |
 | 2026-12-28 | Regras | Uma senha que a aplicação escondeu saía como achado | Média | `95939b17` | [rules](rules.md) |
@@ -30,6 +32,9 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Linha de comando | Uma página cortada no meio de um acento recebia o conselho errado | Baixa | `ebb34e8a` | [command-line](command-line.md) |
 | 2026-12-28 | Fluxo de trabalho | A página de montar a máquina não servia para o Ubuntu | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Fluxo de trabalho | As convenções mandavam pôr o título de um pull request no log público | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | Duas linhas de uma tabela apareciam partidas | Baixa | `c345e345` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | Quebrar o código de propósito deu um resultado falso | Média | não há | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | A descrição do projeto no GitHub dava frameworks planejados como lidos | Baixa | `4fdedda3` | [workflow-and-process](workflow-and-process.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
@@ -72,12 +77,16 @@ do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
 3. Acrescente a linha ao índice, em ordem de data.
 4. Se a lição vale para outros lugares, atualize a página de [`docs/contributing`](../contributing/README.md).
 
+O hook `check-bug-register` recusa uma entrada fora do modelo ou sem a linha dela, uma linha que não bate com a entrada
+e uma categoria fora da lista.
+
 ```markdown
 ## Título curto, que diz o que a pessoa via
 
 - **Data:** AAAA-MM-DD, a do conserto
 - **Severidade:** baixa | média | alta | crítica
 - **Commit:** `abcdef12`, o do conserto, ou "não há", se a correção não foi um arquivo
+- **Versão:** `X.Y.Z`, a primeira com o conserto, "ainda não lançada" ou "não há", se não há commit
 
 ### O que aconteceu
 
@@ -92,6 +101,9 @@ do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
 ### Verificação
 ```
 
+- **Versão:** é a primeira linha de `git tag --sort=creatordate --contains <commit>`, sem o `v`. Sem nenhuma tag,
+  escreva "ainda não lançada": quem fecha a versão troca pelo número
+  ([como](../releases/README.md#fechar-uma-versão)).
 - **Causa raiz:** se ela não foi encontrada, a entrada diz isso, sem inventar uma.
 - **Como foi encontrado:** se o registro da época não diz, a entrada também diz isso.
 - **Verificação:** o teste que falha sem o conserto, o que foi conferido à mão e o que nada confere.

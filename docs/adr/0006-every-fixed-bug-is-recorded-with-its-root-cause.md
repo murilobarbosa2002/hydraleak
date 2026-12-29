@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-28): a entrada diz a primeira versão com o conserto, e um hook confere o modelo e
+o índice.
 
 ## Contexto
 
@@ -19,8 +20,10 @@ Quem escreve o próximo hook ou o próximo teste não descobre isso lendo o cód
 ## Decisão
 
 - Todo bug corrigido ganha uma entrada em `docs/bugs/`, na mesma branch da correção: o que aconteceu, a causa raiz, como
-  foi encontrado, o impacto, a correção e como saber que ele não voltou.
+  foi encontrado, o impacto, a correção, a primeira versão com ela e como saber que ele não voltou.
 - Um índice lista todas, e ele é lido antes de um trabalho que não seja trivial.
+- O hook `check-bug-register` recusa uma entrada fora do modelo ou sem a linha dela no índice, e uma linha sem a
+  entrada.
 - O que o registro da época não diz fica dito, em vez de ser inventado.
 - Um bug aberto fica numa issue. Uma falha de segurança segue o [`SECURITY.md`](../../SECURITY.md) e só é registrada
   aqui depois de corrigida.
@@ -29,8 +32,9 @@ Quem escreve o próximo hook ou o próximo teste não descobre isso lendo o cód
 ## Consequências
 
 - Cada correção custa mais uma entrada, além do changelog.
-- [`docs/bugs`](../bugs/README.md) começa sem entradas: nenhum bug foi corrigido aqui ainda.
-- Nenhuma ferramenta cobra a entrada. A skill `record-change` e o modelo de PR a pedem, e a revisão confere.
+- Fechar uma versão custa mais um passo: trocar "ainda não lançada" pelo número. Nada confere isso sozinho.
+- **Nenhuma ferramenta cobra a entrada que falta.** A skill `record-change` e o modelo de PR a pedem, e a revisão
+  confere. Das doze primeiras, quatro foram escritas depois: nenhuma veio de uma branch `fix`.
 
 ## Rever quando
 

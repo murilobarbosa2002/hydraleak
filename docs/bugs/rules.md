@@ -7,6 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `95939b17`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 

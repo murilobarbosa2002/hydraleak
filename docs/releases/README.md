@@ -100,6 +100,9 @@ O comando:
 Até a primeira versão ser fechada, o `Cargo.toml` diz `0.0.0`. O `just release`, o `just tag` e o workflow que publica
 ainda não rodaram neste repositório.
 
+No [registro de bugs](../bugs/README.md), troque "ainda não lançada" pelo número da versão nas entradas que
+`git grep -n 'Versão:.* ainda não lançada' -- docs/bugs` mostra. Nada confere isso.
+
 Revise o resultado, faça o commit **numa branch de uma issue** (`chore(release): fecha a versão 0.1.0`) e abra o pull
 request. Nada escreve direto na `main`.
 

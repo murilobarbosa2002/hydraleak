@@ -102,8 +102,15 @@ repos:
         # A página de uma versão fechada não se edita por causa do estilo: uma frase nova na lista não pode recusá-la.
         exclude: ^docs/releases/[0-9]
 
+      - id: check-bug-register
+        name: modelo e índice do registro de bugs
+        language: python
+        entry: python scripts/bugs/check_bug_register.py
+        files: ^docs/bugs/
+        pass_filenames: false
+
       - id: test-python-scripts
-        name: testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração e escrita)
+        name: testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração, escrita e registro de bugs)
         language: python
         additional_dependencies: [pytest]
         entry: pytest -q scripts

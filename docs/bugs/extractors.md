@@ -7,6 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `7b0d322b`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 
@@ -54,6 +55,7 @@ achado falso. O que nada confere: um campo novo que o Inertia crie, ou o de outr
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e621f52b`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 
