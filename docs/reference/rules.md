@@ -46,6 +46,9 @@ As outras olham o nome.
   número, um UUID ou um nome. Se a aplicação guarda o próprio token num desses quatro, ele passa calado, a não ser que
   seja um JWT. Já `access_token_id`, `auth_token_id`, `session_token_id` e `user_token_id` são achados: neles, é mais
   comum a aplicação guardar o próprio token.
+- **O mesmo vale para o identificador de uma chave.** `private_key_id` e `encryption_key_id` são calados, e uma chave
+  guardada num deles também, como em `SSH_PRIVATE_KEY_ID_RSA`. `secret_key_id` e `secret_access_key_id` são achados,
+  porque é comum guardarem o próprio segredo.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
   como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
@@ -66,9 +69,9 @@ Nuxt é planejado.
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
 do caminho, como `password`, e responda:
 
-1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` pode ser só o identificador
-   do token, um JWT pode ser uma chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um achado em
-   `query` só repete a URL que você pediu, a não ser que o servidor ponha algo ali.
+1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` ou um `secret_key_id` pode
+   ser só o identificador, um JWT pode ser uma chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um
+   achado em `query` só repete a URL que você pediu, a não ser que o servidor ponha algo ali.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
