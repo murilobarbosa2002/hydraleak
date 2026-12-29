@@ -10,9 +10,8 @@ use std::time::Duration;
 
 use assert_cmd::cargo_bin_cmd;
 
-const CLEAN: &str =
-    r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script>"#;
-const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script>"#;
+const CLEAN: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script></html>"#;
+const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script></html>"#;
 const CUT: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"a":"valor-ficticio"#;
 
 struct Answer {
@@ -272,6 +271,51 @@ fn a_page_cut_before_the_data_is_never_a_clean_page() {
             "2 páginas: 1 lida, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados\n"
         );
     }
+}
+
+#[test]
+fn a_page_cut_after_the_first_data_is_examined_in_part() {
+    let lab = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
+    for page in [
+        "inertia/adapter-3-safe.html",
+        "livewire/livewire-3-safe.html",
+        "next-pages-router/next-16-safe.html",
+    ] {
+        let whole = fs::read_to_string(lab.join(page)).unwrap();
+        let start = &whole[..whole.find("</html").unwrap()];
+        let folder = folder_with(
+            "cut-after",
+            &[
+                ("clean.html", CLEAN.as_bytes()),
+                ("cut.html", start.as_bytes()),
+            ],
+        );
+        for pages in [["cut.html", "clean.html"], ["clean.html", "cut.html"]] {
+            let answer = examine(&folder, &pages);
+            assert_eq!(answer.code, Some(2), "{page}");
+            assert_eq!(
+                answer.messages,
+                "examinada em parte: cut.html: a página parece cortada, porque não tem </html>\n"
+            );
+            assert_eq!(
+                answer.results,
+                "2 páginas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_cut_page_keeps_its_findings_and_says_first_what_is_loaded_later() {
+    let later = with_names_for_later(LEAK, &["orders".to_owned()]).replace("</html>", "");
+    let folder = folder_with("cut-and-later", &[("a.html", later.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: a.html: o Inertia busca depois: orders; a página parece cortada, porque não tem </html>\n"
+    );
+    assert!(answer.results.contains("a.html  props.password\n"));
 }
 
 #[test]

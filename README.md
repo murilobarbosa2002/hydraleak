@@ -37,7 +37,7 @@ Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está
 
 O código de saída é `0` se pelo menos uma página foi lida, nada falhou nem ficou em parte, e não há achado; `1` se há achado; e `2` se o comando está errado, ou se não há achado, mas algo não foi lido, faltam dados no HTML ou nenhuma página foi reconhecida. Os casos estão em [códigos de saída](docs/reference/command-line.md#códigos-de-saída).
 
-**Uma página de um framework da tabela abaixo que ainda não é lido** sai como não lida, se a marca dele for a padrão. Uma de um framework que o programa não conhece, ou que trocou a marca, como um Angular com `APP_ID` próprio, sai como "sem framework conhecido" e, ao lado de uma página lida, não muda o código: leia as mensagens. Se ela não tem `</html>`, parece cortada e conta como não lida.
+**Uma página de um framework da tabela abaixo que ainda não é lido** sai como não lida, se a marca dele for a padrão. Uma de um framework que o programa não conhece, ou que trocou a marca, como um Angular com `APP_ID` próprio, sai como "sem framework conhecido" e, ao lado de uma página lida, não muda o código: leia as mensagens. Se ela não tem `</html>`, parece cortada e conta como não lida. Uma página de um framework que o programa lê, com os dados lidos e sem `</html>`, sai como examinada em parte.
 
 ## O que vem depois (planejado)
 

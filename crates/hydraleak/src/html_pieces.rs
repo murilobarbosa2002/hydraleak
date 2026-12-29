@@ -95,17 +95,20 @@ impl ClosingTags<'_> {
         if known.is_none_or(|position| position >= start) {
             return known;
         }
-        let bytes = self.html.as_bytes();
-        let next = self
-            .html
-            .get(start..)
-            .unwrap_or_default()
-            .match_indices("</")
-            .map(|(position, _)| start + position)
-            .find(|position| closes(&bytes[position + "</".len()..], tag_name));
+        let next = find_closing_tag(self.html, start, tag_name);
         self.next.insert(tag_name.to_vec(), next);
         next
     }
+}
+
+#[must_use]
+pub fn find_closing_tag(html: &str, start: usize, tag_name: &[u8]) -> Option<usize> {
+    let bytes = html.as_bytes();
+    html.get(start..)
+        .unwrap_or_default()
+        .match_indices("</")
+        .map(|(position, _)| start + position)
+        .find(|position| closes(&bytes[position + "</".len()..], tag_name))
 }
 
 fn closes(tag: &[u8], tag_name: &[u8]) -> bool {

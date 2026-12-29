@@ -42,14 +42,16 @@ Antes, o programa só mostrava a ajuda e a versão.
 achados. A página que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo
 não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio, comprimido ou que parece cortado conta como não lido,
 para um `curl` que falhou não passar por página limpa. Parece cortada uma página sem framework conhecido e sem
-`</html>`, também a que está em UTF-8 e acaba no meio de uma letra com acento.
+`</html>`, também a que está em UTF-8 e acaba no meio de uma letra com acento. Uma página de um framework que o programa
+lê, com os dados lidos e sem `</html>`, sai como examinada em parte: o corte pode ter levado outro payload.
 
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
 **Limites.** Só o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router são lidos. A opção `--format` e a lista de URLs
-não existem. Um `</html>` num script ou num comentário esconde o corte, e uma página completa sem essa tag conta como
-não lida.
+não existem. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou no `srcdoc` de
+um `<iframe>`, e também uma página salva por um navegador, que fecha as tags que faltam. Uma página completa sem essa
+tag sai com 2 se não houver achado.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.

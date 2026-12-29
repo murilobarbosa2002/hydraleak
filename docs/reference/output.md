@@ -36,7 +36,7 @@ high    password             Inertia  conta.html  props.user.password
 - **A última linha conta as páginas e os achados.** Ela também vai para a saída padrão, para um arquivo guardado dizer
   se a página estava limpa. Uma página com um payload que falhou conta como não lida, mesmo que outro payload dela tenha
   dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
-  no HTML foi examinado, e a mensagem diz o que ficou fora dele.
+  no HTML foi examinado, e a mensagem diz o que ficou fora dele, ou que a página parece cortada.
 - **`Inertia #2`** é o segundo payload da página. O número só aparece quando há mais de um, e conta os que falharam.
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo

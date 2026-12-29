@@ -89,14 +89,15 @@ Para o Nuxt, está decidido, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 O `--format wlbr` ainda não tem código.
 
-O HTML pode não trazer todos os dados. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
+O HTML pode não trazer todos os dados. Uma página de um framework que o programa lê, sem `</html>`, parece cortada, e o
+corte pode ter levado uma parte deles. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
 dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback: true`, a página de espera chega com
 `pageProps` vazio. No Livewire, um componente com `lazy` ou `defer` não traz o que o `mount()` calcula nem os
 componentes filhos. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
 em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o nome ou o endereço. No Next.js, o nome é sempre `pageProps`, e no
-  Livewire, o do componente;
+- diz que a página foi "examinada em parte" e mostra o nome, o endereço ou que ela parece cortada. No Next.js, o nome é
+  sempre `pageProps`, e no Livewire, o do componente;
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -107,14 +108,17 @@ examinada em parte: conta.html: o Inertia busca depois: orders, stats
 1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
 ```
 
-Quando o dado falhou no servidor, a frase é `o Inertia não conseguiu calcular: orders`. Se a página tem os dois casos,
-saem as duas frases, separadas por ponto e vírgula. Cada uma mostra dez nomes, e diz quantos mais existem. Um nome em
-branco ou com mais de 100 bytes sai como `(nome omitido)`.
+Quando o dado falhou no servidor, a frase é `o Inertia não conseguiu calcular: orders`. Se a página tem mais de um caso,
+saem as frases de todos, separadas por ponto e vírgula. As que citam nomes mostram no máximo dez, e dizem quantos mais
+existem. Um nome em branco ou com mais de 100 bytes sai como `(nome omitido)`.
 
 Se o HTML traz os dados e também o endereço, como no Nuxt 4 com `payloadExtraction` em `'client'`, a página conta como
 lida.
 
 ### Como ver o resto
+
+**Numa página que parece cortada,** salve-a de novo, com o `curl --fail`, e confira o código dele. Se ela está inteira,
+e o site só não escreve o `</html>`, o que veio foi todo examinado, e o código continua 2 se não houver achado.
 
 **No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço.
 
@@ -179,6 +183,8 @@ as mesmas opções, e não foi testado.
   de fora, o arquivo novo ainda sai em parte, com o nome dele.
 - **O navegador roda o JavaScript da página** e faz as requisições dela, também as de outros sites. Só use se a sua
   autorização inclui isso.
+- **O navegador fecha as tags que faltam.** Uma página que chega cortada sai dele com `</html>`, e o programa não nota o
+  corte. Antes, salve-a também com o `curl --fail`, e confira o código dele.
 - **Uma página com login** pede um perfil do navegador já conectado, e isso não foi testado.
 
 ## O que a ferramenta não vê
@@ -204,7 +210,7 @@ código.
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
 | A página de um framework que a ferramenta não conhece, ou que trocou a marca padrão, como o Angular com outro `APP_ID` ou o Nuxt 2 com `globalName` | Ela só procura as marcas dos que conhece | Veja a situação de cada um no [`README.md`](../../README.md#frameworks) |
-| O que viria depois do corte, numa página cortada depois do primeiro payload | O programa leu os dados que chegaram, e não confere o fim de uma página que ele reconhece | Salve a página de novo, com o `curl --fail`, e confira o código dele |
+| O que viria depois do corte, numa página cortada que tem um `</html>` antes do corte, como num script, num comentário ou no `srcdoc` de um `<iframe>`, ou que foi salva por um navegador | O programa procura a tag no texto da página, e a toma pelo fim. O navegador escreve a que falta | Salve a página de novo, com o `curl --fail`, e confira o código dele |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
@@ -222,8 +228,8 @@ código.
 - **O 0 não prova que a página é segura.** Vale para o que foi lido, com as regras daquela versão, e tudo o que está na
   tabela anterior continua de fora.
 - **O 0 numa lista não diz que todas as páginas foram lidas.** Uma página sem framework conhecido não muda o código, se
-  ela tem `</html>`, mesmo num comentário ou num script, e outra foi lida. Como ter certeza de cada uma está em
-  [saída](output.md#o-formato-jsonl).
+  ela tem `</html>`, mesmo num comentário, num script ou num `srcdoc`, e outra foi lida. Como ter certeza de cada uma
+  está em [saída](output.md#o-formato-jsonl).
 - **O 0 não diz que a página era a que você queria.** Se a sessão venceu e o servidor mandou a tela de login, o 0 é
   dela.
 - **Com `--format wlbr`, o 0 não diz que não há achado.** Esse formato não mostra os achados, e um achado não muda o
