@@ -135,6 +135,7 @@ mod tests {
 
     use super::*;
 
+    const SHORTEST_SEED: &str = "EXEMPLO2EXEMPLO7";
     const LINE_OF_A_KEY: &str = "Y2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh";
 
     fn found_in(content: &Value) -> Vec<(String, String)> {
@@ -499,6 +500,119 @@ mod tests {
                 ("secret", "private_key"),
                 ("private-key-value", "private_key"),
                 ("private-key-value", "private_key_id"),
+            ]
+        );
+    }
+
+    fn setup_address() -> String {
+        format!("otpauth://totp/Loja:ana@loja.exemplo?secret={SHORTEST_SEED}&issuer=Loja&digits=6")
+    }
+
+    fn encode(text: &str) -> String {
+        [
+            (':', "%3A"),
+            ('/', "%2F"),
+            ('?', "%3F"),
+            ('=', "%3D"),
+            ('&', "%26"),
+        ]
+        .into_iter()
+        .fold(text.to_owned(), |text, (sign, code)| {
+            text.replace(sign, code)
+        })
+    }
+
+    #[test]
+    fn the_address_that_sets_up_the_second_factor_is_found_however_it_is_written() {
+        let address = setup_address();
+        let encoded = encode(&address);
+        for (way, written) in [
+            ("as it is", address.clone()),
+            ("hotp", address.replace("totp", "hotp")),
+            (
+                "other parameters first",
+                format!("otpauth://totp/Loja:ana?issuer=Loja&secret={SHORTEST_SEED}"),
+            ),
+            ("space in the label", address.replace("Loja:", "Loja Boa:")),
+            (
+                "lowercase",
+                address.replace(SHORTEST_SEED, &SHORTEST_SEED.to_lowercase()),
+            ),
+            ("HTML entities", address.replace('&', "&amp;")),
+            ("quotes", format!("\"{address}\"")),
+            ("text after it", format!("{address} e cole no aplicativo")),
+            ("encoded", encoded.clone()),
+            (
+                "encoded in lowercase",
+                encoded
+                    .replace("%3A", "%3a")
+                    .replace("%2F", "%2f")
+                    .replace("%3D", "%3d"),
+            ),
+            ("all encoded but the slashes", encoded.replace("%2F", "/")),
+            ("only the slashes encoded", address.replace('/', "%2F")),
+            (
+                "link of an image",
+                format!("https://qr.exemplo/?chld=M|0&data={encoded}"),
+            ),
+        ] {
+            assert_eq!(rules_in(&written), ["two-factor-value"], "{way}");
+        }
+    }
+
+    #[test]
+    fn what_only_looks_like_the_address_of_the_second_factor_is_not_a_finding() {
+        let address = setup_address();
+        for (way, value) in [
+            (
+                "nothing to generate codes with",
+                "otpauth://totp/Loja:ana?issuer=Loja".to_owned(),
+            ),
+            ("fifteen letters", address.replace("EXEMPLO7&", "EXEMPLO&")),
+            (
+                "digits that base32 does not have",
+                address.replace(SHORTEST_SEED, "EXEMPLO1EXEMPLO8"),
+            ),
+            ("dots", address.replace(SHORTEST_SEED, "...")),
+            (
+                "words with underscores",
+                address.replace(SHORTEST_SEED, "YOUR_SECRET_KEY_HERE"),
+            ),
+            ("masked", address.replace(SHORTEST_SEED, &"*".repeat(16))),
+            ("text before it", format!("Copie: {address}")),
+            (
+                "another address",
+                format!("https://loja.exemplo/?secret={SHORTEST_SEED}"),
+            ),
+            (
+                "page about it",
+                "https://loja.exemplo/ajuda?tema=otpauth".to_owned(),
+            ),
+        ] {
+            assert!(rules_in(&value).is_empty(), "{way}");
+        }
+    }
+
+    #[test]
+    fn the_address_of_the_second_factor_counts_where_the_name_is_silent() {
+        let address = setup_address();
+        let content = json!({
+            "errors": {"qr": address},
+            "totp_secret_uri": address,
+            "two_factor_secret": address,
+        });
+        let found = found_in(&content);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(rule, path)| (rule.as_str(), path.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("two-factor-value", "errors.qr"),
+                ("two-factor-value", "totp_secret_uri"),
+                ("two-factor", "two_factor_secret"),
+                ("two-factor-value", "two_factor_secret"),
             ]
         );
     }

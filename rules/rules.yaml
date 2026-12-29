@@ -144,6 +144,26 @@ rules:
         - "-----BEGIN CERTIFICATE-----\nY2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh"
         - BEGIN PRIVATE KEY
 
+  - id: two-factor-value
+    severity: high
+    description: >-
+      Endereço que configura o segundo fator, com o segredo dentro. Quem o tem gera os códigos da conta. É esperado na
+      tela em que a pessoa ativa o segundo fator.
+    value_patterns:
+      - '["`A-Za-z0-9:/?#@!$''()*+,;=%._|\&\~-]*otpauth(?::|%3A|%3a)(?:/|%2F|%2f)(?:/|%2F|%2f)[ht]otp["` A-Za-z0-9:/?#@!$''()*+,;=%._|\&\~-]*secret(?:=|%3D|%3d)[A-Za-z2-7]{16}["` A-Za-z0-9:/?#@!$''()*+,;=%._|\&\~-]*'
+    examples:
+      found:
+        - otpauth://totp/Loja:ana@loja.exemplo?secret=SEGREDODEEXEMPLO&issuer=Loja
+        - otpauth://hotp/Loja:ana?issuer=Loja&secret=EXEMPLO2EXEMPLO7
+        - https://qr.exemplo/?data=otpauth%3A%2F%2Ftotp%2FLoja%3Aana%3Fsecret%3DSEGREDODEEXEMPLO
+        - https://qr.exemplo/?data=otpauth%3A//totp/Loja%3Aana%3Fsecret%3DSEGREDODEEXEMPLO
+      ignored:
+        - otpauth://totp/Loja:ana@loja.exemplo
+        - otpauth://totp/Loja:ana?secret=...
+        - otpauth://totp/Loja:ana?secret=SEGREDODEEXEMPL
+        - otpauth://totp/Loja:ana?secret=EXEMPLO1EXEMPLO8
+        - 'Copie: otpauth://totp/Loja:ana?secret=SEGREDODEEXEMPLO'
+
   - id: jwt-value
     severity: medium
     description: >-

@@ -126,7 +126,7 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
    | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf` |
-   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, chave privada, JWT, CPF válido, e-mail |
+   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, chave privada, endereço `otpauth://`, JWT, CPF válido, e-mail |
    | Os dois | O nome conhecido que só interessa com certo valor | O nome é de outra coisa, e o valor bate | `is_admin` com `true` ou 1 |
 
 3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, com o [sentido de cada
@@ -174,8 +174,9 @@ usar a opção de regras próprias (planejada), com o arquivo fora do repositór
 O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, que ficam em outros projetos e ainda não
 existem. Quando existirem:
 
-- **Acrescentar uma regra** não quebra nenhum dos dois, se ela usa os campos e as construções de expressão regular que já
-  estão no formato.
+- **Acrescentar uma regra** não quebra a leitura do arquivo em nenhum dos dois, se ela usa os campos e as construções de
+  expressão regular que já estão no formato. Em Java, ela ainda pode ficar lenta num texto hostil, como a
+  `two-factor-value` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).
 - **Mudar o formato,** com um campo novo, renomeado ou com outro sentido, ou com uma construção nova nas expressões,
   quebra quem o lê: um campo ou uma construção desconhecida recusa o arquivo. A mudança tem a issue dela, e o pull request diz o que cada projeto precisa mudar.
 - **Renomear ou apagar uma regra** muda a saída do `hydraleak`, que traz o nome da regra em cada achado. Quem filtra o
@@ -213,6 +214,8 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
 - **Chaves privadas:** 40 letras de base64 inventadas, nunca uma chave gerada. O `gitleaks` recusa o texto inteiro de uma
   chave. No `rules.yaml`, o exemplo não tem a última linha, e nenhum texto depois dele acaba em `KEY` e cinco traços.
   Num teste em Rust, o nome do bloco fica numa variável, como na função `pem`, de `findings.rs`.
+- **O segredo do segundo fator:** `SEGREDODEEXEMPLO` ou `EXEMPLO2EXEMPLO7`, que têm as 16 letras do mínimo e são base32. O
+  `gitleaks` recusou três segredos inventados com cara de sorteados.
 
 O `gitleaks` roda em todo commit local e nos commits de cada pull request, e um token fictício com cara de verdadeiro
 pode fazê-lo recusar. Ele aceitou os do lab do Inertia: um hash bcrypt e um `remember_token` escrito em palavras. Se

@@ -8,7 +8,8 @@ primeira é a da flag de administrador. Ainda no mesmo dia: o texto `undefined` 
 Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo dia: o identificador de uma chave é
 calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressões aceitam quebra de linha e tabulação, e
 o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por fim, no mesmo dia: entram
-`manual_setup_key`, `plain_text_token` e `token_secret`, e o endereço de um segredo na AWS é calado.
+`manual_setup_key`, `plain_text_token`, `token_secret` e a regra do endereço que configura o segundo fator, e o endereço
+de um segredo na AWS é calado.
 
 ## Contexto
 
@@ -89,6 +90,13 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
   ter virado espaço ou ter sumido. O outro caminho era trocar toda quebra por espaço antes de comparar. Cada leitor
   teria de repetir esse passo, e um que não confere os exemplos deixaria de achar a chave sem ninguém notar. Em base64,
   o começo do PEM e o nome `PRIVATE KEY` bastam, seguidos de 100 letras: o molde de uma chave tem menos.
+- **O segredo do segundo fator é achado no endereço `otpauth://`,** com 16 letras ou mais de base32 em `secret=`. É o
+  tamanho que o Laravel Fortify [gera por
+  padrão](https://github.com/laravel/fortify/blob/2b87fb46adb2d80a6aa89ccbf92e09baedf95832/src/Actions/EnableTwoFactorAuthentication.php#L41).
+  A [RFC 4226](https://www.rfc-editor.org/rfc/rfc4226) pede 128 bits, que dão 26 letras, e exigir isso perderia o
+  Fortify. O endereço conta também dentro do link de uma imagem de QR code, codificado ou não. Depois de `otpauth://`, a
+  expressão aceita espaço, porque o nome da conta pode ter um. Por isso, um texto depois do endereço não atrapalha, se
+  não tem acento nem quebra de linha. Antes dele, o espaço não é aceito, e um texto como `Copie: ` esconde o endereço.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
@@ -98,7 +106,8 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
   [OpenSSL](https://docs.openssl.org/master/man1/openssl-format-options/), a [chave antiga com
   senha](https://docs.openssl.org/master/man3/PEM_read_bio_PrivateKey/), o
   [OpenSSH](https://github.com/openssh/openssh-portable/blob/V_10_0_P1/sshkey.c#L72) e o
-  [PGP](https://www.rfc-editor.org/rfc/rfc9580).
+  [PGP](https://www.rfc-editor.org/rfc/rfc9580). A do endereço do segundo fator, no mesmo dia: a [documentação do Google
+  Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format).
 
 ### Uma regra que olha a chave e o valor
 
@@ -148,8 +157,9 @@ outro ataque.
 - **O Nuclei perde precisão.** Um template não separa palavras nem olha as chaves de cima, então acusaria a mais.
 - **Um nome colado só é achado se está na lista:** `novasenha` sim, `senhausuario` e `CPFcliente` não. O plural também
   não: `access_tokens` passa.
-- **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password`, `totp_secret_uri` e um
-  `api_token_id` em que a aplicação guarde o próprio token, a não ser que seja um JWT.
+- **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password`, um `totp_secret_uri` que
+  não seja um endereço `otpauth://` e um `api_token_id` em que a aplicação guarde o próprio token, a não ser que seja um
+  JWT.
 - **O número de um token só é calado em quatro nomes:** `api_token_id`, `personal_access_token_id`, `refresh_token_id` e
   `reset_token_id`. O outro caminho era a palavra `token_id`, que cala todos. Em 2026-12-29, 699 trechos de arquivos
   públicos do GitHub, de código e de documentação, foram lidos um a um. Eles vêm dos 60 primeiros arquivos da busca de
@@ -177,10 +187,9 @@ outro ataque.
 - **O endereço de um segredo na AWS é calado,** se o nome traz `secret_arn`: `tokenSecretArn` diz onde o segredo está, e
   não o que ele é. A palavra vale para todas as regras de nome, e cala também `client_secret_arn` e
   `db_password_secret_arn`.
-- **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio, `password: {"hash":
-  "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o segredo do segundo
-  fator em `setupKey` e em `totp_setup_key`, num endereço `otpauth://` guardado numa chave com outro nome, como
-  `qrCodeUrl`, ou no desenho do QR code, como `qrCodeSvg`.
+- **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
+  `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o
+  segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como `qrCodeSvg`.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
   regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
   278 arquivos `HandleInertiaRequests.php` públicos e diferentes, que citam `admin` e dizem o que vai em toda página do
@@ -195,18 +204,25 @@ outro ataque.
   "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, um e-mail sem algarismo debaixo de
   `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, num JSON guardado como texto, no
   formato do PuTTY ou do PGP com um cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a
-  quebra no meio de `PRIVATE KEY`.
+  quebra no meio de `PRIVATE KEY`. Do segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um
+  acento sem codificar, no nome da conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado
+  duas vezes e o `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele,
+  nenhum mostra um servidor que o ponha numa página.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
-  casaria.
+  casaria, nem um endereço `otpauth://`.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
   `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos.
+- **Em Java, a expressão do segundo fator precisa de um limite de tamanho.** Quando o texto não casa, o Java tenta de
+  novo a partir de cada `otpauth` e de cada `secret=`, e o tempo cresce umas oito vezes quando o texto dobra: 4 segundos
+  com 15 KB e 33 com 30 KB, num texto hostil. A `regex-lite` e o Go não têm isso.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome
   de um segredo guardado em outro lugar, a tela que mostra o token recém-criado, a chave `anon` do Supabase, que é um
   JWT público, o e-mail de contato do site, um nome de arquivo como `logo@2x.png`, um molde de chave privada com 40
-  letras seguidas no lugar dela, contando a barra e o `n` de uma quebra escrita como `\n`, `"N/A"`, `"[REDACTED]"`, a
-  tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
+  letras seguidas no lugar dela, contando a barra e o `n` de uma quebra escrita como `\n`, um endereço `otpauth://` de
+  exemplo com 16 letras seguidas no lugar do segredo, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze,
+  que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
@@ -218,6 +234,9 @@ outro ataque.
   106 chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos
   parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro antes e uma depois. Em base64, achou 102.
   Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo resultado em Rust, Go e Java, com 882 valores.
+  A regra do segundo fator também entrou depois da medição. Em 2026-12-29, ela achou 19 de 21 jeitos de escrever o
+  endereço e, de 12 textos parecidos, acusou um molde com 16 letras `X`. A expressão dela deu o mesmo resultado em Rust,
+  Go e Java, com 581 valores tirados de código público ou montados.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
   campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
   arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.

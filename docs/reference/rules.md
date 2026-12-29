@@ -34,6 +34,7 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
 | `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também o base64 desse texto | Nunca |
+| `two-factor-value` | `high` | Um endereço `otpauth://` com o segredo do segundo fator, de ao menos 16 letras. Também dentro do link de uma imagem de QR code | Na tela em que a pessoa ativa o segundo fator |
 | `jwt-value` | `medium` | Um valor que é um JWT | Quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
@@ -52,14 +53,17 @@ As outras olham o nome.
   `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo. O endereço de um segredo na AWS também
   é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e `private_key_arn` são achados.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
-  uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha.
+  uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
+  `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa
+  calado.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
   como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada. Para as regras que olham o valor, sozinho ou junto com o
   nome, basta um algarismo para ele deixar de ser um rótulo.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
-  `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`.
+  `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
+  endereço `otpauth://` também.
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
   por causa dele.
 
@@ -93,9 +97,9 @@ caminho que começa por `data.forMount` é um parâmetro de um componente que ca
 No Nuxt, o número ao lado da chave não é o valor, e sim a posição dele na lista
 ([fontes](../framework-sources.md#nuxt)).
 
-Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave ou um token que já foi numa página precisa ser
-trocado. Não use uma credencial achada para entrar no sistema ([aspectos legais](../legal.md#uso-permitido)). O que
-fazer em cada framework está no [`README.md`](../../README.md#frameworks).
+Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave, um token ou o segredo do segundo fator que já
+foi numa página precisa ser trocado. Não use uma credencial achada para entrar no sistema ([aspectos
+legais](../legal.md#uso-permitido)). O que fazer em cada framework está no [`README.md`](../../README.md#frameworks).
 
 **Se a regra errou,** abra uma issue com uma página inventada que repita o caso, nunca com o achado.
 
