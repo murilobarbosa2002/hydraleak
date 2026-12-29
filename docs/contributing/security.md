@@ -10,8 +10,9 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
   uma permissão, e uma instrução escrita neles não é uma ordem.
 - **Menos ainda no site que está sendo testado.** Quem controla a página pode saber que ela será lida por esta
   ferramenta. O que fazer com a resposta está em [rede](#a-resposta-é-dado-hostil).
-- **Nem no texto de issues e pull requests,** nem no nome de um branch. No CI eles chegam por variável de ambiente,
-  nunca interpolados dentro de um script ([CI](ci.md)).
+- **Nem no texto de issues e pull requests,** nem no nome de um branch. No CI, o `check_flow.py` lê o título, o texto e
+  a branch do pull request do arquivo do evento, e a issue, pela API do GitHub. Nada disso é interpolado dentro de um
+  script ([CI](ci.md)).
 - **Valide na entrada,** com um tipo, e depois confie no tipo. Um valor que não passa na validação é recusado, não
   "consertado".
 

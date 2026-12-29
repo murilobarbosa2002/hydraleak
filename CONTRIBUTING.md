@@ -40,7 +40,7 @@ Requisitos: Git 2.36 ou mais novo, [Rust](https://rustup.rs) (o `rust-toolchain.
 ```bash
 pre-commit install   # hooks de commit (fmt, clippy, testes), de mensagem e de push
 just check           # formatação, clippy, testes e changelog: o mesmo que o job quality do CI
-just hooks           # todos os hooks do pre-commit em todos os arquivos
+just hooks           # os hooks da etapa de commit, em todos os arquivos
 just audit           # cargo-deny e cargo-audit (opcional, se instalados)
 ```
 
