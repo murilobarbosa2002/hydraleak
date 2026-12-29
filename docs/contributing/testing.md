@@ -15,7 +15,9 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 - **O nome diz o comportamento,** não a função: `without_options_it_says_how_to_examine_a_page`.
 - **Cubra as bordas:** vazio, falha, resposta cortada, duas vezes seguidas, o servidor que responde 500.
 - **Um limite de tempo não se prova pelo código de saída.** No Windows, o programa derrubado pelo `timeout` do
-  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito.
+  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito. Em `saved_pages.rs`, a função
+  `examine_with_input` mede o tempo e falha com uma mensagem própria. Um teste que roda o programa sem ela não tem essa
+  conferência.
 - **Um teste que falha é um defeito,** no código ou no teste. Descubra qual antes de mudar qualquer um dos dois. "Já
   estava falhando" não é resposta, e nunca se enfraquece um teste para ele passar.
 

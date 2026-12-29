@@ -54,7 +54,8 @@ um `<iframe>`, e também uma página salva por um navegador, que fecha as tags q
 tag sai com 2 se não houver achado.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
-lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
+lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão. O limite de 50 MiB
+é testado com páginas só de espaços: nenhum teste passa uma página desse tamanho pelos extratores.
 
 **Referências.** As emendas nos ADRs
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e

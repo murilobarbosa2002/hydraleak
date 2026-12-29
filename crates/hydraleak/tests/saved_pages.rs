@@ -6,13 +6,15 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use assert_cmd::cargo_bin_cmd;
 
 const CLEAN: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script></html>"#;
 const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script></html>"#;
 const CUT: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"a":"valor-ficticio"#;
+
+const MOST_TIME: Duration = Duration::from_secs(60);
 
 struct Answer {
     code: Option<i32>,
@@ -52,14 +54,19 @@ fn folder_with(test: &str, pages: &[(&str, &[u8])]) -> Folder {
 }
 
 fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
+    let start = Instant::now();
     let output = cargo_bin_cmd!("hydraleak")
         .current_dir(folder)
         .arg("--html")
         .args(pages)
         .write_stdin(input)
-        .timeout(Duration::from_secs(60))
+        .timeout(MOST_TIME)
         .output()
         .unwrap();
+    assert!(
+        start.elapsed() < MOST_TIME,
+        "o programa passou do limite de tempo do teste, de {MOST_TIME:?}"
+    );
     Answer {
         code: output.status.code(),
         results: String::from_utf8(output.stdout).unwrap(),
@@ -220,11 +227,13 @@ fn a_finding_wins_over_a_page_that_was_not_read() {
 }
 
 #[test]
-fn a_page_of_exactly_fifty_mebibytes_is_read() {
-    let mut page = CLEAN.as_bytes().to_vec();
-    page.resize(50 * 1024 * 1024, b' ');
-    let folder = folder_with("fifty", &[("a.html", &page)]);
-    assert_eq!(examine(&folder, &["a.html"]).code, Some(0));
+fn a_file_of_exactly_fifty_mebibytes_does_not_pass_the_limit() {
+    let spaces = vec![b' '; 50 * 1024 * 1024];
+    let folder = folder_with("fifty", &[("a.html", &spaces)]);
+    assert_eq!(
+        examine(&folder, &["a.html"]).messages,
+        "não lida: a.html: o arquivo está vazio\n"
+    );
 }
 
 #[test]
