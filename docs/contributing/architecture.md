@@ -3,8 +3,8 @@
 Esta página diz onde entra o código novo. O que o projeto faz, e como usar o CLI, está no
 [`README.md`](../../README.md).
 
-**Hoje o programa examina páginas salvas do Inertia e do Next.js com Pages Router,** com `--html`, e aplica as regras. O
-que está marcado como planejado não tem código.
+**Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router,** com `--html`, e
+aplica as regras. O que está marcado como planejado não tem código.
 
 ## O fluxo de dados
 
@@ -46,6 +46,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que framework é conhecido e ainda não é lido, ou a marca dele | `src/unread_framework.rs`: `UnreadFramework` |
 | Como as tags e os scripts são separados, inclusive numa página cortada | `src/html_pieces.rs`: `read_pieces` |
 | Como uma página do Inertia é reconhecida e lida | `src/inertia.rs`: `extract` |
+| Como uma página do Livewire 3 e 4 é reconhecida e lida, e como o par dele é desfeito | `src/livewire.rs`: `extract` |
 | Como uma página do Next.js com Pages Router é reconhecida e lida | `src/next_pages_router.rs`: `extract` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
@@ -81,7 +82,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia e do Next.js com Pages Router, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura) e `report.rs` (a saída e o código) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a

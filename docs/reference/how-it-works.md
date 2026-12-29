@@ -5,8 +5,8 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 
 ## O caminho de uma página
 
-**Situação:** Existe para uma página salva do Inertia ou do Next.js com Pages Router, com as regras de hoje. Falta
-código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
+**Situação:** Existe para uma página salva do Inertia, do Livewire 3 e 4 ou do Next.js com Pages Router, com as regras
+de hoje. Falta código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
@@ -83,7 +83,7 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 
 ## Uma página examinada em parte
 
-**Situação:** Existe para o Inertia e o Next.js com Pages Router
+**Situação:** Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)).
 Para o Nuxt, está decidido, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
@@ -91,10 +91,12 @@ O `--format wlbr` ainda não tem código.
 
 O HTML pode não trazer todos os dados. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
 dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback: true`, a página de espera chega com
-`pageProps` vazio. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
+`pageProps` vazio. No Livewire, um componente com `lazy` ou `defer` não traz o que o `mount()` calcula nem os
+componentes filhos. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
 em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o nome ou o endereço. No Next.js, o nome é sempre `pageProps`;
+- diz que a página foi "examinada em parte" e mostra o nome ou o endereço. No Next.js, o nome é sempre `pageProps`, e no
+  Livewire, o do componente;
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -162,6 +164,23 @@ curl --fail --silent --show-error --output pedido-inteiro.html https://loja.exem
 - **Confira que `isFallback` é `false`** no arquivo novo. Um site na frente pode recusar o nome de um robô ou responder
   de outro jeito.
 
+**No Livewire,** deixe um navegador sem janela carregar o componente e salve a página que resultou:
+
+```bash
+msedge --headless=new --window-size=1280,20000 --virtual-time-budget=10000 --dump-dom \
+  https://loja.exemplo/painel > painel-inteiro.html
+hydraleak --html painel-inteiro.html
+```
+
+Testado em 2026-12-29 contra o [lab](../../labs/README.md), com o Edge 159, o Livewire 3.8.15 e o 4.4.13. O Chrome tem
+as mesmas opções, e não foi testado.
+
+- **A janela alta é o que faz o componente carregar.** Com `lazy`, ele só carrega quando aparece na tela. Se algum ficou
+  de fora, o arquivo novo ainda sai em parte, com o nome dele.
+- **O navegador roda o JavaScript da página** e faz as requisições dela, também as de outros sites. Só use se a sua
+  autorização inclui isso.
+- **Uma página com login** pede um perfil do navegador já conectado, e isso não foi testado.
+
 ## O que a ferramenta não vê
 
 **Situação:** Existe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
@@ -176,6 +195,7 @@ código.
 | Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | Um dado opcional do Inertia, de `Inertia::optional()` | A página não diz que ele existe, e o programa não tem como avisar | [Salve a página com o cabeçalho a mais](#como-ver-o-resto), que o traz |
+| O que uma ilha do Livewire 4 com `lazy` ou `defer`, ou um `wire:init`, busca depois | A página não diz se chega um dado novo, e sai como lida | Leia na aba de rede do navegador a resposta da requisição `update` do Livewire |
 | Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | Leia a resposta da API com outra ferramenta |
 | Que a página é a que você queria | Uma página de erro do Next.js, como a 404, tem payload e sai como lida | Salve com `curl --fail`, que recusa uma resposta com erro |
 | Os dados depois de alguns desenhos em SVG: com uma tag sem fechar ou fora de ordem, ou com um `</svg>` escrito dentro de um texto | O programa não monta a página como o navegador, e ela pode sair como sem framework conhecido | Leia as mensagens de cada página, mesmo com o código 0 |
@@ -188,6 +208,7 @@ código.
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
+| No Livewire, um dado usado como nome, como um e-mail no `wire:key` de um componente filho, e a chave de um model com a opção `legacy_model_binding` | Os nomes do `memo` dariam achados falsos, e a chave se perde com o tipo do valor ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia o `wire:snapshot` à mão |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 

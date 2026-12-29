@@ -106,7 +106,8 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte existe para o Inertia e o Next.js com Pages Router. O `--format` não tem código.
+A página examinada em parte existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. O `--format` não tem
+código.
 
 | Código | Quando |
 | --- | --- |
@@ -122,7 +123,7 @@ A página examinada em parte existe para o Inertia e o Next.js com Pages Router.
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
 - **Um framework que o programa conhece e ainda não lê conta como página não lida.** Vale também para uma página do
-  Inertia que tem um componente do Livewire: os achados do Inertia saem, e sem nenhum o código é 2.
+  Inertia que tem um componente do Livewire 2: os achados do Inertia saem, e sem nenhum o código é 2.
 - **O 0 tem limites,** que estão em
   [o que um resultado vazio quer dizer](how-it-works.md#o-que-um-resultado-vazio-quer-dizer).
 
@@ -136,7 +137,7 @@ saída, e não pelo texto da mensagem, que pode mudar entre versões.
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
+| `examinada em parte:`, com o arquivo e o nome dos dados que faltam | Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo | Existe |
@@ -151,6 +152,7 @@ não lida: paginas: é uma pasta; passe os arquivos dela
 não lida: angular.html: Angular ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
 examinada em parte: conta-inteira.html: o Inertia não conseguiu calcular: orders
+examinada em parte: painel.html: o Livewire busca depois: lazy-orders
 examinada em parte: pedido.html: o Next.js (Pages Router) busca depois: pageProps
 sem framework conhecido: sobre.html
 ```

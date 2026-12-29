@@ -74,10 +74,11 @@ Um newtype é uma `struct` com um campo só, privado, criada por uma função qu
   [`Deref`](https://rust-unofficial.github.io/patterns/anti_patterns/deref.html), que abre todos os métodos do tipo de
   dentro.
 
-`Tag`, em `html_pieces.rs`, é um: ele esconde o tipo da `html5gum`, e quem o usa só vê `is_a` e `attribute`. `Place`, em
-`places.rs`, é parecido e não é um: ele guarda os passos, e só `path` escreve o texto. Guardado como `String`, com os
-nomes juntados por ponto, o caminho de `{"user.email": 1}` seria igual ao de `{"user": {"email": 1}}`. Ele não é um
-newtype porque leva também o valor.
+`ValuePattern`, em `value_pattern.rs`, é um: ele só nasce por `read`, que recusa a expressão regular que o projeto não
+aceita, e quem o usa só vê se um valor tem a forma. `Tag`, em `html_pieces.rs`, é parecido e não é um: ele esconde o
+tipo da `html5gum`, mas leva também o texto da tag, que `values_of` relê. `Place`, em `places.rs`, também não é: ele
+guarda os passos, e só `path` escreve o texto. Guardado como `String`, com os nomes juntados por ponto, o caminho de
+`{"user.email": 1}` seria igual ao de `{"user": {"email": 1}}`. Ele não é um newtype porque leva também o valor.
 
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
 

@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos.
+Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos. Emendado
+(2026-12-29): no Livewire, o caminho é o do dado.
 
 ## Contexto
 
@@ -28,6 +29,9 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **Um nome só fica solto se tem o que o Unicode chama de letra ou número, e `_`, e não começa por número.** Uma letra
   com acento conta, se for um caractere só. Os outros vão entre colchetes e aspas: `props.textos["pedidos.index"]`,
   `props["0"]`, `props[""]`.
+- **No Livewire, o caminho é o do dado, e não o do JSON cru:** `data.user.password`, e não `data.user[0].password`. Ele
+  escreve cada array como um par, e o `[0]` de cada nível não diz nada a quem lê o código do componente. O que se perde:
+  quem abre o JSON com o `jq` precisa pôr o `[0]` de volta, ou o `[1]` na chave de um model.
 - **Dentro das aspas, `"` e `\` levam uma barra antes.** Um caractere de controle, inclusive os de direção do texto, um
   invisível e um acento escrito à parte saem como `\u{1b}`.
 - **Dois lugares do mesmo payload nunca têm o mesmo caminho.** Um teste compara todas as combinações de até três passos

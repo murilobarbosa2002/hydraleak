@@ -277,7 +277,7 @@ fn a_page_cut_before_the_data_is_never_a_clean_page() {
 #[test]
 fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
     let angular = br#"<script id="ng-state" type="application/json">{"a":1}</script>"#;
-    let two = br#"<div wire:snapshot="{}"></div><script>window.__NUXT__={}</script>"#;
+    let two = br#"<div wire:initial-data="{}"></div><script>window.__NUXT__={}</script>"#;
     let folder = folder_with(
         "known",
         &[
@@ -293,7 +293,7 @@ fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
         ),
         (
             "two.html",
-            "não lida: two.html: Livewire e Nuxt ainda não são lidos por esta versão\n",
+            "não lida: two.html: Nuxt e Livewire (2 ou anterior) ainda não são lidos por esta versão\n",
         ),
     ] {
         let answer = examine(&folder, &["clean.html", page]);
@@ -308,9 +308,10 @@ fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
 
 #[test]
 fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
-    let livewire = r#"<div wire:snapshot="{&quot;data&quot;:{&quot;password&quot;:&quot;valor-ficticio&quot;}}"></div>"#;
-    let (clean, leak) = ([CLEAN, livewire].concat(), [LEAK, livewire].concat());
-    let cut = [livewire, CUT].concat();
+    let angular =
+        r#"<script id="ng-state" type="application/json">{"password":"valor-ficticio"}</script>"#;
+    let (clean, leak) = ([CLEAN, angular].concat(), [LEAK, angular].concat());
+    let cut = [angular, CUT].concat();
     let folder = folder_with(
         "in-part",
         &[
@@ -323,13 +324,13 @@ fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
     assert_eq!(answer.code, Some(2));
     assert_eq!(
         answer.messages,
-        "não lida: clean.html: Livewire ainda não é lido por esta versão\n"
+        "não lida: clean.html: Angular ainda não é lido por esta versão\n"
     );
     let answer = examine(&folder, &["leak.html"]);
     assert_eq!(answer.code, Some(1));
     assert_eq!(
         answer.messages,
-        "não lida: leak.html: Livewire ainda não é lido por esta versão\n"
+        "não lida: leak.html: Angular ainda não é lido por esta versão\n"
     );
     assert!(
         answer
@@ -343,7 +344,7 @@ fn a_page_with_inertia_and_another_framework_is_only_read_in_part() {
     );
     assert_eq!(
         examine(&folder, &["cut.html"]).messages,
-        "não lida: cut.html: 1 de 1 payload do Inertia não foi lido (cortado); Livewire ainda não é lido por esta versão\n"
+        "não lida: cut.html: 1 de 1 payload do Inertia não foi lido (cortado); Angular ainda não é lido por esta versão\n"
     );
 }
 
@@ -364,6 +365,45 @@ examinada em parte: adapter-3-deferred-safe.html: o Inertia busca depois: orders
     assert_eq!(
         answer.results,
         "2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+}
+
+#[test]
+fn a_component_of_livewire_that_loads_later_is_examined_in_part() {
+    let lab = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/livewire");
+    for version in ["livewire-3", "livewire-4"] {
+        let (safe, leaky) = (
+            format!("{version}-lazy-safe.html"),
+            format!("{version}-lazy-leaky.html"),
+        );
+        let answer = examine(&lab, &[&safe]);
+        assert_eq!(answer.code, Some(2));
+        assert_eq!(
+            answer.messages,
+            format!("examinada em parte: {safe}: o Livewire busca depois: lazy-orders\n")
+        );
+        let answer = examine(&lab, &[&leaky]);
+        assert_eq!(answer.code, Some(1));
+        assert!(answer.results.contains(&format!(
+            "high    password             Livewire #2  {leaky}  data.forMount.customer.password\n"
+        )));
+    }
+}
+
+#[test]
+fn a_page_with_inertia_and_livewire_has_both_read() {
+    let livewire = r#"<div wire:snapshot="{&quot;data&quot;:{&quot;password&quot;:&quot;valor-ficticio&quot;},&quot;memo&quot;:{&quot;name&quot;:&quot;a&quot;}}"></div>"#;
+    let folder = folder_with(
+        "inertia-and-livewire",
+        &[("a.html", [LEAK, livewire].concat().as_bytes())],
+    );
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.messages, "");
+    assert_eq!(
+        answer.results,
+        "high    password             Inertia  a.html  props.password\n\
+         high    password             Livewire  a.html  data.password\n\
+         1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high\n"
     );
 }
 
@@ -463,12 +503,12 @@ fn a_finding_wins_over_the_data_left_for_later() {
 fn what_was_not_read_wins_over_the_data_left_for_later() {
     let later = with_names_for_later(CLEAN, &["orders".to_owned()]);
     let cut = [later.as_str(), CUT].concat();
-    let livewire = [later.as_str(), r#"<div wire:snapshot="{}"></div>"#].concat();
+    let angular = [later.as_str(), r#"<script id="ng-state">{}</script>"#].concat();
     let folder = folder_with(
         "later-and-unread",
         &[
             ("cut.html", cut.as_bytes()),
-            ("livewire.html", livewire.as_bytes()),
+            ("angular.html", angular.as_bytes()),
         ],
     );
     for (page, message) in [
@@ -477,8 +517,8 @@ fn what_was_not_read_wins_over_the_data_left_for_later() {
             "não lida: cut.html: 1 de 2 payloads do Inertia não foi lido (cortado); o Inertia busca depois: orders\n",
         ),
         (
-            "livewire.html",
-            "não lida: livewire.html: Livewire ainda não é lido por esta versão; o Inertia busca depois: orders\n",
+            "angular.html",
+            "não lida: angular.html: Angular ainda não é lido por esta versão; o Inertia busca depois: orders\n",
         ),
     ] {
         let answer = examine(&folder, &[page]);

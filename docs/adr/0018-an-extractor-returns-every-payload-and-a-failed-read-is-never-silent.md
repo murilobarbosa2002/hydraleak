@@ -7,7 +7,8 @@ tira do conteúdo uma lista de nomes do framework que parece dado, como o `defer
 campo do `Payload`, para o programa dizer o que faltou, separados dos que falharam no servidor. Uma página cortada antes
 da marca conta como não lida, pelo exame, e não pelo extrator. O limite de 10 MiB passa a valer para os payloads de cada
 framework, e não para os da página. Dentro de um SVG ou de um MathML, uma tag de texto só é lida como texto se fecha
-antes do fim do desenho.
+antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por componente, os pares dele são desfeitos, e
+a lista de nomes do framework cresce.
 
 ## Contexto
 
@@ -42,15 +43,28 @@ Ela precisa responder a três pontos:
   `Recognized` com uma lista. Cada item da lista é um `Payload` ou o motivo da falha, em `Unreadable`.
 - **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
   começam. No Inertia são dois, `props` e `flash`. No Next.js com Pages Router são três: `props`, `query` e
-  `runtimeConfig`. Só o formato `wlbr` usa esses caminhos: as regras percorrem o conteúdo inteiro, para nada ficar de
-  fora.
+  `runtimeConfig`. No Livewire é um, `data`, ou `data.forMount` nos parâmetros de um componente que carrega depois. Só o
+  formato `wlbr` usa esses caminhos: as regras percorrem o conteúdo inteiro, para nada ficar de fora.
 - **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
   que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
   porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
 - **O `rescuedProps` do Inertia continua no conteúdo.** Ele é uma lista simples, em que nenhum nome parece uma chave.
 - **O extrator tira do conteúdo uma lista de nomes que o framework usa para si,** quando a forma dela faz um nome
-  parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. O que
-  se perde: um dado que esteja num desses nomes, como um e-mail que dá nome a um `prop`, não é achado.
+  parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. No
+  Livewire são `bindings`, `bindingsDirectives`, `children`, `generatedAttributes` e `islands`, no `memo`, os ouvintes
+  de evento, as diretivas `wire:` e as funções em `js`: um componente filho com a chave `update-password-form` daria
+  outro. O que se perde: um dado que esteja num desses nomes, como um e-mail que dá nome a um `prop`, não é achado.
+- **O conteúdo é o dado, e não a forma em que o framework o escreve.** O Livewire escreve um array, uma data ou uma
+  coleção como um par, `[valor, {"s": tipo}]`, em cada nível, e o extrator devolve só o valor. Num model, o valor é
+  nulo, e no lugar dele fica o que o identifica: a classe e a chave, que pode ser um CPF. O que se perde: o tipo, e o
+  caminho deixa de ser o do JSON cru. Com a opção `legacy_model_binding`, desligada por padrão, o valor de um model não
+  é nulo, e a chave se perde com o tipo ([ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)).
+- **Uma tag pode ter a marca duas vezes.** Um componente do Livewire cuja raiz é outro componente deixa dois
+  `wire:snapshot` na mesma tag, visto no lab. O navegador e a `html5gum` ficam só com o primeiro, e os dados do segundo
+  continuam no HTML. `values_of`, em `html_pieces.rs`, lê todos.
+- **Um payload pode levar outra página dentro.** No Livewire 4, o que se põe num `slot` de um componente que carrega
+  depois vai como texto HTML, em `memo.slots`, com os componentes que ele tem. O extrator lê esse texto como lê a
+  página, depois dela, e tudo conta no mesmo limite de 10 MiB.
 - **O `enum` `Framework`, em `framework.rs`, lista os frameworks,** e um `match` chama o extrator de cada um. Sem a
   chamada, o código não compila. A lista `Framework::ALL` é escrita à mão: `tests/extractors.rs` falha se ela e as
   pastas de `testdata/` não batem.
@@ -63,7 +77,8 @@ Ela precisa responder a três pontos:
   conta numa tag, num atributo ou no código de um `<script>`: num texto, num comentário ou num JSON, não.
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
-  a `serde_json`,** que recusa 128 níveis ou mais.
+  a `serde_json`,** que recusa 128 níveis ou mais. **O base64 do Livewire é lido com a `base64`,** sem as opções padrão:
+  assim ela não traz outro pacote e proíbe código `unsafe`.
 - **Os payloads de cada framework de uma página somam no máximo 10 MiB.** O que passa disso sai como `TooLarge`, e os
   outros são lidos. A conta é por framework, e não por página, porque os payloads de um são soltos da memória antes de o
   próximo ser lido.
@@ -105,8 +120,11 @@ primeiro que precisar muda a interface.
   dados de `props` continuam examinados. Sem nenhum nome, a página conta como lida.
 - **Reconhecer um framework ainda não lido é um palpite pela marca.** Nenhuma delas foi vista num lab. Se uma falhar, ou
   se a aplicação trocou a marca padrão, como o `APP_ID` do Angular, a página sai como sem framework conhecido.
-- **Uma página com Inertia e um componente do Livewire nunca sai com `0`** até o extrator do Livewire existir, mesmo sem
-  vazamento.
+- **Uma página com Inertia e um componente do Livewire tem os dois lidos,** e cada achado diz de qual é.
+- **Um parâmetro que também é propriedade pública dá dois achados,** num componente do Livewire que carrega depois: um
+  em `data` e outro em `data.forMount`.
+- **Um token que só aparece no endereço da página, como o de trocar a senha, não é achado no Livewire.** Ele fica no
+  meio de `memo.path`, e só repete a URL pedida. Se o componente o guarda numa propriedade pública, ele sai em `data`.
 - **O limite de 10 MiB é uma escolha,** e nenhuma página real foi medida para chegar a ele. Um JSON feito para isso
   ocupa na memória cerca de 100 vezes o texto: perto de 1 GiB no limite, medido em 2026-12-27.
 - Um texto com metade de um emoji, como `\ud83d` sozinho, sai como `InvalidJson`, e o navegador o aceita.

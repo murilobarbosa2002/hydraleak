@@ -61,6 +61,7 @@ crates/hydraleak/
   src/html_pieces.rs          as tags e os scripts de uma página
   src/json_reader.rs          um payload em JSON, com o limite de tamanho
   src/inertia.rs              o extrator do Inertia
+  src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
