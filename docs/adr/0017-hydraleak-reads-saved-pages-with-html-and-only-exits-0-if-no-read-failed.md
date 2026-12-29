@@ -103,7 +103,9 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 - **Uma página sem framework conhecido não é uma falha** se outra foi lida. Se nenhuma foi reconhecida, o código é `2`.
 - **Sem framework conhecido e sem `</html>`, a página conta como não lida.** Ela parece cortada, e o corte pode ter
   levado os dados: tratada como desconhecida, ela sumiria ao lado de uma página lida. Uma página com framework
-  reconhecido não passa por essa conferência.
+  reconhecido não passa por essa conferência. Um arquivo em UTF-8 que acaba no meio de uma letra com acento também
+  parece cortado: a letra pela metade é o corte, e não uma página comprimida. Em UTF-16, ele ainda sai como bytes que
+  não são texto.
 - **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
   sumiria ao lado de uma página lida, e o código seria `0`. São os das [fontes](../framework-sources.md) sem extrator, e
   o [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão) diz como cada um é

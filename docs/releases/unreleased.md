@@ -42,7 +42,7 @@ Antes, o programa só mostrava a ajuda e a versão.
 achados. A página que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo
 não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio, comprimido ou que parece cortado conta como não lido,
 para um `curl` que falhou não passar por página limpa. Parece cortada uma página sem framework conhecido e sem
-`</html>`.
+`</html>`, também a que está em UTF-8 e acaba no meio de uma letra com acento.
 
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
