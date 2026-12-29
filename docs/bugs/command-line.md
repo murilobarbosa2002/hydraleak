@@ -95,3 +95,51 @@ um script ou de um comentário esconde o corte.
 lab em todas as posições, e `a_page_cut_before_the_data_is_never_a_clean_page`, em
 `crates/hydraleak/tests/saved_pages.rs`, roda o programa. Os dois falham sem o conserto. O que nada confere: uma página
 cortada depois do primeiro payload, em que o programa lê o que chegou.
+
+## Uma página cortada no meio de um acento recebia o conselho errado
+
+- **Data:** 2026-12-28
+- **Severidade:** baixa
+- **Commit:** `ebb34e8a`
+
+### O que aconteceu
+
+Num download interrompido no meio de uma letra com acento, a mensagem sugeria uma página comprimida e o
+`curl --compressed`. O certo era só salvar de novo:
+
+```text
+$ hydraleak --html corte.html
+não lida: corte.html: nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; se a página veio comprimida, salve-a com curl --compressed
+1 página: 0 lidas, 0 em parte, 1 não lida, 0 sem framework conhecido. 0 achados
+```
+
+### Causa raiz
+
+Uma letra com acento ocupa dois bytes em UTF-8. Com um só deles no fim do arquivo, a leitura falha, e o programa não
+separava essa falha da de um byte inválido no meio da página, que é o sinal de uma página comprimida.
+
+O teste que corta as páginas do lab em toda posição não pegou o caso, porque só usava duas do Inertia, que não têm
+acento. Uma do Next.js tem um antes da marca dos dados, e agora está no teste.
+
+### Como foi encontrado
+
+Na revisão do conserto da página cortada antes dos dados, sem virar issue. Voltou na conferência do registro de bugs.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. O código de saída já era o certo, 2. Nas páginas de `docs`, em
+português, cerca de 2% dos cortes cairiam no meio de uma letra.
+
+### Correção
+
+`decode_utf_8`, em `examination.rs`, separa a letra pela metade no fim do arquivo dos outros bytes inválidos. Sem
+framework conhecido e sem `</html>`, a página parece cortada.
+
+**O que continua com a mensagem antiga:** uma página em UTF-16 cortada no meio de uma letra, e uma que tem `</html>` e
+acaba em meia letra.
+
+### Verificação
+
+`a_page_cut_in_the_middle_of_a_letter_looks_cut`, em `crates/hydraleak/src/examination.rs`, corta textos com letras de
+dois, três e quatro bytes em toda posição, e falha sem o conserto. O teste das páginas do lab,
+`a_page_of_the_lab_is_never_unknown_wherever_it_is_cut`, também falha.
