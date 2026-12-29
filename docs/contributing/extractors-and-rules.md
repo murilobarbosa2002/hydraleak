@@ -141,12 +141,18 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | Nome `password` | `passwordHash` | `password_reset_url`, que é um endereço |
    | Nome `senha` | `senhaAntiga` | `desenha` e `resenha`, que têm `senha` no meio |
    | Nome `token` | `token` | `csrf_token`, que a página precisa levar |
+   | Nome `api_token` | `api_token` | `api_token_id`, que é o número dele |
    | Valor com forma de CPF | `529.982.247-25` | `529.982.247-24`, com um dígito errado, e `52998224725`, que pode ser um pedido |
    | Os dois, na flag de administrador | `is_admin: true` | `is_admin: false`, e `isAdminRoute: true`, que é de uma tela |
 
    O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras que só olham o nome,
    em `findings.rs`. Numa regra com os dois, quem diz que valor conta é a expressão regular, mas nulo, objeto e um texto
    que é rótulo de tradução nunca contam.
+
+   Se a regra ainda acha um nome parecido, como `api_token_id`, acrescente a `unless_words` a palavra que o explica. Ela
+   vale para toda regra que olha o nome da chave. **Prefira a palavra composta à curta:** `id` calaria `id_token`, que é
+   um token, e `key_id` calaria `secret_access_key_id`, nome que alguns projetos públicos dão à chave secreta da AWS.
+   Ponha em `found` o nome que ela não pode calar.
 
 5. **Rode a regra em todas as páginas de `testdata/`.** Um achado novo numa página segura é um defeito da regra, e não
    da página. A meta da v0.1 é zero falso positivo nas páginas seguras.

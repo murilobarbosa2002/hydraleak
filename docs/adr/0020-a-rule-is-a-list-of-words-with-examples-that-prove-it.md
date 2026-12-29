@@ -5,6 +5,7 @@
 Aceito (2026-12-28). Emendado no mesmo dia: entram as regras que olham a forma do valor, com expressões regulares, e
 está decidido quando a `version` sobe. No mesmo dia: uma regra pode olhar o nome da chave e a forma do valor juntos, e a
 primeira é a da flag de administrador. Ainda no mesmo dia: o texto `undefined` também não conta numa regra de nome.
+Emendado (2026-12-29): o número de um token é calado em quatro nomes.
 
 ## Contexto
 
@@ -132,7 +133,18 @@ outro ataque.
 - **O Nuclei perde precisão.** Um template não separa palavras nem olha as chaves de cima, então acusaria a mais.
 - **Um nome colado só é achado se está na lista:** `novasenha` sim, `senhausuario` e `CPFcliente` não. O plural também
   não: `access_tokens` passa.
-- **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password` e `totp_secret_uri`.
+- **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password`, `totp_secret_uri` e um
+  `api_token_id` em que a aplicação guarde o próprio token, a não ser que seja um JWT.
+- **O número de um token só é calado em quatro nomes:** `api_token_id`, `personal_access_token_id`, `refresh_token_id` e
+  `reset_token_id`. O outro caminho era a palavra `token_id`, que cala todos. Em 2026-12-29, 699 trechos de arquivos
+  públicos do GitHub, de código e de documentação, foram lidos um a um. Eles vêm dos 60 primeiros arquivos da busca de
+  cada nome, e 253 não dizem o que o campo guarda. Com `api_token_id`, `refresh_token_id` e `password_reset_token_id`, o
+  campo é o próprio token em 3 de 260. Com `access_token_id`, `auth_token_id`, `session_token_id` e `user_token_id`, em
+  18 de 439. O LoopBack manda o `accessTokenId` no [cabeçalho de
+  autenticação](https://github.com/strongloop/loopback-sdk-angular/blob/efa8f377de45b195df02298e9e0e5c13c37954be/lib/services.template.ejs#L394-L395).
+  O `personal_access_token_id` quase não aparece na amostra. Ele entra porque se refere à tabela
+  `personal_access_tokens` do Laravel Sanctum, em que o `id` é [o número da
+  linha](https://github.com/laravel/sanctum/blob/831c8bc41f91ede68982f28d9aa23084db9a7a4b/database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php#L15).
 - **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
   `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
@@ -153,9 +165,9 @@ outro ataque.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
   `--release`, uma página com um valor só, de 10 MiB, levou até 3 segundos.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
-- **São acusados à toa** a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de
-  arquivo como `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
-  pagamento da Stripe, que manda `client_secret`.
+- **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, a chave `anon` do Supabase, que
+  é um JWT público, o e-mail de contato do site, um nome de arquivo como `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela
+  de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os

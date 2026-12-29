@@ -315,6 +315,21 @@ mod tests {
     }
 
     #[test]
+    fn the_number_of_a_token_is_not_a_finding() {
+        for key in [
+            "api_token_id",
+            "apiTokenIdBeingDeleted",
+            "personal_access_token_id",
+            "refreshTokenId",
+            "password_reset_token_id",
+        ] {
+            for value in [json!(7), json!("0b9f2c1e-7d1a-4e5b-9a53-3c1f8e2d7a60")] {
+                assert!(!is_found(&object(key.to_owned(), value)), "{key}");
+            }
+        }
+    }
+
+    #[test]
     fn a_name_that_only_looks_like_the_flag_is_not_a_finding() {
         for key in [
             "admin",
