@@ -135,8 +135,9 @@ Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, uma página com 
 muitas vezes guardam o próprio segredo. Os dois continuam achados, às vezes à toa
 ([números](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).
 
-**O que se perde:** uma chave guardada em `private_key_id` ou `encryption_key_id` não é mais achada, nem num nome que
-contém um dos dois, como `SSH_PRIVATE_KEY_ID_RSA`.
+**O que se perde:** uma chave guardada em `private_key_id` ou `encryption_key_id` não é mais achada pelo nome, nem
+num nome que contém um dos dois, como `SSH_PRIVATE_KEY_ID_RSA`. No mesmo dia, a regra `private-key-value` passou a
+achar uma chave privada em PEM pela forma.
 
 ### Verificação
 

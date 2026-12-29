@@ -30,8 +30,9 @@ As regras estão em `docs/contributing/extractors-and-rules.md`. Leia-as antes.
    outra ferramenta: ela traz a licença de lá, e tudo aqui é MIT. Nenhuma regra nasce de um teste, de um cliente ou de
    um sistema real, como o nome de um campo que só existe numa empresa. Chame o agente `privacy-reviewer` com o diff.
 5. **Formato.** O mesmo arquivo foi planejado para servir a uma extensão de Burp e a templates Nuclei. Acrescentar uma
-   regra não muda o formato. Trocar o nome, o tipo ou o sentido de um campo muda, e quebra quem o lê: combine antes com
-   o mantenedor e diga isso no PR. Renomear ou apagar uma regra muda a saída, que traz o nome dela em cada achado: isso
+   regra não muda o formato, se ela usa os campos e as construções de expressão regular que já existem. Trocar o nome, o
+   tipo ou o sentido de um campo, ou aceitar uma construção nova, muda, e quebra quem o lê: combine antes com o
+   mantenedor e diga isso no PR. Renomear ou apagar uma regra muda a saída, que traz o nome dela em cada achado: isso
    vai na linha "Para quem usa" do changelog.
 6. **Os exemplos são inventados.** O valor que prova uma regra não é uma credencial que funciona nem o dado de uma
    pessoa, e o `testdata/` só tem HTML dos `labs/`.

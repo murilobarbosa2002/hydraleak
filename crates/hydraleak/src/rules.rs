@@ -407,6 +407,7 @@ rules:
                 ("cpf", Severity::Medium),
                 ("admin-flag", Severity::Low),
                 ("password-hash-value", Severity::High),
+                ("private-key-value", Severity::High),
                 ("jwt-value", Severity::Medium),
                 ("cpf-value", Severity::Medium),
                 ("email-value", Severity::Medium),

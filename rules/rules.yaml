@@ -127,6 +127,22 @@ rules:
         - '$argon2d$m=65536,t=4,p=1$c2FsLWRlLWV4ZW1wbG8tMQ$aGFzaC1kZS1leGVtcGxvLWRvLWh5ZHJhbGVhay0wMDA'
       ignored: ['$2y$12$exemplo', 'argon2id', 'R$ 2.500,00']
 
+  - id: private-key-value
+    severity: high
+    description: >-
+      Chave privada no formato PEM. Quem a tem assina ou entra no lugar do dono. Se ela tem senha, uma senha fraca pode
+      ser quebrada fora do sistema.
+    value_patterns:
+      - '["''`]?(?:-----BEGIN [A-Za-z0-9+/=\\\r\n\t -]*)?-----BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY(?: BLOCK)?-----(?:[\\rn\r\n\t ]{0,40}Proc-Type: 4,ENCRYPTED[\\rn\r\n\t ]{0,40}DEK-Info: [A-Z0-9-]{1,30},[A-F0-9]{16,32})?[\r\n\t ]*[A-Za-z0-9+/\\]{40}[A-Za-z0-9+/=\\\r\n\t"''`,; -]*'
+      - '["''`]?LS0tLS1CRUdJTi[A-Za-z0-9+/\\\r\n]*(?:IFBSSVZBVEUgS0VZ|BQUklWQVRFIEtFW|gUFJJVkFURSBLRV)[A-Za-z0-9+/\\\r\n]{100}[A-Za-z0-9+/=\\\r\n"''`]*'
+    examples:
+      found:
+        - "-----BEGIN PRIVATE KEY-----\nY2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh"
+        - LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tClkyaGhkbVV0WkdVdFpYaGxiWEJzYnkxa2J5MW9lV1J5WVd4bFlXc2gKWTJoaGRtVXRaR1V0WlhobGJYQnNieTFrYnkxb2VXUnlZV3hsWVdzaAo=
+      ignored:
+        - "-----BEGIN CERTIFICATE-----\nY2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh"
+        - BEGIN PRIVATE KEY
+
   - id: jwt-value
     severity: medium
     description: >-
