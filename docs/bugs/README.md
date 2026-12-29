@@ -39,6 +39,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-29 | Regras | O número de um token saía como o próprio token | Média | `df539039` | [rules](rules.md) |
 | 2026-12-29 | Regras | O identificador de uma chave saía como a própria chave | Média | `f2828b30` | [rules](rules.md) |
 | 2026-12-29 | CI e GitHub | O gitleaks do commit e o do CI eram de versões diferentes | Baixa | `94ed5baf` | [ci-and-github](ci-and-github.md) |
+| 2026-12-29 | Hooks e testes | O teste da página de 50 MiB falhava com a máquina ocupada | Média | `a2ac8cbb` | [hooks-and-tests](hooks-and-tests.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
@@ -60,6 +61,7 @@ Um bug desses corrigido aqui entra neste índice.
 - [`ci-and-github.md`](ci-and-github.md): os jobs do CI, as actions e o que roda no GitHub.
 - [`command-line.md`](command-line.md): os argumentos, as mensagens e o código de saída do programa.
 - [`extractors.md`](extractors.md): o que um extrator lê a mais, a menos ou errado numa página.
+- [`hooks-and-tests.md`](hooks-and-tests.md): os hooks de commit, de mensagem e de push, e os testes do repositório.
 - [`rules.md`](rules.md): o que uma regra acusa à toa ou deixa passar.
 - [`workflow-and-process.md`](workflow-and-process.md): as instruções, os guias e o fluxo de trabalho.
 
