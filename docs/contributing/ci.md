@@ -19,7 +19,7 @@ abaixo sobre ele vem do arquivo e do `wordlists-pt-br`.
 | `hooks` | O `pre-commit` em todos os arquivos, **sem** `cargo-fmt`, `cargo-clippy`, `cargo-test` e `gitleaks` (já cobertos por outros jobs) nem `no-commit-to-branch` (falharia no push do merge) | `just hooks` |
 | `commits` | Só em PR: `cz check` e `check_commit.py` em cada commit | O hook de mensagem confere cada commit. O `cz check --rev-range origin/main..HEAD` pede `pip install commitizen` e só faz a primeira metade |
 | `flow` | Só em PR, também quando o título ou o texto muda: `check_flow.py` confere o título, o `Closes #N`, a branch e a issue ([fluxo](issues-branches-and-pull-requests.md#o-que-confere-cada-regra)) | O hook de push confere o nome da branch |
-| `secrets` | `gitleaks-action` nos commits do PR. **Não varre o histórico inteiro** | O hook do gitleaks, em todo commit |
+| `secrets` | `gitleaks-action` nos commits do PR. **Não varre o histórico inteiro** | O hook do gitleaks, em todo commit, na mesma versão |
 | `analyze` (CodeQL) | Análise de Rust, em push, PR e uma vez por semana | Sem equivalente local |
 
 O CI não roda os `labs/`, que precisam do Docker e baixam pacotes. Ele confere, no job `hooks`, que cada `compose.yaml`
@@ -94,6 +94,9 @@ O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira d
 - **O gitleaks não roda no job `hooks`:** no `wordlists-pt-br`, o hook dele terminou com `panic` do runtime WASM antes
   de ler qualquer arquivo. O job `secrets` e o hook local cobrem
   ([ADR-0013](../adr/0013-gitleaks-stays-out-of-the-hooks-job.md)).
+- **A versão do gitleaks está em dois lugares:** o `rev` do `.pre-commit-config.yaml` e o `GITLEAKS_VERSION` do
+  `ci.yml`. Mude os dois juntos. Sem a variável, a action usa a versão que ela traz. Em 2026-12-29 era a mesma, mas pode
+  mudar quando a action for atualizada. Um teste dos scripts compara as duas.
 - **Os testes não usam a rede externa,** no CI nem na sua máquina: um site fora do ar não pode derrubar um pull request,
   e nenhum job manda requisição para um sistema de terceiros ([segurança](security.md#rede)).
 - **O `clippy` não basta para o Rust mais antigo.** Ele recusa no código uma função mais nova que o `rust-version`, mas

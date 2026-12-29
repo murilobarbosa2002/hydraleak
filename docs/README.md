@@ -73,6 +73,7 @@ que não seja trivial. A primeira entrada de um assunto cria a página dele, e a
 | Arquivo | O que é |
 | --- | --- |
 | [`bugs/README.md`](bugs/README.md) | O índice, as severidades, o modelo de entrada e como registrar |
+| [`bugs/ci-and-github.md`](bugs/ci-and-github.md) | **CI e GitHub.** Os jobs do CI, as actions e o que roda no GitHub |
 | [`bugs/command-line.md`](bugs/command-line.md) | **Linha de comando.** Os argumentos, as mensagens e o código de saída |
 | [`bugs/extractors.md`](bugs/extractors.md) | **Extratores.** O que um extrator lê a mais, a menos ou errado numa página |
 | [`bugs/rules.md`](bugs/rules.md) | **Regras.** O que uma regra acusa à toa ou deixa passar |

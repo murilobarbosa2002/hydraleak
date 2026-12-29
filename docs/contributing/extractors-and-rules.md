@@ -211,9 +211,10 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
   ou um número montado pelo próprio teste a partir de uma base inventada.
 - **Senhas, hashes e tokens:** de um usuário fictício, fixos no código do lab, e nunca usados em outro lugar. Um hash
   gerado a cada execução mudaria o HTML.
-- **Chaves privadas:** 40 letras de base64 inventadas, nunca uma chave gerada. O `gitleaks` recusa o texto inteiro de uma
-  chave. No `rules.yaml`, o exemplo não tem a última linha, e nenhum texto depois dele acaba em `KEY` e cinco traços.
-  Num teste em Rust, o nome do bloco fica numa variável, como na função `pem`, de `findings.rs`.
+- **Chaves privadas:** 40 letras de base64 inventadas, nunca uma chave gerada. O `gitleaks` 8.24.3 recusa um texto com
+  64 caracteres ou mais entre a primeira linha de uma chave e o `KEY` da última: com 40 letras, um bloco passa ou não
+  conforme o nome dele. No `rules.yaml`, o exemplo não tem a última linha, e nenhum texto depois dele acaba em `KEY` e
+  cinco traços. Num teste em Rust, o nome do bloco fica numa variável, como na função `pem`, de `findings.rs`.
 - **O segredo do segundo fator:** `SEGREDODEEXEMPLO` ou `EXEMPLO2EXEMPLO7`, que têm as 16 letras do mínimo e são base32. O
   `gitleaks` recusou três segredos inventados com cara de sorteados.
 
