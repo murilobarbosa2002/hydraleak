@@ -340,6 +340,41 @@ mod tests {
     }
 
     #[test]
+    fn each_secret_is_a_finding_of_its_own_rule_and_the_field_beside_it_is_not() {
+        let content = json!({
+            "flash": {"plainTextToken": "a1"},
+            "mux": {"tokenId": "a1", "tokenSecret": "a1"},
+            "setup": {"manualSetupKey": "A1", "qrCodeSvg": "<svg></svg>"},
+        });
+        let found = found_in(&content);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(rule, path)| (rule.as_str(), path.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("access-token", "flash.plainTextToken"),
+                ("secret", "mux.tokenSecret"),
+                ("two-factor", "setup.manualSetupKey"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_address_of_a_secret_is_not_a_finding() {
+        for key in [
+            "tokenSecretArn",
+            "access_token_secret_arn",
+            "db_password_secret_arn",
+            "totp_secret_arn",
+        ] {
+            let address = json!("arn:aws:secretsmanager:us-east-1:123456789012:secret:exemplo");
+            assert!(!is_found(&object(key.to_owned(), address)), "{key}");
+        }
+    }
+
+    #[test]
     fn the_identifier_of_a_key_is_not_a_finding_and_the_key_beside_it_is() {
         for key in ["private_key", "encryption_key"] {
             let mut content = object(key.to_owned(), json!("a1"));

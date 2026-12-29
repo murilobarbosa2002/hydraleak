@@ -6,7 +6,7 @@ interface_text: [translation, translations, i18n, i18next, lang, locale, locales
 unless_words: [url, uri, link, path, name, field, mask, hint, rules, prefix, type, tipo, min, max, length, strength,
   attempts, tentativas, at, ttl, expires, expiry, expiration, expira, expiracao, change, changed, troca, alterada,
   alteracao, forgot, esqueci, api_token_id, personal_access_token_id, refresh_token_id, reset_token_id,
-  private_key_id, encryption_key_id]
+  private_key_id, encryption_key_id, secret_arn]
 
 rules:
   - id: password
@@ -26,16 +26,16 @@ rules:
     severity: high
     description: >-
       Token que entra no sistema no lugar da pessoa, sem a senha dela. É esperado quando o próprio JavaScript da página
-      o usa para chamar a API.
+      o usa para chamar a API, e na tela que mostra à pessoa o token que ela acabou de criar.
     key_words: [access_token, api_token, auth_token, bearer_token, oauth_token, refresh_token, remember_token,
-      reset_token, session_token, user_token, id_token, token_acesso]
+      reset_token, session_token, user_token, id_token, token_acesso, plain_text_token]
     examples:
       found: [remember_token, accesstoken, APIToken, tokenAcesso, authToken, bearer_token, oauth_token,
         refreshToken, reset_token, session_token, user_token, id_token, accessTokenId, auth_token_id,
-        session_token_id, user_token_id]
+        session_token_id, user_token_id, plainTextToken]
       ignored: [csrf_token, authenticity_token, tokenizer, next_page_token, access_token_expires_at, access_token_type,
         refresh_token_ttl, api_token_id, apiTokenIdBeingDeleted, personal_access_token_id, refresh_token_id,
-        password_reset_token_id]
+        password_reset_token_id, plain_text]
 
   - id: token
     severity: medium
@@ -48,29 +48,30 @@ rules:
   - id: secret
     severity: high
     description: >-
-      Segredo de servidor ou chave privada. O client_secret de um pagamento da Stripe vai ao navegador do próprio
-      comprador, e ali é esperado.
+      Segredo de servidor, chave privada ou a metade secreta de um token em duas partes. O client_secret de um pagamento
+      da Stripe vai ao navegador do próprio comprador, e ali é esperado.
     key_words: [secret_key, secret_access_key, private_key, encryption_key, service_role_key, client_secret,
       api_secret, app_secret, consumer_secret, shared_secret, signing_secret, webhook_secret, jwt_secret,
-      chave_privada, chave_secreta]
+      token_secret, chave_privada, chave_secreta]
     whole_keys: [secret]
     examples:
       found: [secret, client_secret, AWS_SECRET_ACCESS_KEY, stripeSecretKey, privateKey, encryption_key,
         service_role_key, api_secret, appSecret, consumer_secret, shared_secret, signing_secret, webhookSecret,
-        JWT_SECRET, chave_privada, chave_secreta, secret_key_id, secret_access_key_id]
+        JWT_SECRET, tokenSecret, chave_privada, chave_secreta, secret_key_id, secret_access_key_id]
       ignored: [secretaria, secret_type, jwtSecretName, private_key_path, private_key_id, encryption_key_id, public_key,
-        chave_pix]
+        chave_pix, tokenSecretArn, client_secret_arn]
 
   - id: two-factor
     severity: high
     description: >-
       Segredo ou código de recuperação do segundo fator. Com ele, a segunda etapa deixa de proteger a conta. É esperado
       na tela em que a pessoa ativa o segundo fator.
-    key_words: [two_factor_secret, otp_secret, totp_secret, mfa_secret, recovery_code, recovery_codes, backup_codes]
+    key_words: [two_factor_secret, otp_secret, totp_secret, mfa_secret, recovery_code, recovery_codes, backup_codes,
+      manual_setup_key]
     examples:
       found: [two_factor_secret, otpSecret, totp_secret, mfa_secret, recovery_code, two_factor_recovery_codes,
-        backupCodes]
-      ignored: [error_code, postal_code, two_factor_confirmed_at]
+        backupCodes, manualSetupKey]
+      ignored: [error_code, postal_code, two_factor_confirmed_at, setup_key]
 
   - id: cpf
     severity: medium

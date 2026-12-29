@@ -26,10 +26,10 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | Regra | Severidade | O que ela acha | Quando é esperado |
 | --- | --- | --- | --- |
 | `password` | `high` | Senha, ou o hash dela: `password`, `senhaAntiga`, `passwordHash` | Nunca |
-| `access-token` | `high` | Um token que entra no lugar da pessoa: `remember_token`, `accessToken`, `reset_token` | Quando o próprio JavaScript da página usa o token para chamar a API |
+| `access-token` | `high` | Um token que entra no lugar da pessoa: `remember_token`, `accessToken`, `plainTextToken` | Quando o próprio JavaScript da página usa o token para chamar a API, e na tela que mostra o token recém-criado a quem o criou |
 | `token` | `medium` | Uma chave chamada só `token` ou `jwt` | Num formulário, como o de nova senha do Laravel Breeze |
-| `secret` | `high` | Segredo de servidor ou chave privada: `client_secret`, `private_key` | O `client_secret` de um pagamento da Stripe |
-| `two-factor` | `high` | Segredo ou código de recuperação do segundo fator | Na tela em que a pessoa ativa o segundo fator |
+| `secret` | `high` | Segredo de servidor, chave privada ou a metade secreta de um token em duas partes: `client_secret`, `private_key`, `tokenSecret` | O `client_secret` de um pagamento da Stripe |
+| `two-factor` | `high` | Segredo ou código de recuperação do segundo fator: `two_factor_secret`, `manualSetupKey`, `recovery_codes` | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
 | `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
@@ -49,7 +49,8 @@ As outras olham o nome.
   `user_token_id` são achados: neles, é mais comum a aplicação guardar o próprio token.
 - **O mesmo vale para o identificador de uma chave.** `private_key_id` e `encryption_key_id` são calados. Uma chave
   guardada num deles só é achada se tiver a forma que a `private-key-value` conhece. `secret_key_id` e
-  `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo.
+  `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo. O endereço de um segredo na AWS também
+  é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e `private_key_arn` são achados.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
@@ -57,8 +58,8 @@ As outras olham o nome.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada. Para as regras que olham o valor, sozinho ou junto com o
   nome, basta um algarismo para ele deixar de ser um rótulo.
-- **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password` ou uma chave privada em
-  `private_key`.
+- **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
+  `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`.
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
   por causa dele.
 
@@ -74,8 +75,9 @@ Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código
 do caminho, como `password`, e responda:
 
 1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` ou um `secret_key_id` pode
-   ser só o identificador, um JWT pode ser uma chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um
-   achado em `query` só repete a URL que você pediu, a não ser que o servidor ponha algo ali.
+   ser só o identificador, um `tokenSecret` pode ser o nome de um segredo guardado em outro lugar, um JWT pode ser uma
+   chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um achado em `query` só repete a URL que você
+   pediu, a não ser que o servidor ponha algo ali.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
