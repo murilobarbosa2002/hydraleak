@@ -96,3 +96,50 @@ regra `jwt-value` acha pela forma.
 `the_number_of_a_token_is_not_a_finding`, em `crates/hydraleak/src/findings.rs`, falha sem o conserto. Os exemplos de
 `rules/rules.yaml` recusam o arquivo inteiro se `accessTokenId`, `auth_token_id`, `session_token_id`, `user_token_id` ou
 `secret_access_key_id` deixarem de ser achados. O que nada confere: o que esses campos guardam em páginas reais.
+
+## O identificador de uma chave saía como a própria chave
+
+- **Data:** 2026-12-29
+- **Severidade:** média
+- **Commit:** `f2828b30`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+O campo `private_key_id`, que só diz qual é a chave privada, saía com um achado `high` e o código 1:
+
+```text
+$ hydraleak --html a.html
+high    secret               Inertia  a.html  props.private_key_id
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+### Causa raiz
+
+A mesma do [número de um token](#o-número-de-um-token-saía-como-o-próprio-token): a regra `secret` acha `private_key`
+dentro do nome, e nenhuma palavra de `unless_words` dizia que o resto do nome fala do identificador.
+
+### Como foi encontrado
+
+No plano da issue #57, ao testar nomes parecidos com os da issue. Virou a issue #62.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, uma página com esse identificador ficaria vermelha.
+
+### Correção
+
+`unless_words` ganhou `private_key_id` e `encryption_key_id`.
+
+**O que não foi feito:** calar `key_id`, que esconderia `secret_key_id` e `secret_access_key_id`. Em código público, eles
+muitas vezes guardam o próprio segredo. Os dois continuam achados, às vezes à toa
+([números](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).
+
+**O que se perde:** uma chave guardada em `private_key_id` ou `encryption_key_id` não é mais achada, nem num nome que
+contém um dos dois, como `SSH_PRIVATE_KEY_ID_RSA`.
+
+### Verificação
+
+`the_identifier_of_a_key_is_not_a_finding_and_the_key_beside_it_is`, em `crates/hydraleak/src/findings.rs`, falha sem o
+conserto. Os exemplos de `rules/rules.yaml` recusam o arquivo inteiro se `secret_key_id` ou `secret_access_key_id`
+deixarem de ser achados. O que nada confere: o que esses campos guardam em páginas reais.
