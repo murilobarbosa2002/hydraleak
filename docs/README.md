@@ -76,6 +76,7 @@ que não seja trivial. A primeira entrada de um assunto cria a página dele, e a
 | [`bugs/command-line.md`](bugs/command-line.md) | **Linha de comando.** Os argumentos, as mensagens e o código de saída |
 | [`bugs/extractors.md`](bugs/extractors.md) | **Extratores.** O que um extrator lê a mais, a menos ou errado numa página |
 | [`bugs/rules.md`](bugs/rules.md) | **Regras.** O que uma regra acusa à toa ou deixa passar |
+| [`bugs/workflow-and-process.md`](bugs/workflow-and-process.md) | **Fluxo de trabalho.** As instruções, os guias e o fluxo |
 
 Os hooks, os scripts e os workflows têm a mesma base do
 [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), do mesmo mantenedor. Antes de mexer neles,

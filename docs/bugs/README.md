@@ -28,6 +28,8 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Regras | Uma senha que a aplicação escondeu saía como achado | Média | `95939b17` | [rules](rules.md) |
 | 2026-12-28 | Extratores | Um SVG com o `<title>` sem fechar escondia os dados da página | Média | `e621f52b` | [extractors](extractors.md) |
 | 2026-12-28 | Linha de comando | Uma página cortada no meio de um acento recebia o conselho errado | Baixa | `ebb34e8a` | [command-line](command-line.md) |
+| 2026-12-28 | Fluxo de trabalho | A página de montar a máquina não servia para o Ubuntu | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | As convenções mandavam pôr o título de um pull request no log público | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
@@ -49,6 +51,7 @@ Um bug desses corrigido aqui entra neste índice.
 - [`command-line.md`](command-line.md): os argumentos, as mensagens e o código de saída do programa.
 - [`extractors.md`](extractors.md): o que um extrator lê a mais, a menos ou errado numa página.
 - [`rules.md`](rules.md): o que uma regra acusa à toa ou deixa passar.
+- [`workflow-and-process.md`](workflow-and-process.md): as instruções, os guias e o fluxo de trabalho.
 
 Cada categoria é um arquivo nesta pasta, com o nome em inglês, e uma linha nesta lista no mesmo commit. Um bug de hooks,
 do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
