@@ -105,7 +105,7 @@ gh pr create --repo murilobarbosa2002/hydraleak
 | `just release X.Y.Z` | Fecha uma versão. Só quem mantém: leia [`docs/releases/README.md`](../releases/README.md) antes |
 | `just release-notes X.Y.Z` | Mostra o texto da GitHub Release de uma versão fechada |
 | `just tag X.Y.Z` | Cria e assina a tag de uma versão fechada, sem enviá-la. Só quem mantém, e com uma [chave de assinatura](../releases/README.md#publicar-a-versão) |
-| `python -m pytest scripts` | Os testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração e escrita) |
+| `python -m pytest scripts` | Os testes dos scripts Python (hooks, changelog, empacotamento, labs, refatoração, escrita e registro de bugs) |
 
 ## Uma worktree por issue
 

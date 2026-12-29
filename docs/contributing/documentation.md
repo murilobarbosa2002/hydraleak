@@ -179,8 +179,8 @@ No GitHub, leia só a descrição e os tópicos: a proteção da `main` fica par
 
 ## O que nenhuma ferramenta confere
 
-O hook `check-writing` recusa frases e símbolos, e o `just changelog-check`, o formato do changelog. O resto depende de
-quem abre e de quem revisa:
+O hook `check-writing` recusa frases e símbolos, o `check-bug-register`, uma entrada do registro de bugs fora do modelo
+ou do índice, e o `just changelog-check`, o formato do changelog. O resto depende de quem abre e de quem revisa:
 
 - se a página diz o que o programa faz, e se a situação da seção é a verdadeira;
 - se o pull request mudou as páginas que devia: o check `flow` não lê a lista de itens do modelo;

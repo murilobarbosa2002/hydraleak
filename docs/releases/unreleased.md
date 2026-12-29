@@ -287,10 +287,10 @@ com `rescue` falhar no servidor, ela continua em 2.
 
 ### Os hooks, o CI e a publicação de versões
 
-Os hooks locais conferem formatação, `clippy`, testes, segredos, nomes de clientes, a escrita dos textos, a mensagem do
-commit e o nome da branch. O CI repete essas conferências, menos a dos nomes de clientes, e acrescenta a auditoria das
-dependências, o CodeQL, as regras do pull request e os testes no Rust mais antigo que o `Cargo.toml` promete. Uma tag
-assinada publica a versão, com hashes e atestado.
+Os hooks locais conferem formatação, `clippy`, testes, segredos, nomes de clientes, a escrita dos textos, o modelo e o
+índice do registro de bugs, a mensagem do commit e o nome da branch. O CI repete essas conferências, menos a dos nomes
+de clientes, e acrescenta a auditoria das dependências, o CodeQL, as regras do pull request e os testes no Rust mais
+antigo que o `Cargo.toml` promete. Uma tag assinada publica a versão, com hashes e atestado.
 
 **Por quê.** Um dado de cliente ou um segredo que chega a um repositório público não se desfaz, e o `hydraleak` lida com
 os dois. As conferências precisam existir antes do primeiro envio.

@@ -11,9 +11,10 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
   por que o bug existiu, como foi achado e como saber que não voltou. Um não substitui o outro.
 - **A lição que vale para outros lugares** vai também para a página da área em
   [`docs/contributing`](../contributing/README.md), e uma decisão vai para um [ADR](../adr/README.md).
-- **Entra aqui** o bug real que foi corrigido e a falha de processo que deixou uma lição. Uma ideia de melhoria não
-  entra, e um defeito ainda aberto fica numa issue até ser corrigido. O limite de um serviço de fora que virou uma
-  decisão fica só no ADR, como o [macOS fora do CI](../adr/0010-macos-stays-out-of-ci.md).
+- **Entra aqui** o bug real que foi corrigido, venha ele de uma branch `fix` ou não, e a falha de processo que deixou
+  uma lição. Uma ideia de melhoria não entra, e um defeito ainda aberto fica numa issue até ser corrigido. O limite de
+  um serviço de fora que virou uma decisão fica só no ADR, como o [macOS fora do
+  CI](../adr/0010-macos-stays-out-of-ci.md).
 - **Uma falha de segurança** segue o [`SECURITY.md`](../../SECURITY.md) e só entra aqui depois de corrigida.
 - **Nenhuma entrada cita um cliente,** nem um nome da lista de bloqueio, nem um dado de um teste real. Vale o que está
   em [privacidade](../contributing/privacy.md).
@@ -72,12 +73,16 @@ do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
 3. Acrescente a linha ao índice, em ordem de data.
 4. Se a lição vale para outros lugares, atualize a página de [`docs/contributing`](../contributing/README.md).
 
+O hook `check-bug-register` recusa uma entrada fora do modelo ou sem a linha dela, uma linha que não bate com a entrada
+e uma categoria fora da lista.
+
 ```markdown
 ## Título curto, que diz o que a pessoa via
 
 - **Data:** AAAA-MM-DD, a do conserto
 - **Severidade:** baixa | média | alta | crítica
 - **Commit:** `abcdef12`, o do conserto, ou "não há", se a correção não foi um arquivo
+- **Versão:** `X.Y.Z`, a primeira com o conserto, "ainda não lançada" ou "não há", se não há commit
 
 ### O que aconteceu
 
@@ -92,6 +97,9 @@ do CI ou do fluxo usa o mesmo nome de arquivo do `wordlists-pt-br`.
 ### Verificação
 ```
 
+- **Versão:** é a primeira linha de `git tag --sort=creatordate --contains <commit>`, sem o `v`. Sem nenhuma tag,
+  escreva "ainda não lançada": quem fecha a versão troca pelo número
+  ([como](../releases/README.md#fechar-uma-versão)).
 - **Causa raiz:** se ela não foi encontrada, a entrada diz isso, sem inventar uma.
 - **Como foi encontrado:** se o registro da época não diz, a entrada também diz isso.
 - **Verificação:** o teste que falha sem o conserto, o que foi conferido à mão e o que nada confere.

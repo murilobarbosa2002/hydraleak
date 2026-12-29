@@ -7,6 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-27
 - **Severidade:** média
 - **Commit:** `4c11efd5`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 
@@ -53,6 +54,7 @@ confere: a mensagem de outra biblioteca que entrar no projeto. Quem revisa olha.
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `a5a0418e`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 
@@ -101,6 +103,7 @@ cortada depois do primeiro payload, em que o programa lê o que chegou.
 - **Data:** 2026-12-28
 - **Severidade:** baixa
 - **Commit:** `ebb34e8a`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 

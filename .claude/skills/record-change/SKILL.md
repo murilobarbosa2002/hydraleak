@@ -20,8 +20,10 @@ O `CHANGELOG.md` da raiz é só a tabela de índice, **gerada**: nunca o edite �
    Release. As outras são publicadas: um parágrafo só, sem caminhos, nomes de código, commits, endereços nem
    detalhes de segurança que não sejam públicos.
 4. Se a mudança corrige um bug, registre-o também em `docs/bugs`, no mesmo pull request: a seção no arquivo da
-   categoria e a linha no índice. O modelo está em `docs/bugs/README.md`. Diga a causa raiz e como saber que o bug não
-   voltou, e o que o registro da época não conta, em vez de inventar.
+   categoria e a linha no índice. O modelo está em `docs/bugs/README.md`. Diga a causa raiz, a versão do conserto ("ainda
+   não lançada", até alguém fechar a versão) e como saber que o bug não voltou, e o que o registro da época não conta, em
+   vez de inventar. Vale também para um conserto que não vem de uma branch `fix`, como um texto que ensinava errado, e
+   para a falha de processo que deixou uma lição.
 5. Atualize o `Resumo` do `unreleased.md` se a mudança altera o que a versão traz.
 6. Rode `just changelog-index` e depois `just changelog-check`.
 

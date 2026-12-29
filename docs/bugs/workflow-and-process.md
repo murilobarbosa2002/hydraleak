@@ -8,6 +8,7 @@ está no [registro dele](https://github.com/murilobarbosa2002/wordlists-pt-br/bl
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e208d629`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 
@@ -45,6 +46,7 @@ hooks, a conferência do changelog passou e os 330 testes dos scripts também. O
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e208d629`
+- **Versão:** ainda não lançada
 
 ### O que aconteceu
 

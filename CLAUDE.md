@@ -159,7 +159,8 @@ uma página sobre o assunto.
 - Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados
   no HTML, com a fonte oficial e a data da consulta: [`docs/framework-sources.md`](./docs/framework-sources.md).
 - O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check` e `just hooks`.
-- Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/` e `scripts/writing/`.
+- Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/`, `scripts/writing/` e
+  `scripts/bugs/`.
 - O card do perfil, o texto do projeto no README do perfil do mantenedor, em inglês: `.github/profile-card.md`. Ele
   muda no mesmo pull request que muda o que descreve
   ([card do perfil](./docs/contributing/documentation.md#o-card-do-perfil)).

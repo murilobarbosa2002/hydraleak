@@ -25,7 +25,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
 | O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída e a saída fechada |
-| Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/` e `scripts/writing/` | Existe |
+| Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/`, `scripts/writing/` e `scripts/bugs/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor
 local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o que imaginamos que ele faz.
