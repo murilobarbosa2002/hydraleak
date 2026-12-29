@@ -11,6 +11,7 @@ use hydraleak::rules::Rules;
 fn folder_of(framework: Framework) -> &'static str {
     match framework {
         Framework::Inertia => "inertia",
+        Framework::Livewire => "livewire",
         Framework::NextPagesRouter => "next-pages-router",
     }
 }
@@ -243,4 +244,68 @@ fn the_leaky_page_of_next_gives_these_findings() {
         .find(|(name, _)| name == "next-16-leaky.html")
         .unwrap();
     assert_eq!(find_in_page(&html, Framework::NextPagesRouter), expected);
+}
+
+#[test]
+fn the_leaky_pages_of_livewire_give_these_findings() {
+    let of_the_user = |place: &str| {
+        [
+            ("cpf-value", "document"),
+            ("email-value", "email"),
+            ("password", "password"),
+            ("password-hash-value", "password"),
+            ("access-token", "remember_token"),
+        ]
+        .map(|(rule, field)| (rule.to_owned(), format!("{place}.{field}")))
+    };
+    let mut customer = of_the_user("data.orders[0].customer").to_vec();
+    customer.insert(
+        2,
+        (
+            "admin-flag".to_owned(),
+            "data.orders[0].customer.is_admin".to_owned(),
+        ),
+    );
+    let mut of_the_component = vec![
+        (
+            "email-value".to_owned(),
+            "data.contacts[0].email".to_owned(),
+        ),
+        ("cpf-value".to_owned(), "data.form.document".to_owned()),
+    ];
+    of_the_component.extend(customer);
+    of_the_component.extend(of_the_user("data.user"));
+    of_the_component.extend([
+        (
+            "email-value".to_owned(),
+            "effects.dispatches[0].params.user.email".to_owned(),
+        ),
+        (
+            "access-token".to_owned(),
+            "effects.dispatches[0].params.user.remember_token".to_owned(),
+        ),
+    ]);
+    let pages: BTreeMap<String, String> = read_saved_pages()
+        .remove("livewire")
+        .unwrap()
+        .into_iter()
+        .collect();
+    for version in ["livewire-3", "livewire-4"] {
+        for (page, expected) in [
+            ("leaky", of_the_component.clone()),
+            ("wrapped-leaky", of_the_component.clone()),
+            ("lazy-leaky", of_the_user("data.forMount.customer").to_vec()),
+        ] {
+            let name = format!("{version}-{page}.html");
+            assert_eq!(
+                find_in_page(&pages[&name], Framework::Livewire),
+                expected,
+                "{name}"
+            );
+        }
+    }
+    assert_eq!(
+        find_in_page(&pages["livewire-4-slot-leaky.html"], Framework::Livewire),
+        of_the_component
+    );
 }

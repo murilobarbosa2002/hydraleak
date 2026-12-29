@@ -1,0 +1,33 @@
+name: hydraleak-lab-livewire
+
+x-app: &app
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: chave-ficticia-do-lab-livewire--
+    LOG_CHANNEL: stderr
+    SESSION_DRIVER: array
+  healthcheck:
+    test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/conta') === false ? 1 : 0);"]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+services:
+  livewire-3:
+    <<: *app
+    build:
+      context: .
+      args:
+        LIVEWIRE: livewire-3
+    ports:
+      - "127.0.0.1:8123:8000"
+
+  livewire-4:
+    <<: *app
+    build:
+      context: .
+      args:
+        LIVEWIRE: livewire-4
+    ports:
+      - "127.0.0.1:8124:8000"

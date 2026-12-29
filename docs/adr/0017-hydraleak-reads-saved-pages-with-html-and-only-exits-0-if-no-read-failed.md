@@ -6,7 +6,8 @@ Aceito (2026-12-27). Emendado (2026-12-27): um framework conhecido que ainda nã
 novo (2026-12-28): o que aparece na tela, o arquivo vazio ou que não é texto, a ajuda junto de outra opção e o formato
 padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome de um dado também é examinada em parte,
 como a de espera do Next.js, e essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada
-conta como não lida.
+conta como não lida. Emendado (2026-12-29): uma página com um componente do Livewire que carrega depois também é
+examinada em parte.
 
 ## Contexto
 
@@ -56,9 +57,9 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia e o Next.js
-com Pages Router, e não para o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do
-`wordlists-pt-br` não têm código.
+**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para o Inertia, o Livewire
+3 e 4 e o Next.js com Pages Router, e não para o Nuxt. A lista de URLs, a opção `--format`, os outros formatos e a
+indicação da lista do `wordlists-pt-br` não têm código.
 
 ### A página salva
 
@@ -143,6 +144,12 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
   na tela sai como `(nome omitido)`. Os dois números são uma escolha.
 - **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
   aparece.
+- **Um componente do Livewire com `lazy` ou `defer` também deixa a página "examinada em parte",** com o nome dele. O que
+  o `mount()` calcula e os componentes filhos não estão no HTML. Os parâmetros que ele recebeu estão, e são examinados.
+  O CI de um site limpo com um desses fica vermelho, como no Inertia.
+- **Uma ilha do Livewire 4 que carrega depois e um `wire:init` não contam.** A página não diz se eles trazem um dado
+  novo, e contar deixaria vermelho um site em que só falta HTML. O que se perde: um dado que só chega por eles passa sem
+  aviso.
 - **A página de espera do Next.js também sai como "examinada em parte".** Com `isFallback: true`, ela não traz nome
   nenhum, e o programa diz `pageProps`, onde os dados estariam. Eles ficam em outro endereço, que o programa não busca
   nem mostra: a página só tem o padrão da rota, e um endereço montado poderia estar errado.

@@ -1,9 +1,9 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia e do Next.js com Pages Router e aponta
-  dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação
-  de versões.
+- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com
+  Pages Router e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks,
+  o CI e a publicação de versões.
 
 ## Adicionado
 
@@ -47,8 +47,9 @@ para um `curl` que falhou não passar por página limpa. Parece cortada uma pág
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia e o Next.js com Pages Router são lidos. A opção `--format` e a lista de URLs não existem. Um
-`</html>` num script ou num comentário esconde o corte, e uma página completa sem essa tag conta como não lida.
+**Limites.** Só o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router são lidos. A opção `--format` e a lista de URLs
+não existem. Um `</html>` num script ou num comentário esconde o corte, e uma página completa sem essa tag conta como
+não lida.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão.
@@ -57,8 +58,8 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do Inertia
-e do Next.js com Pages Router.
+**Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
+Inertia, do Livewire 3 e 4 e do Next.js com Pages Router.
 
 ### O extrator do Inertia
 
@@ -84,7 +85,7 @@ no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ain
 
 **Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
-`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há dois extratores, cada um com
+`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há três extratores, cada um com
 a sua pasta.
 
 **Referências.** [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) e as
@@ -92,6 +93,37 @@ emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-liv
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
 
 **Para quem usa:** as páginas do Inertia são lidas, com o JSON na tag ou no atributo.
+
+### O extrator do Livewire 3 e 4
+
+A biblioteca lê cada componente do Livewire de uma página: as propriedades públicas, os eventos disparados no `mount()`
+e os parâmetros de um componente que carrega depois.
+
+**Por quê.** Um `$this->user = $user->toArray()` põe o hash da senha no HTML, e a página saía como não lida.
+
+**Como funciona.** Cada `wire:snapshot` é um payload, com o `wire:effects` da mesma tag. O Livewire escreve um array
+como um par, o valor e o tipo, e o extrator desfaz o par: o caminho sai como `data.user.password`. Uma tag com dois
+componentes tem os dois lidos, e também os que vêm no `slot` de um que carrega depois. Os nomes que o Livewire usa para
+si, como a chave de um componente filho, saem do conteúdo. Um componente com `lazy` ou `defer` deixa a página examinada
+em parte, com o nome dele, e os parâmetros que ele recebeu, em base64, são examinados. Entra a dependência `base64`, sem
+as opções padrão.
+
+**Onde está.** `livewire.rs` e `html_pieces.rs`, em `crates/hydraleak/src`.
+
+**Limites.** Só a 3.8.15 e a 4.4.13 foram vistas no lab. A 2 é reconhecida e não é lida. Uma ilha que carrega depois e
+um `wire:init` não deixam a página em parte. Com `legacy_model_binding`, a chave de um model não é examinada. O `defer`,
+o `legacy_model_binding` e o `js()` só foram lidos no código. O fuzzing ainda não está nos testes.
+
+**Testes.** As onze páginas do lab, com os achados exatos das que vazam e nenhum nas seguras, e o corte em todas as
+posições. Em `livewire.rs`, os tipos mais comuns do par e um da aplicação, uma lista da aplicação que parece um par, os
+nomes do framework, as falhas de cada parte e a tag com dois componentes.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md),
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) e
+[0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
+
+**Para quem usa:** as páginas do Livewire 3 e 4 são lidas.
 
 ### O extrator do Next.js com Pages Router
 
@@ -101,7 +133,7 @@ lado, os parâmetros da URL e, até a versão 15, a configuração pública.
 **Por quê.** Tudo o que `getServerSideProps` devolve vai para o HTML, e a página saía como não lida.
 
 **Como funciona.** O extrator procura a tag pelo `id`. Com `isFallback: true`, a página ainda espera os dados, e sai
-como examinada em parte. A leitura do JSON e o limite de 10 MiB foram para `json_reader.rs`, que os dois extratores
+como examinada em parte. A leitura do JSON e o limite de 10 MiB foram para `json_reader.rs`, que todos os extratores
 usam. O limite vale para cada framework de uma página.
 
 **Onde está.** `next_pages_router.rs`, `json_reader.rs` e `framework.rs`, em `crates/hydraleak/src`.
@@ -176,7 +208,7 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 
 ### Um framework conhecido e ainda não lido
 
-O programa reconhece dez formatos que ainda não lê, do Livewire e do Nuxt ao Astro e ao React on Rails. A página sai
+O programa reconhece dez formatos que ainda não lê, do Nuxt e do Livewire 2 ao Astro e ao React on Rails. A página sai
 como não lida, com o nome do framework.
 
 **Por quê.** Tratada como desconhecida, uma página do Nuxt ao lado de uma lida dava o código 0, e ninguém a tinha
@@ -189,7 +221,7 @@ já lida. Os extratores e esta busca separam as tags do mesmo jeito, em `html_pi
 **Onde está.** `unread_framework.rs` e `html_pieces.rs`, em `crates/hydraleak/src`.
 
 **Limites.** Nenhuma destas marcas foi vista num lab. Uma marca trocada pela aplicação, como o `APP_ID` do Angular ou o
-`globalName` do Nuxt 2, não é reconhecida. Um site que põe um componente do Livewire no layout nunca sai com 0 até o
+`globalName` do Nuxt 2, não é reconhecida. Um site que põe um componente do Livewire 2 no layout nunca sai com 0 até o
 extrator dele existir.
 
 **Testes.** Uma página para cada marca, os textos que só falam dela, os nomes parecidos, a página cortada e a que
@@ -199,7 +231,7 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
-**Para quem usa:** uma página do Nuxt ou do Livewire diz que ainda não é lida, e o código é 2 se não houver achado.
+**Para quem usa:** uma página do Nuxt ou do Livewire 2 diz que ainda não é lida, e o código é 2 se não houver achado.
 
 ### As regras que olham o valor
 
@@ -335,6 +367,23 @@ travadas dele, e ninguém avisa quando elas envelhecem.
 ele não entende, que só uma página do próprio lab é salva e que o app é derrubado mesmo se algo falhar. As páginas
 saíram iguais com as imagens refeitas do zero.
 
+### O lab do Livewire
+
+`labs/livewire` é um app do Laravel que vaza de propósito, com o Livewire 3.8.15 e com o 4.4.13. O `just lab livewire`
+salva em `testdata/livewire` cinco páginas de cada um: a que vaza, a segura, a que tem um componente dentro de outro e
+as duas com um componente que carrega depois. A 4 tem mais uma, com um componente no `slot` de outro.
+
+**Por quê.** O formato e o componente que carrega depois só tinham sido lidos no código. A tag com dois `wire:snapshot`
+apareceu ali.
+
+**Como funciona.** O id de cada componente, que o Livewire sorteia, sai de um contador, com a função do Laravel para
+isso, e a chave do app é fixa e fictícia. Montado duas vezes, a segunda sem cache, o app deu as mesmas páginas, byte a
+byte.
+
+**Onde está.** `labs/livewire` e `testdata/livewire`.
+
+**Limites.** O CI não roda o lab. A página salva não tem o CSS que o Livewire põe por padrão, nem um token CSRF.
+
 ### O lab do Next.js com Pages Router
 
 `labs/next-pages-router` é um app do Next.js 16.5.3 que vaza de propósito. O `just lab next-pages-router` salva três
@@ -364,9 +413,9 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora os extratores do Inertia e do Next.js com Pages Router, o passo que percorre as chaves e as regras, as
-páginas sobre extratores e regras descrevem o que foi planejado. O caminho por um fork não foi testado neste
-repositório, de hashes SHA-256.
+**Limites.** Fora os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router, o passo que percorre as
+chaves e as regras, as páginas sobre extratores e regras descrevem o que foi planejado. O caminho por um fork não foi
+testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 

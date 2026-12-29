@@ -16,6 +16,7 @@ mod html_pieces;
 mod inertia;
 mod json_reader;
 mod key_words;
+mod livewire;
 mod next_pages_router;
 pub mod places;
 pub mod rules;

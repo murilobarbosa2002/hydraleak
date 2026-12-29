@@ -23,8 +23,8 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs` e `next_pages_router.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
-| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia e o do Next.js com Pages Router. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs` e `next_pages_router.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
+| Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire e o do Next.js com Pages Router. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as quatro de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
@@ -36,7 +36,7 @@ local em `scripts/hooks/test_check_flow.py`. Um mock de um módulo nosso testa o
 
 ## Extratores e regras
 
-Destes testes, hoje existem os dos dois extratores e os das regras, sem o fuzzing. O caminho completo de um extrator e
+Destes testes, hoje existem os dos três extratores e os das regras, sem o fuzzing. O caminho completo de um extrator e
 de uma regra está em [extratores e regras](extractors-and-rules.md). Aqui está o que os testes têm de provar.
 
 - **Toda regra tem um caso positivo e um negativo.** Sem o negativo, uma regra que aponta tudo passa. O negativo é o

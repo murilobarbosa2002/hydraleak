@@ -19,9 +19,9 @@ Um terminal aberto antes da instalação não enxerga o `cargo` nem o `just`. No
 `%USERPROFILE%\.cargo\bin`.
 
 O Docker serve só para o `just lab`, que roda os apps de `labs/` e salva as páginas deles. Os testes não precisam dele:
-eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, o lab do
-Inertia baixa as imagens do PHP e do Composer e os pacotes do Laravel. O do Next.js baixa a imagem do Node e pacotes que
-ocupam até 370 MB depois de instalados.
+eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, os labs do
+Inertia e do Livewire baixam as imagens do PHP e do Composer e os pacotes do Laravel. O do Next.js baixa a imagem do
+Node e pacotes que ocupam até 370 MB depois de instalados.
 
 ### O Python no Ubuntu
 

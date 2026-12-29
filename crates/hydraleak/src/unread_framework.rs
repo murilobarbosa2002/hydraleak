@@ -2,9 +2,9 @@ use crate::html_pieces::{Piece, SCRIPT, Tag, read_pieces};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnreadFramework {
-    Livewire,
     NextAppRouter,
     Nuxt,
+    OldLivewire,
     SvelteKit,
     Angular,
     SolidStart,
@@ -25,9 +25,9 @@ enum Mark {
 
 impl UnreadFramework {
     pub const ALL: [Self; 10] = [
-        Self::Livewire,
         Self::NextAppRouter,
         Self::Nuxt,
+        Self::OldLivewire,
         Self::SvelteKit,
         Self::Angular,
         Self::SolidStart,
@@ -40,7 +40,7 @@ impl UnreadFramework {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
-            Self::Livewire => "Livewire",
+            Self::OldLivewire => "Livewire (2 ou anterior)",
             Self::NextAppRouter => "Next.js (App Router)",
             Self::Nuxt => "Nuxt",
             Self::SvelteKit => "SvelteKit",
@@ -55,10 +55,7 @@ impl UnreadFramework {
 
     fn marks(self) -> &'static [Mark] {
         match self {
-            Self::Livewire => &[
-                Mark::Attribute("wire:snapshot"),
-                Mark::Attribute("wire:initial-data"),
-            ],
+            Self::OldLivewire => &[Mark::Attribute("wire:initial-data")],
             Self::NextAppRouter => &[
                 Mark::ScriptCode("self.__next_f"),
                 Mark::Attribute("data-next-flight"),
@@ -169,12 +166,12 @@ fn holds_code(script: &Tag) -> bool {
 #[cfg(test)]
 mod tests {
     use super::UnreadFramework::{
-        Angular, Astro, Leptos, Livewire, NextAppRouter, Nuxt, ReactOnRails, RemixAndReactRouter,
-        SolidStart, SvelteKit,
+        Angular, Astro, Leptos, NextAppRouter, Nuxt, OldLivewire, ReactOnRails,
+        RemixAndReactRouter, SolidStart, SvelteKit,
     };
     use super::*;
 
-    const PAGES: [(UnreadFramework, &str); 33] = [
+    const PAGES: [(UnreadFramework, &str); 32] = [
         (
             Nuxt,
             r#"<div data-server-rendered="true" id="__nuxt"></div><script defer src="/_nuxt/static/1/a/state.js"></script>"#,
@@ -196,11 +193,7 @@ mod tests {
             r#"<script type="">self.__next_f.push([1,"a"])</script>"#,
         ),
         (
-            Livewire,
-            r#"<div wire:snapshot="{&quot;data&quot;:{}}" wire:effects="[]" wire:id="a">"#,
-        ),
-        (
-            Livewire,
+            OldLivewire,
             r#"<div wire:id="a" wire:initial-data="{&quot;serverMemo&quot;:{}}">"#,
         ),
         (
@@ -297,7 +290,7 @@ mod tests {
             ReactOnRails,
             r#"<script>(self.REACT_ON_RAILS_RSC_PAYLOADS||={})["a"]||=[]</script>"#,
         ),
-        (Livewire, "<DIV WIRE:SNAPSHOT='{}'>"),
+        (OldLivewire, "<DIV WIRE:INITIAL-DATA='{}'>"),
     ];
 
     #[test]
@@ -374,7 +367,10 @@ mod tests {
             assert_eq!(find_unread_frameworks(page).len(), 1, "{page}");
         }
         for (page, framework) in [
-            (r#"<div class="a" wire:snapshot="{&quot;da"#, Livewire),
+            (
+                r#"<div class="a" wire:initial-data="{&quot;da"#,
+                OldLivewire,
+            ),
             (r#"<script id="ng-state" type="applic"#, Angular),
             (
                 r#"<script class="js-react-on-rails-component" da"#,
@@ -386,7 +382,7 @@ mod tests {
             assert_eq!(find_unread_frameworks(page), [framework], "{page}");
         }
         for page in [
-            r#"<p>wire:snapshot</p><div class="a"#,
+            r#"<p>wire:initial-data</p><div class="a"#,
             r#"<script>a()</script id="ng-state"#,
         ] {
             assert_eq!(find_unread_frameworks(page), [], "{page}");

@@ -1,0 +1,13 @@
+{
+  "livewire-3-lazy-leaky.html": "http://127.0.0.1:8123/conta-tardia",
+  "livewire-3-lazy-safe.html": "http://127.0.0.1:8123/conta-tardia-segura",
+  "livewire-3-leaky.html": "http://127.0.0.1:8123/conta",
+  "livewire-3-safe.html": "http://127.0.0.1:8123/conta-segura",
+  "livewire-3-wrapped-leaky.html": "http://127.0.0.1:8123/conta-embrulhada",
+  "livewire-4-lazy-leaky.html": "http://127.0.0.1:8124/conta-tardia",
+  "livewire-4-lazy-safe.html": "http://127.0.0.1:8124/conta-tardia-segura",
+  "livewire-4-leaky.html": "http://127.0.0.1:8124/conta",
+  "livewire-4-safe.html": "http://127.0.0.1:8124/conta-segura",
+  "livewire-4-slot-leaky.html": "http://127.0.0.1:8124/conta-com-slot",
+  "livewire-4-wrapped-leaky.html": "http://127.0.0.1:8124/conta-embrulhada"
+}

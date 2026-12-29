@@ -1,32 +1,60 @@
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::convert::Infallible;
 
+use html5gum::emitters::callback::{CallbackEmitter, CallbackEvent};
 use html5gum::{
-    DefaultEmitter, Emitter, Error, ForwardingEmitter, StartTag, State, Token, Tokenizer,
+    DefaultEmitter, Emitter, Error, ForwardingEmitter, Span, StartTag, State, Token, Tokenizer,
     naive_next_state,
 };
 
 pub const SCRIPT: &str = "script";
 const DRAWINGS: &[&str] = &["svg", "math"];
 
-pub struct Tag(StartTag<usize>);
+pub struct Tag<'h> {
+    start: StartTag<usize>,
+    text: &'h str,
+}
 
 pub enum Piece<'h> {
-    Tag(Tag),
-    Script(Tag, String),
-    CutScript(Tag, String),
+    Tag(Tag<'h>),
+    Script(Tag<'h>, String),
+    CutScript(Tag<'h>, String),
     CutTag(&'h str),
 }
 
-impl Tag {
+impl Tag<'_> {
     pub fn is_a(&self, name: &str) -> bool {
-        *self.0.name == *name.as_bytes()
+        *self.start.name == *name.as_bytes()
     }
 
     pub fn attribute(&self, name: &str) -> Option<Cow<'_, str>> {
-        let value = self.0.attributes.get(name.as_bytes())?;
+        let value = self.start.attributes.get(name.as_bytes())?;
         Some(String::from_utf8_lossy(value))
+    }
+
+    pub fn values_of(&self, name: &str) -> Vec<String> {
+        let mut values: Vec<String> = Vec::new();
+        if self.attribute(name).is_none() {
+            return values;
+        }
+        let mut is_the_name = false;
+        let emitter = CallbackEmitter::new(|event: CallbackEvent<'_>, _: Span<()>| {
+            if let CallbackEvent::AttributeName { name: found } = event {
+                is_the_name = *found == *name.as_bytes();
+                if is_the_name {
+                    values.push(String::new());
+                }
+            } else if let CallbackEvent::AttributeValue { value } = event {
+                if let Some(last) = values.last_mut().filter(|_| is_the_name) {
+                    last.push_str(&String::from_utf8_lossy(value));
+                }
+            }
+            None::<Infallible>
+        });
+        let Ok(()) = Tokenizer::new_with_emitter(self.text, emitter).finish();
+        values
     }
 }
 
@@ -120,10 +148,14 @@ pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
                     open_drawings.set(open_drawings.get() + 1);
                 }
                 let is_closed = is_markup_inside && tag.self_closing;
-                if *tag.name == *SCRIPT.as_bytes() && !is_closed {
-                    open_script = Some((Tag(tag), String::new()));
+                let tag = Tag {
+                    text: html.get(tag.span.start..end).unwrap_or_default(),
+                    start: tag,
+                };
+                if tag.is_a(SCRIPT) && !is_closed {
+                    open_script = Some((tag, String::new()));
                 } else {
-                    see(Piece::Tag(Tag(tag)));
+                    see(Piece::Tag(tag));
                 }
                 end
             }

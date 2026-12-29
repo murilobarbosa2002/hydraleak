@@ -5,9 +5,10 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje existem os extratores do Inertia e do Next.js com Pages Router,** cada um com o lab e as páginas dele, em `labs/`
-e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os dois, com `--html`. O que está abaixo
-é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são inventados.
+**Hoje existem os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router,** cada um com o lab e as
+páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os dois, com
+`--html`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são
+inventados.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -92,7 +93,7 @@ examinada em parte
 
 Quando uma versão muda o lugar ou o formato dos dados, o HTML da versão antiga **continua** em `testdata/`, porque os
 sites que a usam continuam no ar. Acrescente o da nova ao lado, com a versão no nome, e atualize a fonte e a data. O
-Livewire é um caso: a versão 2 usa o atributo `wire:initial-data`, e a 3 e a 4, o `wire:snapshot`.
+Livewire é um caso: a versão 2, ainda não lida, usa o atributo `wire:initial-data`, e a 3 e a 4, o `wire:snapshot`.
 
 Nem sempre a versão decide o lugar. No Inertia, o JSON vai numa tag `<script>` ou no atributo `data-page` da `div` raiz,
 conforme o adaptador do servidor e a configuração dele. O extrator procura os dois, sem deduzir a versão, e `testdata/`

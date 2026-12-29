@@ -55,8 +55,8 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 
 ## Como conferir um achado
 
-**Situação:** Existe, em páginas do Inertia e do Next.js com Pages Router. O que esta seção diz do Livewire e do Nuxt é
-planejado.
+**Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router. O que esta seção diz do
+Nuxt é planejado.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
 do caminho, como `password`, e responda:
@@ -68,8 +68,16 @@ do caminho, como `password`, e responda:
    Entre com uma segunda conta de teste e compare.
 3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
 
-Onde o payload está num atributo, como no Livewire, as aspas aparecem como `&quot;`. No Nuxt, o número ao lado da chave
-não é o valor, e sim a posição dele na lista ([fontes](../framework-sources.md#nuxt)).
+Onde o payload está num atributo, como no Livewire, as aspas aparecem como `&quot;`. No Livewire, o caminho é o do dado,
+e não o do JSON: `data.user.password` está em `data.user[0].password`, porque ele escreve um array como um par, o valor
+e o tipo ([fontes](../framework-sources.md#livewire)). A chave de um model está no segundo item do par: `data.owner.key`
+está em `data.owner[1].key`. O número ao lado do nome, como em `Livewire #2`, é o do payload ([saída](output.md)), e nem
+sempre o do componente: um que carrega depois conta duas vezes, uma pelo `wire:snapshot` e outra pelos parâmetros. Um
+caminho que começa por `data.forMount` é um parâmetro de um componente que carrega depois, e está em base64, no
+`x-intersect` ou no `x-init` da tag.
+
+No Nuxt, o número ao lado da chave não é o valor, e sim a posição dele na lista
+([fontes](../framework-sources.md#nuxt)).
 
 Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave ou um token que já foi numa página precisa ser
 trocado. Não use uma credencial achada para entrar no sistema ([aspectos legais](../legal.md#uso-permitido)). O que
