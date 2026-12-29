@@ -187,18 +187,21 @@ A biblioteca aponta o dado sensível pelo nome da chave, com seis regras: `passw
 **Por quê.** Sem uma regra, o payload é só uma lista de chaves. O formato do arquivo vai servir também a uma extensão de
 Burp e a templates Nuclei, e mudá-lo depois quebraria os três.
 
-**Como funciona.** O nome da chave é partido em palavras e comparado com as da regra, então `desenha` não é `senha`. Um
-valor que não entrega nada, como nulo, mascarado ou o texto `undefined`, que o superjson usa para um campo escondido, e
-um rótulo de tradução não são achados. Cada regra traz exemplos do que acha e do que ignora, e o arquivo inteiro é
-recusado se um deles não bate. Um achado nunca é cortado: numa página feita para esgotar a memória, o que falta é o
-caminho dele.
+**Como funciona.** O nome da chave é partido em palavras e comparado com as da regra, então `desenha` não é `senha`. Uma
+palavra que explica o nome cala essas regras: `password_reset_url` é um endereço, e `api_token_id`, o número de um
+token. Um valor que não entrega nada, como nulo, mascarado ou o texto `undefined`, que o superjson usa para um campo
+escondido, e um rótulo de tradução não são achados. Cada regra traz exemplos do que acha e do que ignora, e o arquivo
+inteiro é recusado se um deles não bate. Um achado nunca é cortado: numa página feita para esgotar a memória, o que
+falta é o caminho dele.
 
 Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 
 **Onde está.** `rules/rules.yaml`, e `rules.rs`, `key_words.rs` e `findings.rs`, em `crates/hydraleak/src`.
 
 **Limites.** `api_key` não tem regra. Nada foi medido em páginas reais. A tela de nova senha do Laravel Breeze e a de
-pagamento da Stripe são acusadas à toa.
+pagamento da Stripe são acusadas à toa, e também um `access_token_id` que só tem o número: algumas aplicações guardam o
+próprio token nele. Um token guardado em `api_token_id`, `personal_access_token_id`, `refresh_token_id` ou
+`reset_token_id` passa calado, a não ser que seja um JWT.
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.

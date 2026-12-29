@@ -48,3 +48,51 @@ O texto `undefined` não conta numa regra de nome, em `findings.rs`.
 `crates/hydraleak/src/findings.rs`, falham sem o conserto. À mão, uma página com a saída do superjson 2.2.7 dava o
 achado antes e sai limpa agora. O que nada confere: outra versão do superjson, ou outra biblioteca que escreva o tipo de
 outro jeito. Um campo de tipo `bigint` ou `Date` continua com dois achados: no lugar dele e na lista de tipos.
+
+## O número de um token saía como o próprio token
+
+- **Data:** 2026-12-29
+- **Severidade:** média
+- **Commit:** `df539039`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma chave que guarda só o número de um token saía com um achado `high` e o código 1:
+
+```text
+$ hydraleak --html a.html
+high    access-token         Inertia  a.html  props.apiTokenIdBeingDeleted
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+### Causa raiz
+
+A regra `access-token` acha `api_token` dentro do nome, e nenhuma palavra de `unless_words` dizia que o resto do nome
+fala do número. Os exemplos do que a regra ignora não tinham um nome assim. O `password_reset_token_id` saía com dois
+achados, um pela regra `password` e outro pela `access-token`.
+
+### Como foi encontrado
+
+Na leitura do código público do Laravel Jetstream, para o extrator do Livewire. O nome é de lá. Virou a issue #57.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, uma página com esse número ficaria vermelha.
+
+### Correção
+
+`unless_words` ganhou `api_token_id`, `personal_access_token_id`, `refresh_token_id` e `reset_token_id`.
+
+**O que não foi feito:** calar `id`, que esconderia `id_token`, ou todo `token_id`. Em código público, `access_token_id`,
+`auth_token_id`, `session_token_id` e `user_token_id` às vezes guardam o próprio token. Eles continuam achados, muitas
+vezes à toa ([números](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).
+
+**O que se perde:** um token guardado num dos quatro nomes calados não é mais achado, a não ser que seja um JWT, que a
+regra `jwt-value` acha pela forma.
+
+### Verificação
+
+`the_number_of_a_token_is_not_a_finding`, em `crates/hydraleak/src/findings.rs`, falha sem o conserto. Os exemplos de
+`rules/rules.yaml` recusam o arquivo inteiro se `accessTokenId`, `auth_token_id`, `session_token_id`, `user_token_id` ou
+`secret_access_key_id` deixarem de ser achados. O que nada confere: o que esses campos guardam em páginas reais.
