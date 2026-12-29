@@ -30,6 +30,7 @@ pub struct FrameworkInPage<'r> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Bytes {
     AllRead,
+    LastLetterCut,
     SomeInvalid,
 }
 
@@ -49,10 +50,12 @@ pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
         Examination::Recognized { read, unread }
     } else if bytes == Bytes::SomeInvalid || html.contains('\0') {
         Examination::NotText
-    } else if has_the_end_of_the_page(&html) {
-        Examination::UnknownFramework
-    } else {
+    } else if !has_the_end_of_the_page(&html) {
         Examination::LooksCut
+    } else if bytes == Bytes::LastLetterCut {
+        Examination::NotText
+    } else {
+        Examination::UnknownFramework
     }
 }
 
@@ -98,10 +101,14 @@ fn decode(page: &[u8]) -> (String, Bytes) {
 fn decode_utf_8(page: &[u8]) -> (String, Bytes) {
     match from_utf8(page) {
         Ok(html) => (html.to_owned(), Bytes::AllRead),
-        Err(_) => (
-            String::from_utf8_lossy(page).into_owned(),
-            Bytes::SomeInvalid,
-        ),
+        Err(error) => {
+            let bytes = if error.error_len().is_none() {
+                Bytes::LastLetterCut
+            } else {
+                Bytes::SomeInvalid
+            };
+            (String::from_utf8_lossy(page).into_owned(), bytes)
+        }
     }
 }
 
@@ -215,6 +222,9 @@ mod tests {
             b"\0\0\0\0",
             b"<\0p\0>\0",
             b"\xff\xfe\0\0<\0\0\0",
+            b"<p>a</p></html><!-- \xc3",
+            b"<p>a\xe7\xe3o\xc3",
+            b"<p>\0\xc3",
         ] {
             assert_eq!(examine_page(page, &rules), Examination::NotText, "{page:?}");
         }
@@ -239,13 +249,37 @@ mod tests {
     }
 
     #[test]
+    fn a_page_cut_in_the_middle_of_a_letter_looks_cut() {
+        let rules = Rules::of_the_project().unwrap();
+        for page in ["<p>ação", "<p>10 €", "<p>oi 😀"] {
+            for end in 1..=page.len() {
+                assert_eq!(
+                    examine_page(&page.as_bytes()[..end], &rules),
+                    Examination::LooksCut,
+                    "corte em {end}: {page}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_page_of_the_lab_is_never_unknown_wherever_it_is_cut() {
         let rules = Rules::of_the_project().unwrap();
-        for page in [
-            include_str!("../../../testdata/inertia/adapter-2-safe.html"),
-            include_str!("../../../testdata/inertia/adapter-3-safe.html"),
+        for (page, mark) in [
+            (
+                include_str!("../../../testdata/inertia/adapter-2-safe.html"),
+                "data-page",
+            ),
+            (
+                include_str!("../../../testdata/inertia/adapter-3-safe.html"),
+                "data-page",
+            ),
+            (
+                include_str!("../../../testdata/next-pages-router/next-16-safe.html"),
+                "__NEXT_DATA__",
+            ),
         ] {
-            let mark = page.find("data-page").unwrap();
+            let mark = page.find(mark).unwrap();
             for end in 1..page.len() {
                 let examined = examine_page(&page.as_bytes()[..end], &rules);
                 if end < mark {
