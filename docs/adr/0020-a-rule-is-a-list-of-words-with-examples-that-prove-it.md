@@ -5,7 +5,8 @@
 Aceito (2026-12-28). Emendado no mesmo dia: entram as regras que olham a forma do valor, com expressões regulares, e
 está decidido quando a `version` sobe. No mesmo dia: uma regra pode olhar o nome da chave e a forma do valor juntos, e a
 primeira é a da flag de administrador. Ainda no mesmo dia: o texto `undefined` também não conta numa regra de nome.
-Emendado (2026-12-29): o número de um token é calado em quatro nomes.
+Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo dia: o identificador de uma chave é
+calado em dois.
 
 ## Contexto
 
@@ -145,6 +146,14 @@ outro ataque.
   O `personal_access_token_id` quase não aparece na amostra. Ele entra porque se refere à tabela
   `personal_access_tokens` do Laravel Sanctum, em que o `id` é [o número da
   linha](https://github.com/laravel/sanctum/blob/831c8bc41f91ede68982f28d9aa23084db9a7a4b/database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php#L15).
+- **O identificador de uma chave só é calado em dois nomes:** `private_key_id`, que o Google põe ao lado de
+  `private_key` para [dizer qual é a
+  chave](https://github.com/googleapis/google-auth-library-python/blob/2ea24b03436765fa3cf279ce148482ff6332136b/google/auth/crypt/base.py#L74-L111),
+  e `encryption_key_id`. Numa leitura igual à do token, no mesmo dia, nenhum de 113 trechos com esses nomes mostra a
+  própria chave, e 31 não dizem o que o campo guarda. Os 53 de `private_key_id` são todos de documentação. Um nome como
+  `SSH_PRIVATE_KEY_ID_RSA`, em que `id_rsa` é o arquivo da chave, também passa calado: a busca do GitHub deu 29 arquivos
+  com nomes assim, contra 187 mil com `private_key_id`. A palavra `key_id` calaria também `secret_key_id` e
+  `secret_access_key_id`, em que o campo é o segredo em 18 de 57 trechos e em 28 de 63.
 - **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
   `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
@@ -165,9 +174,10 @@ outro ataque.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
   `--release`, uma página com um valor só, de 10 MiB, levou até 3 segundos.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
-- **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, a chave `anon` do Supabase, que
-  é um JWT público, o e-mail de contato do site, um nome de arquivo como `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela
-  de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
+- **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
+  qual é a chave, a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de arquivo como
+  `logo@2x.png`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da
+  Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os

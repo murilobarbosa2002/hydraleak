@@ -5,7 +5,8 @@ interface_text: [translation, translations, i18n, i18next, lang, locale, locales
 
 unless_words: [url, uri, link, path, name, field, mask, hint, rules, prefix, type, tipo, min, max, length, strength,
   attempts, tentativas, at, ttl, expires, expiry, expiration, expira, expiracao, change, changed, troca, alterada,
-  alteracao, forgot, esqueci, api_token_id, personal_access_token_id, refresh_token_id, reset_token_id]
+  alteracao, forgot, esqueci, api_token_id, personal_access_token_id, refresh_token_id, reset_token_id,
+  private_key_id, encryption_key_id]
 
 rules:
   - id: password
@@ -56,8 +57,9 @@ rules:
     examples:
       found: [secret, client_secret, AWS_SECRET_ACCESS_KEY, stripeSecretKey, privateKey, encryption_key,
         service_role_key, api_secret, appSecret, consumer_secret, shared_secret, signing_secret, webhookSecret,
-        JWT_SECRET, chave_privada, chave_secreta, secret_access_key_id]
-      ignored: [secretaria, secret_type, jwtSecretName, private_key_path, public_key, chave_pix]
+        JWT_SECRET, chave_privada, chave_secreta, secret_key_id, secret_access_key_id]
+      ignored: [secretaria, secret_type, jwtSecretName, private_key_path, private_key_id, encryption_key_id, public_key,
+        chave_pix]
 
   - id: two-factor
     severity: high

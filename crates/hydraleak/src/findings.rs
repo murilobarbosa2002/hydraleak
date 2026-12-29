@@ -330,6 +330,15 @@ mod tests {
     }
 
     #[test]
+    fn the_identifier_of_a_key_is_not_a_finding_and_the_key_beside_it_is() {
+        for key in ["private_key", "encryption_key"] {
+            let mut content = object(key.to_owned(), json!("a1"));
+            content[format!("{key}_id")] = json!("a2");
+            assert_eq!(found_in(&content), [("secret".to_owned(), key.to_owned())]);
+        }
+    }
+
+    #[test]
     fn a_name_that_only_looks_like_the_flag_is_not_a_finding() {
         for key in [
             "admin",
