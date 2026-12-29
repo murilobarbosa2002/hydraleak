@@ -56,7 +56,8 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    dado da página. Separe as tags com `read_pieces`, em `html_pieces.rs`, que já cuida de SVG, comentário e página
    cortada. Um payload em JSON é lido com um `JsonReader`, de `json_reader.rs`, um só para a página inteira: ele tem o
    limite de tamanho e diz por que a leitura falhou. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao
-   `enum` `Framework` e à lista `ALL`, em `framework.rs`, e a pasta de `testdata/` dele ao `tests/extractors.rs`.
+   `enum` `Framework` e à lista `ALL`, em `framework.rs`. O `id` dele, que sai no `jsonl`, é o nome da pasta em
+   `testdata/`: um teste confere.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em

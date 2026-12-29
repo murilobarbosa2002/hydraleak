@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, Parser};
+use clap::{Arg, ArgAction, Parser, ValueEnum};
 
 #[derive(Parser)]
 #[command(
@@ -22,4 +22,21 @@ pub struct Cli {
         help = "Examina páginas salvas, sem usar a rede; - é a entrada padrão"
     )]
     pub html: Vec<PathBuf>,
+
+    #[arg(
+        long,
+        value_name = "FORMATO",
+        value_enum,
+        default_value_t = OutputFormat::Text,
+        hide_default_value = true,
+        hide_possible_values = true,
+        help = "Escolhe a saída: text, para ler, ou jsonl, para outro programa"
+    )]
+    pub format: OutputFormat,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum OutputFormat {
+    Text,
+    Jsonl,
 }

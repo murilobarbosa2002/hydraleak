@@ -8,7 +8,8 @@ padrão estão decididos. No mesmo dia: a página do Inertia que só traz o nome
 como a de espera do Next.js, e essa contagem entra na linha final. Ainda no mesmo dia: uma página que parece cortada
 conta como não lida. Emendado (2026-12-29): uma página com um componente do Livewire que carrega depois também é
 examinada em parte, e também uma página reconhecida que parece cortada. No mesmo dia: a página do Nuxt que só traz o
-endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes.
+endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes. Ainda
+no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada página e um resumo no fim.
 
 ## Contexto
 
@@ -54,13 +55,17 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 - **Um JSONL só com achados.** É mais simples de ler. Mas quem guarda só o arquivo perde as mensagens e o código de
   saída, e um arquivo vazio não diz se a página estava limpa ou não foi lida.
+- **Um JSONL com os achados e só as páginas com problema,** como este ADR dizia até 2026-12-29. Entre duas execuções,
+  uma página consertada e uma que ninguém examinou ficavam iguais: nenhuma das duas aparecia.
+- **Um JSONL com uma linha por página, e os achados dentro dela.** Os scripts ficam um pouco menores. Mas uma página com
+  20 mil achados vira uma linha de 2,4 MB, que um corte no arquivo perde inteira, e o `grep` conta páginas no lugar de
+  achados.
 - **O nome `urls` no lugar de `wlbr`.** É neutro, e prometeria servir a outras ferramentas, o que ninguém testou.
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e o formato `text`.** A página examinada em parte existe para todos os frameworks
-lidos. A lista de URLs, a opção `--format`, os outros formatos e a indicação da lista do `wordlists-pt-br` não têm
-código.
+**Em código, hoje, estão o `--html` e os formatos `text` e `jsonl`.** A página examinada em parte existe para todos os
+frameworks lidos. A lista de URLs, o formato `wlbr` e a indicação da lista do `wordlists-pt-br` não têm código.
 
 ### A página salva
 
@@ -79,7 +84,7 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 | Formato | O que sai |
 | --- | --- |
 | `text` | Os achados, para uma pessoa ler |
-| `jsonl` | Os achados e as páginas que não foram lidas, com um objeto JSON por linha |
+| `jsonl` | Os achados, todas as páginas e um resumo, com um objeto JSON por linha |
 | `wlbr` | Rotas e nomes de campo, nunca valores, para o `wlbr target`, do [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br). Os dois só se ligam por texto: nenhum programa chama o outro |
 
 - **No `wlbr`, na dúvida, o nome não sai.** Se um trecho do payload parece usar um dado como nome de chave, como um
@@ -88,6 +93,24 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
   caminho vem por último, sem alinhar nada depois dele, porque o site escolhe o tamanho. Uma linha final conta as
   páginas lidas, as examinadas em parte, as não lidas, as sem framework conhecido e os achados, também quando a conta é
   zero. O resto vai para a saída de erro.
+- **O `jsonl` tem três tipos de linha,** no campo `type`: `finding`, um achado; `page`, uma página, depois dos achados
+  dela; e `summary`, a última, com as contas, a versão do programa e o número do formato. Os campos estão na [página da
+  saída](../reference/output.md#o-formato-jsonl).
+- **Toda página tem uma linha no `jsonl`,** também a que foi lida sem achado e a sem framework conhecido. O arquivo
+  cresce: em mil páginas quase todas limpas, 104 KB no lugar de 38.
+- **Sem a linha de resumo, o arquivo está cortado.** Um processo que morre entre duas páginas deixa só linhas inteiras,
+  e o código `1` também sai quando a escrita falha.
+- **Os motivos, os frameworks e as situações são códigos fixos, em inglês,** e nenhuma frase feita para uma pessoa entra
+  no JSON. Um caminho que falta é `null`, e um motivo só traz os campos que usa. As mensagens continuam na saída de
+  erro, iguais nos dois formatos.
+- **O `jsonl` só tem ASCII.** O resto sai com o escape do próprio JSON: um caractere da página que o terminal obedeceria
+  não chega a ele, e o Windows PowerShell 5.1 não troca um acento ao gravar. O que se perde: um `grep` por `usuário` não
+  acha nada.
+- **O valor achado não sai no `jsonl`,** nem o tamanho ou um hash dele. Um CPF tem 9 dígitos livres: com o hash, um
+  computador comum testa todos e volta ao número.
+- **O que pode mudar no `jsonl`:** um campo, um tipo de linha ou um código novos não quebram o formato, e quem o lê
+  ignora o que não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`. Vale a
+  partir da primeira versão publicada.
 - **Ao reconhecer um framework,** o programa indica a lista que serve a ele em
   [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do
   `wordlists-pt-br`. É só uma mensagem, e o texto dela está em aberto.
@@ -163,8 +186,7 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
 
 ### Em aberto
 
-Cada ponto é decidido na issue da parte dele: os campos do JSONL, e como ele mostra a página examinada em parte e a não
-reconhecida; e o formato da linha para o `wlbr`. O redirecionamento [continua em
+O formato da linha para o `wlbr` é decidido na issue dele. O redirecionamento [continua em
 aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host) no ADR-0016.
 
 ## Consequências
@@ -173,7 +195,7 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - Quem salva a página precisa anotar de que URL ela veio: o programa recebe só o arquivo.
 - O HTML salvo traz todos os dados da página. Onde guardá-lo está em
   [privacidade](../contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo).
-- **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o JSONL.
+- **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o resumo do `jsonl`.
 - **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
   dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
   é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.

@@ -1,4 +1,5 @@
 mod cli;
+mod json_lines;
 mod reading;
 mod report;
 
@@ -11,7 +12,7 @@ use clap::Parser;
 use hydraleak::examination::examine_page;
 use hydraleak::rules::Rules;
 
-use crate::cli::Cli;
+use crate::cli::{Cli, OutputFormat};
 use crate::reading::read_page;
 use crate::report::{Report, say_if_someone_listens};
 
@@ -26,8 +27,11 @@ const URL_INSTEAD_OF_A_FILE: &str =
     "erro: --html recebe um arquivo, e não uma URL; salve a página antes, com o curl";
 
 fn main() -> ExitCode {
-    let pages = match Cli::try_parse() {
-        Ok(cli) => cli.html,
+    let Cli {
+        html: pages,
+        format,
+    } = match Cli::try_parse() {
+        Ok(cli) => cli,
         Err(error) if error.use_stderr() => return refuse(INVALID_ARGUMENT),
         Err(error) if is_alone(&["-h", "--help", "-V", "--version"]) => error.exit(),
         Err(_) => return refuse(HELP_IS_NOT_ALONE),
@@ -39,7 +43,7 @@ fn main() -> ExitCode {
         return refuse(URL_INSTEAD_OF_A_FILE);
     }
     match Rules::of_the_project() {
-        Ok(rules) => examine(&pages, &rules),
+        Ok(rules) => examine(&pages, format, &rules),
         Err(problem) => refuse(&format!(
             "erro: as regras deste programa têm um defeito: {problem:?}"
         )),
@@ -60,16 +64,13 @@ fn is_url(page: &Path) -> bool {
     page.to_string_lossy().contains("://")
 }
 
-fn examine(pages: &[PathBuf], rules: &Rules) -> ExitCode {
-    let mut report = Report::new(BufWriter::new(io::stdout().lock()), rules);
+fn examine(pages: &[PathBuf], format: OutputFormat, rules: &Rules) -> ExitCode {
+    let mut report = Report::new(BufWriter::new(io::stdout().lock()), format, rules);
     let written = pages
         .iter()
         .try_for_each(|page| match read_page(page) {
             Ok(bytes) => report.add(page, &examine_page(&bytes, rules)),
-            Err(problem) => {
-                report.add_unread(page, &problem);
-                Ok(())
-            }
+            Err(problem) => report.add_unread_file(page, &problem),
         })
         .and_then(|()| report.finish());
     if let Err(error) = written {

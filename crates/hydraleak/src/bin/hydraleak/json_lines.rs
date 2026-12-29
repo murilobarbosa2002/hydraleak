@@ -1,0 +1,219 @@
+use std::collections::BTreeSet;
+use std::io::{self, Write};
+
+use hydraleak::extraction::Unreadable;
+use hydraleak::outcome::{Reason, Status};
+use serde::Serialize;
+use serde_json::ser::{Formatter, Serializer};
+
+use crate::reading::UnreadFile;
+
+pub const FORMAT: u32 = 1;
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Line<'l> {
+    Finding {
+        source: &'l str,
+        framework: &'static str,
+        payload: usize,
+        rule: &'l str,
+        severity: &'static str,
+        key_path: Option<&'l str>,
+    },
+    Page {
+        source: &'l str,
+        status: &'static str,
+        reasons: &'l [Cause<'l>],
+    },
+    Summary {
+        format: u32,
+        version: &'static str,
+        pages: usize,
+        read: usize,
+        partial: usize,
+        unread: usize,
+        unknown: usize,
+        findings: usize,
+    },
+}
+
+#[derive(Serialize)]
+#[serde(tag = "code", rename_all = "kebab-case")]
+pub enum Cause<'l> {
+    IsAFolder,
+    NotFound,
+    WithoutPermission,
+    FileTooLarge,
+    ReadFailed,
+    Empty,
+    NotText,
+    PageLooksCut,
+    PayloadCut {
+        framework: &'static str,
+        payload: usize,
+    },
+    InvalidJson {
+        framework: &'static str,
+        payload: usize,
+    },
+    UnexpectedShape {
+        framework: &'static str,
+        payload: usize,
+    },
+    PayloadTooLarge {
+        framework: &'static str,
+        payload: usize,
+    },
+    TooDeep {
+        framework: &'static str,
+        payload: usize,
+    },
+    FrameworkNotSupported {
+        framework: &'static str,
+    },
+    LoadedLater {
+        framework: &'static str,
+        names: &'l BTreeSet<String>,
+    },
+    FailedOnTheServer {
+        framework: &'static str,
+        names: &'l BTreeSet<String>,
+    },
+}
+
+impl Line<'_> {
+    pub fn write_to(&self, results: &mut impl Write) -> io::Result<()> {
+        self.serialize(&mut Serializer::with_formatter(&mut *results, OnlyAscii))?;
+        results.write_all(b"\n")
+    }
+}
+
+struct OnlyAscii;
+
+impl Formatter for OnlyAscii {
+    fn write_string_fragment<W: ?Sized + Write>(
+        &mut self,
+        writer: &mut W,
+        fragment: &str,
+    ) -> io::Result<()> {
+        for letter in fragment.chars() {
+            if (' '..='~').contains(&letter) {
+                writer.write_all(letter.encode_utf8(&mut [0; 4]).as_bytes())?;
+            } else {
+                for unit in letter.encode_utf16(&mut [0; 2]) {
+                    write!(writer, "\\u{unit:04x}")?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+impl From<&UnreadFile> for Cause<'_> {
+    fn from(problem: &UnreadFile) -> Self {
+        match problem {
+            UnreadFile::Folder => Self::IsAFolder,
+            UnreadFile::NotFound | UnreadFile::PatternNotExpanded => Self::NotFound,
+            UnreadFile::WithoutPermission => Self::WithoutPermission,
+            UnreadFile::TooLarge => Self::FileTooLarge,
+            UnreadFile::Failed(_) => Self::ReadFailed,
+        }
+    }
+}
+
+impl<'l> Cause<'l> {
+    pub fn all_of(reason: &Reason<'l>) -> Vec<Self> {
+        match *reason {
+            Reason::Empty => vec![Self::Empty],
+            Reason::NotText => vec![Self::NotText],
+            Reason::LooksCut | Reason::MissingEnd => vec![Self::PageLooksCut],
+            Reason::PayloadsNotRead(examined) => examined
+                .payloads
+                .iter()
+                .zip(1..)
+                .filter_map(|(read, payload)| {
+                    let failure = *read.as_ref().err()?;
+                    Some(Self::of_a_payload(
+                        failure,
+                        examined.framework.id(),
+                        payload,
+                    ))
+                })
+                .collect(),
+            Reason::FrameworksNotReadYet(frameworks) => frameworks
+                .iter()
+                .map(|framework| Self::FrameworkNotSupported {
+                    framework: framework.id(),
+                })
+                .collect(),
+            Reason::LoadedLater(framework, names) => vec![Self::LoadedLater {
+                framework: framework.id(),
+                names,
+            }],
+            Reason::FailedOnTheServer(framework, names) => vec![Self::FailedOnTheServer {
+                framework: framework.id(),
+                names,
+            }],
+        }
+    }
+
+    fn of_a_payload(failure: Unreadable, framework: &'static str, payload: usize) -> Self {
+        match failure {
+            Unreadable::CutShort => Self::PayloadCut { framework, payload },
+            Unreadable::InvalidJson => Self::InvalidJson { framework, payload },
+            Unreadable::UnexpectedShape => Self::UnexpectedShape { framework, payload },
+            Unreadable::TooLarge => Self::PayloadTooLarge { framework, payload },
+            Unreadable::TooDeep => Self::TooDeep { framework, payload },
+        }
+    }
+}
+
+pub fn name_of(status: Status) -> &'static str {
+    match status {
+        Status::Read => "read",
+        Status::InPart => "partial",
+        Status::Unread => "unread",
+        Status::UnknownFramework => "unknown",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn each_problem_of_a_file_has_its_code() {
+        for (problem, code) in [
+            (UnreadFile::Folder, "is-a-folder"),
+            (UnreadFile::NotFound, "not-found"),
+            (UnreadFile::PatternNotExpanded, "not-found"),
+            (UnreadFile::WithoutPermission, "without-permission"),
+            (UnreadFile::TooLarge, "file-too-large"),
+            (
+                UnreadFile::Failed(io::Error::other("texto do sistema")),
+                "read-failed",
+            ),
+        ] {
+            assert_eq!(json!(Cause::from(&problem)), json!({ "code": code }));
+        }
+    }
+
+    #[test]
+    fn each_failure_of_a_payload_has_its_code_and_says_which_one() {
+        for (failure, code) in [
+            (Unreadable::CutShort, "payload-cut"),
+            (Unreadable::InvalidJson, "invalid-json"),
+            (Unreadable::UnexpectedShape, "unexpected-shape"),
+            (Unreadable::TooLarge, "payload-too-large"),
+            (Unreadable::TooDeep, "too-deep"),
+        ] {
+            assert_eq!(
+                json!(Cause::of_a_payload(failure, "nuxt", 2)),
+                json!({"code": code, "framework": "nuxt", "payload": 2})
+            );
+        }
+    }
+}

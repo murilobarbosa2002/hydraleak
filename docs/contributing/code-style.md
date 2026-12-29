@@ -43,7 +43,7 @@ num lugar e fica velho no outro.
 
 | O valor | Vira | Exemplo |
 | --- | --- | --- |
-| Diz em qual de poucos casos se está, e o código decide por ele | Um `enum`, com um `match` sem `_ =>` que engula um caso novo | `OutputFormat::Text`. No `wlbr`, `TermKind` e `SensitiveData` |
+| Diz em qual de poucos casos se está, e o código decide por ele | Um `enum`, com um `match` sem `_ =>` que engula um caso novo | `OutputFormat::Text`, em `bin/hydraleak/cli.rs`. No `wlbr`, `TermKind` e `SensitiveData` |
 | É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_FRAMEWORK`, em `json_reader.rs`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
 | É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `MARK`, em `inertia.rs`, com `data-page` |
 | São vários do mesmo tipo, e alguém percorre todos ou usa a ordem | Uma `const` com a lista ou a tabela | `CPF_WEIGHTS`, no `wlbr` |
@@ -160,9 +160,9 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
   argumento recusado, que pode ser uma URL com um token. O arquivo de `--html` que não abriu não é um argumento
   recusado: a mensagem diz qual foi. A mensagem pronta de uma biblioteca pode trazer um segredo
   ([já aconteceu](../bugs/command-line.md)).
-- Em stdout vai o resultado que alguém redireciona: os achados e, no `text`, a conta final. O resto vai para stderr, com
-  `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída de erro está fechada, e o `println!`, se é a
-  padrão que está.
+- Em stdout vai o resultado que alguém redireciona: os achados e a conta final e, no `jsonl`, também uma linha para cada
+  página. O resto vai para stderr, com `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída de erro
+  está fechada, e o `println!`, se é a padrão que está.
 - Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Eles são `0` sem
   achado, `1` com achado e `2` para uso errado, página não lida ou examinada em parte, ou nenhuma página reconhecida
   ([códigos de saída](../reference/command-line.md#códigos-de-saída)).

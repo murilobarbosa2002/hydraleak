@@ -21,6 +21,7 @@ mod key_words;
 mod livewire;
 mod next_pages_router;
 mod nuxt;
+pub mod outcome;
 pub mod places;
 pub mod rules;
 pub mod unread_framework;

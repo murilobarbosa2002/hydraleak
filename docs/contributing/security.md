@@ -93,7 +93,8 @@ em `json_reader.rs`, `devalue.rs`, `places.rs` e `findings.rs`.
   HTML são escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa
   lê, então sai escapado. No caminho da chave e no nome ou no endereço do dado que falta, isso já tem código, em
   `places.rs` e em `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No
-  JSONL, quem escreve é o serializador, e nunca uma concatenação de texto.
+  `jsonl`, quem escreve é o serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa
+  os que vêm antes do espaço: o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
 
 ## Segredos
 

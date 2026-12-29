@@ -9,15 +9,6 @@ use hydraleak::places::pick_from_places;
 use hydraleak::rules::Rules;
 use serde_json::json;
 
-fn folder_of(framework: Framework) -> &'static str {
-    match framework {
-        Framework::Inertia => "inertia",
-        Framework::Livewire => "livewire",
-        Framework::NextPagesRouter => "next-pages-router",
-        Framework::Nuxt => "nuxt",
-    }
-}
-
 fn read_saved_pages() -> BTreeMap<String, Vec<(String, String)>> {
     let saved_pages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata");
     let name_of = |path: &Path| path.file_name().unwrap().to_str().unwrap().to_owned();
@@ -40,7 +31,7 @@ fn read_saved_pages() -> BTreeMap<String, Vec<(String, String)>> {
 #[test]
 fn every_folder_of_saved_pages_has_an_extractor_and_the_reverse() {
     let folders: Vec<String> = read_saved_pages().into_keys().collect();
-    let mut known = Framework::ALL.map(folder_of);
+    let mut known = Framework::ALL.map(Framework::id);
     known.sort_unstable();
     assert_eq!(folders, known);
 }
@@ -53,7 +44,7 @@ fn each_page_is_recognized_only_by_the_extractor_of_its_framework() {
                 let is_recognized = framework.extract(&html) != Extraction::AnotherFramework;
                 assert_eq!(
                     is_recognized,
-                    folder_of(framework) == folder,
+                    framework.id() == folder,
                     "{folder}/{name} com {framework:?}"
                 );
             }
@@ -64,7 +55,7 @@ fn each_page_is_recognized_only_by_the_extractor_of_its_framework() {
 fn read_paths_of_the_props(framework: Framework, page: &str) -> Vec<String> {
     let page = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testdata")
-        .join(folder_of(framework))
+        .join(framework.id())
         .join(page);
     let html = fs::read_to_string(page).unwrap();
     let Extraction::Recognized(readings) = framework.extract(&html) else {
@@ -156,7 +147,7 @@ fn the_rules_find_nothing_in_any_safe_page_and_something_in_every_leaky_one() {
     for (folder, pages) in read_saved_pages() {
         let framework = Framework::ALL
             .into_iter()
-            .find(|framework| folder_of(*framework) == folder)
+            .find(|framework| framework.id() == folder)
             .unwrap();
         for (name, html) in pages {
             let findings = find_in_page(&html, framework);
