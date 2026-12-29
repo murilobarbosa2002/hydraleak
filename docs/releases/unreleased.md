@@ -84,7 +84,8 @@ no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ain
 
 **Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
-`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há um extrator e uma pasta.
+`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há dois extratores, cada um com
+a sua pasta.
 
 **Referências.** [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) e as
 emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e no
@@ -294,10 +295,10 @@ assinada publica a versão, com hashes e atestado.
 **Por quê.** Um dado de cliente ou um segredo que chega a um repositório público não se desfaz, e o `hydraleak` lida com
 os dois. As conferências precisam existir antes do primeiro envio.
 
-**Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`, e o `just hooks`, os hooks em todos
-os arquivos. Os dois rodam antes de uma mudança ser dada como pronta. Cada mudança começa numa issue e
-entra na `main` por um pull request que a fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as
-conversas resolvidas, e só o merge commit é aceito.
+**Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`, e o `just hooks`, os hooks da etapa
+de commit, em todos os arquivos. Os dois rodam antes de uma mudança ser dada como pronta. Cada mudança começa numa issue
+e entra na `main` por um pull request que a fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e
+as conversas resolvidas, e só o merge commit é aceito.
 
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
@@ -355,7 +356,7 @@ as mesmas páginas, byte a byte.
 `docs/` traz as convenções por área, 21 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
-`docs/contributing/setup.md`.
+`docs/contributing/setup.md`, e quem usa o Ubuntu, em "O Python no Ubuntu".
 
 **Por quê.** O fluxo, os commits e as conferências já são usados no
 [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), do mesmo mantenedor. Quem trabalha num

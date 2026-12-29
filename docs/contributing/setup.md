@@ -7,10 +7,11 @@ O projeto é feito para Windows e Linux, os dois sistemas do CI. O macOS não é
 | Ferramenta | Para quê | Como |
 | --- | --- | --- |
 | Rust | Compilar o `hydraleak`. O `rust-toolchain.toml` escolhe o canal estável e traz `clippy` e `rustfmt` | [rustup.rs](https://rustup.rs), ou `winget install Rustlang.Rustup` no Windows |
+| Um linker de C | O Rust precisa de um para montar o programa | Windows: aceite o Visual Studio que o `rustup` oferece, ou instale as Build Tools com "Desktop development with C++" ([requisitos](https://rust-lang.github.io/rustup/installation/windows-msvc.html)). Linux: GCC ou Clang, como no pacote `build-essential` do Ubuntu |
 | Git 2.36 ou mais novo | O hook de envio lê os merges com o `--remerge-diff`, que surgiu nessa versão | [git-scm.com](https://git-scm.com) |
 | `just` | Rodar os mesmos comandos do CI | `winget install Casey.Just`, ou `cargo install just` |
 | Python 3.12 ou mais novo | O `just check` (confere o changelog com `scripts/changelog`) e os hooks. O comando tem de responder como `python` | [python.org](https://www.python.org) |
-| `pre-commit` | Instalar os hooks de commit | `python -m pip install --user pre-commit pytest` (o `pytest` é para rodar os testes dos scripts à mão) |
+| `pre-commit` | Instalar os hooks de commit | Windows: `python -m pip install --user pre-commit pytest`. Ubuntu: [num ambiente virtual](#o-python-no-ubuntu). O `pytest` é para rodar os testes dos scripts à mão |
 | `gh` | Issues, pull requests e o acompanhamento do CI | [cli.github.com](https://cli.github.com) |
 | `cargo-deny` e `cargo-audit` | Auditar dependências (opcional; o CI roda os dois) | `cargo install cargo-deny cargo-audit --locked` |
 
@@ -21,6 +22,23 @@ O Docker serve só para o `just lab`, que roda os apps de `labs/` e salva as pá
 eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, o lab do
 Inertia baixa as imagens do PHP e do Composer e os pacotes do Laravel. O do Next.js baixa a imagem do Node e pacotes que
 ocupam até 370 MB depois de instalados.
+
+### O Python no Ubuntu
+
+O Python do sistema recusa o `pip`, também com `--user`, e não traz o comando `python`, que o `just check` chama. Um
+ambiente virtual, fora da pasta do repositório, resolve os dois:
+
+```bash
+sudo apt install python3-venv
+python3 -m venv ~/.venvs/hydraleak
+source ~/.venvs/hydraleak/bin/activate
+python -m pip install pre-commit pytest
+```
+
+Rode a linha do `source` em cada terminal novo, antes do `just check` e do `just hooks`. Num Ubuntu 26.04 foram testados
+a criação do ambiente, o `pre-commit install`, a conferência do changelog e o `python -m pytest scripts`. O `just check`
+e o `just hooks` inteiros, não. No Ubuntu do CI rodam o `just check` e os hooks, menos os do `cargo` e o gitleaks, que
+têm os seus jobs.
 
 ## Primeira vez
 
@@ -80,7 +98,7 @@ gh pr create --repo murilobarbosa2002/hydraleak
 | `cargo run -p hydraleak -- --help` | Compila e roda o programa, sem instalar |
 | `just changelog-index` | Refaz o `CHANGELOG.md` a partir de `docs/releases` |
 | `just changelog-check` | Confere o formato das páginas de `docs/releases` e se o índice está em dia |
-| `just hooks` | Todos os hooks do pre-commit em todos os arquivos |
+| `just hooks` | Os hooks da etapa de commit, em todos os arquivos, menos o que recusa commit na `main`. O gitleaks, o bloqueio de nomes de clientes e o limite de 2 MB leem só o que está no stage. Os hooks de mensagem e de envio rodam no commit e no push |
 | `just lab <nome>` | Sobe o app de `labs/<nome>`, como `inertia` ou `next-pages-router`, salva as páginas em `testdata/<nome>` e o derruba. Precisa do Docker |
 | `just audit` | `cargo deny check` e `cargo audit` |
 | `just build` | O binário otimizado em `target/release/hydraleak` |

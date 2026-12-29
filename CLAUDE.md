@@ -136,8 +136,9 @@ uma página sobre o assunto.
 - **O agente `writing-reviewer`** lê um texto procurando fato errado, frase vaga, padrão de escrita de IA e contradição
   com outra página, sem editar. Chame-o quando a página é nova, quando muda uma regra ou o `README.md` e antes de fechar
   uma versão.
-- **Um subagente não conhece estas instruções nem a conversa.** No pedido, mande-o ler este arquivo e a página da
-  área em `docs/contributing` antes de agir.
+- **Um subagente não conhece a conversa.** No pedido, diga a tarefa inteira e mande-o ler a página da área em
+  `docs/contributing` antes de agir. Alguns embutidos, como o Explore e o Plan, também não recebem este arquivo:
+  mande-os lê-lo.
 
 ## Onde encontrar o quê
 

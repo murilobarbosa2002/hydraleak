@@ -105,9 +105,9 @@ O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira d
 - **O job `secrets` só protege no PR.** No push do merge para a `main` ele roda, mas não lê commit algum, porque pula
   merges. Nenhuma checagem automática varre o histórico inteiro.
 - **O job `commits` só roda em PR,** então uma mensagem fora do padrão só é pega lá se o hook local foi contornado.
-- **Título, corpo e nome de branch de um PR são entrada não confiável:** passam por variável de ambiente, nunca
-  interpolados no script. O GitHub imprime essas variáveis no log, que é público. Por isso o `check_flow.py` lê o título
-  e o texto do arquivo do evento (`GITHUB_EVENT_PATH`) e não os repete na saída.
+- **Título, corpo e nome de branch de um PR são entrada não confiável:** nunca são interpolados no script nem postos em
+  `env`, porque o GitHub imprime essas variáveis no log, que é público. O `check_flow.py` lê o título, o texto e a
+  branch do arquivo do evento (`GITHUB_EVENT_PATH`) e não repete o título nem o texto na saída.
 - **Um PR roda a versão dele dos workflows e dos scripts,** então pode mudar o próprio check. Um PR que mexe em
   `.github/` ou em `scripts/` depende de quem revisa.
 - **No `release.yml`, uma action é presa pelo hash do commit,** com a versão num comentário, e só entram as do GitHub:
