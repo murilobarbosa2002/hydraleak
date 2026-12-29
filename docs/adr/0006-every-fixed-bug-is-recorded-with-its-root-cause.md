@@ -34,7 +34,7 @@ Quem escreve o próximo hook ou o próximo teste não descobre isso lendo o cód
 - Cada correção custa mais uma entrada, além do changelog.
 - Fechar uma versão custa mais um passo: trocar "ainda não lançada" pelo número. Nada confere isso sozinho.
 - **Nenhuma ferramenta cobra a entrada que falta.** A skill `record-change` e o modelo de PR a pedem, e a revisão
-  confere.
+  confere. Das doze primeiras, quatro foram escritas depois: nenhuma veio de uma branch `fix`.
 
 ## Rever quando
 

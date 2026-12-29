@@ -4,6 +4,10 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 - **Uma quebra de propósito pode deixar rastro.** O `proptest`, quando entrar, grava o caso que falhou em
   `crates/hydraleak/proptest-regressions/`. Apague o arquivo antes do commit: só o caso de um bug de verdade fica.
+- **Uma quebra numa cópia pode rodar o programa antigo.** O `cargo` decide pela data do arquivo, e algumas cópias guardam
+  a original, como o `shutil.copytree` e o `cp -p`. Atualize a data do que você copiou, e desconfie da rodada inteira se
+  passar uma quebra que você sabe ser pega
+  ([um resultado falso](../bugs/workflow-and-process.md#quebrar-o-código-de-propósito-deu-um-resultado-falso)).
 - **Um bug ganha o seu teste primeiro,** e ele falha pelo motivo relatado. Depois vem a correção. Veja o teste falhar
   sem ela, e pelo motivo certo: um teste que falha por um erro da própria preparação não prova nada.
 - **Teste o que pode ser observado:** o que a função devolve, o que foi escrito, o código de saída. Não qual função

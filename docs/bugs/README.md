@@ -24,6 +24,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | Data | Categoria | Título | Severidade | Commit | Arquivo |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-27 | Linha de comando | O erro de argumento repetia a URL digitada, com o token dela | Média | `4c11efd5` | [command-line](command-line.md) |
+| 2026-12-27 | Fluxo de trabalho | As páginas mandavam rodar só o `just check`, e o CI roda mais | Média | `9db997f3` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Extratores | O nome de um grupo de dados adiados saía como achado | Média | `7b0d322b` | [extractors](extractors.md) |
 | 2026-12-28 | Linha de comando | Uma página cortada antes dos dados passava por limpa | Média | `a5a0418e` | [command-line](command-line.md) |
 | 2026-12-28 | Regras | Uma senha que a aplicação escondeu saía como achado | Média | `95939b17` | [rules](rules.md) |
@@ -31,6 +32,9 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-28 | Linha de comando | Uma página cortada no meio de um acento recebia o conselho errado | Baixa | `ebb34e8a` | [command-line](command-line.md) |
 | 2026-12-28 | Fluxo de trabalho | A página de montar a máquina não servia para o Ubuntu | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
 | 2026-12-28 | Fluxo de trabalho | As convenções mandavam pôr o título de um pull request no log público | Média | `e208d629` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | Duas linhas de uma tabela apareciam partidas | Baixa | `c345e345` | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | Quebrar o código de propósito deu um resultado falso | Média | não há | [workflow-and-process](workflow-and-process.md) |
+| 2026-12-28 | Fluxo de trabalho | A descrição do projeto no GitHub dava frameworks planejados como lidos | Baixa | `4fdedda3` | [workflow-and-process](workflow-and-process.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
