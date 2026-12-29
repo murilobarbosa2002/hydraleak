@@ -25,7 +25,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | --- | --- | --- |
 | Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs` e `next_pages_router.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire e o do Next.js com Pages Router. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
-| Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as cinco de valor e a que olha os dois |
+| Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
 | O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída e a saída fechada |

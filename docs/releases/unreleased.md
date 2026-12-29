@@ -204,8 +204,8 @@ diz qual é a chave: algumas aplicações guardam o próprio segredo neles. O me
 recém-criado a quem o criou e para um `tokenSecret` que só traz o nome de um segredo guardado em outro lugar. Um token
 guardado em `api_token_id`, `personal_access_token_id`, `refresh_token_id` ou `reset_token_id` passa calado, a não ser
 que seja um JWT. Uma chave guardada em `private_key_id` ou `encryption_key_id` também, a não ser que seja uma chave
-privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como `manualSetupKey`: em `setupKey`, num
-endereço `otpauth://` ou no desenho do QR code, ele passa.
+privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como `manualSetupKey`: em `setupKey` ou no
+desenho do QR code, ele passa. Num endereço `otpauth://`, é achado pela [forma do valor](#as-regras-que-olham-o-valor).
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.
@@ -244,24 +244,27 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 
 ### As regras que olham o valor
 
-Cinco regras apontam um valor pela forma dele, com qualquer nome de chave: `password-hash-value`, `private-key-value`,
-`jwt-value`, `cpf-value` e `email-value`.
+Seis regras apontam um valor pela forma dele, com qualquer nome de chave: `password-hash-value`, `private-key-value`,
+`two-factor-value`, `jwt-value`, `cpf-value` e `email-value`.
 
-**Por quê.** Um dado com outro nome passava calado, como o CPF das páginas do lab, numa chave `document`, ou uma chave
-privada em `signingKey`.
+**Por quê.** Um dado com outro nome passava calado, como o CPF das páginas do lab, numa chave `document`, uma chave
+privada em `signingKey` ou o segredo do segundo fator em `qrCodeUrl`.
 
 **Como funciona.** O arquivo de regras ganha `value_patterns`, com expressões regulares, e `value_check`, que confere os
 dígitos do CPF. O valor inteiro tem de casar. A chave privada é achada pelo começo do formato PEM e por 40 letras de
-base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em base64. As expressões usam só o que Rust,
-Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
+base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em base64. O segredo do segundo fator é
+achado no endereço `otpauth://`, também dentro do link de um QR code. As expressões usam só o que Rust, Go e Java leem
+igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
 
 **Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
 `crates/hydraleak/src`.
 
 **Limites.** O CPF só com dígitos, o valor no meio de um texto, um hash com prefixo, como o do Django, as chaves da
-Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Um molde
-de chave privada com 40 letras seguidas é acusado à toa. O e-mail da própria conta é achado, e toda página com login de
-um app feito com o kit do Laravel sai com 1.
+Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Passa
+também um endereço `otpauth://` com acento sem codificar, com um texto antes, com um texto acentuado depois ou
+codificado duas vezes. São acusados à toa um molde de chave privada com 40 letras seguidas e um endereço de exemplo com
+16 no lugar do segredo. O e-mail da própria conta é achado, e toda página com login de um app feito com o kit do Laravel
+sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
 expressão regular aceita e recusada, e os achados das páginas do lab que vazam. Fora do repositório, 8.000 expressões
@@ -269,8 +272,8 @@ sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em 
 
 **Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
-**Para quem usa:** hash de senha, chave privada, JWT, CPF pontuado e e-mail são achados com qualquer nome de chave. A
-coluna da regra ficou mais larga.
+**Para quem usa:** hash de senha, chave privada, endereço do segundo fator, JWT, CPF pontuado e e-mail são achados com
+qualquer nome de chave. A coluna da regra ficou mais larga.
 
 ### A regra da flag de administrador
 

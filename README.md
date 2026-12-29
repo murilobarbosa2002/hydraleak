@@ -73,7 +73,7 @@ O que fica de fora:
 - **Os dados que o Inertia deixa para depois** (`Inertia::defer`). O programa diz que a página foi examinada em parte e mostra o nome deles. Há [um jeito de salvar a página com tudo](docs/reference/how-it-works.md#como-ver-o-resto). O mesmo vale para uma página de espera do Next.js (`fallback: true`) e para um componente do Livewire que carrega depois (`lazy`).
 - **Os dados que vão num segundo arquivo.** Numa rota pré-renderizada, `isr` ou `swr`, o Nuxt pode gravá-los em `_payload.json`, e o `hydraleak` só examina a página que você passou. Ele vai dizer que ela foi examinada em parte e mostrar o endereço, sem buscá-lo.
 
-**O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave ou um token já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.
+**O conserto é no servidor,** em todos eles: mande para a página só os campos que ela usa. Esconder o campo na tela não o tira do HTML. Se uma senha, uma chave, um token ou o segredo do segundo fator já foi numa página, troque-o também: tirar o campo não desfaz o que já foi lido.
 
 ## Instalar
 
