@@ -48,7 +48,7 @@ nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
 issue que o criar, menos os limites do payload, o escape do caminho da chave e o teto dos caminhos, que já têm código,
-em `json_reader.rs`, `places.rs` e `findings.rs`.
+em `json_reader.rs`, `devalue.rs`, `places.rs` e `findings.rs`.
 
 ### Com quem ele fala
 
@@ -71,11 +71,15 @@ em `json_reader.rs`, `places.rs` e `findings.rs`.
 - **Uma resposta enorme não esgota a memória.** A leitura para num tamanho máximo, contado depois de descomprimir:
   poucos megabytes comprimidos podem virar gigabytes. O valor ainda não foi definido.
 - **Um payload aninhado demais não estoura a pilha.** A `serde_json` recusa 128 níveis ou mais, e um teste confere com
-  5.000. Um extrator que lê outro formato, ou que monta o objeto depois do JSON, como o do Nuxt, precisa do limite dele.
-  O passo que percorre as chaves recusa um caminho com mais de 127 passos, e isso chega tarde para quem monta o objeto:
-  só descartar um `Value` com 20 mil níveis derrubou um programa de teste, numa pilha de 2 MiB, em 2026-12-27.
+  5.000. Um extrator que lê outro formato, ou que monta o objeto depois do JSON, precisa do limite dele. O do Nuxt o tem
+  em `devalue.rs`, e monta sem recursão. O passo que percorre as chaves recusa um caminho com mais de 127 passos, e isso
+  chega tarde para quem monta o objeto: só descartar um `Value` com 20 mil níveis derrubou um programa de teste, numa
+  pilha de 2 MiB, em 2026-12-27.
 - **Um payload enorme não é lido.** Um extrator lê no máximo 10 MiB por página, somando os payloads do framework dele.
   Um JSON hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
+- **Um payload pequeno não vira um enorme.** Na lista do Nuxt, um valor pode ser citado muitas vezes. O que é copiado
+  tem um limite de 10 MiB por página, e cada citação paga antes de ser lida: um payload de 2 MiB, em que a leitura de
+  uma chave repetida não pagava, levou quase três minutos, em 2026-12-29.
 - **Uma busca para a frente não recomeça a cada tag.** Procurar o próximo `</svg>` a cada `<script>` levou 38 segundos
   numa página de 480 KB feita para isso, e 0,2 segundo com a posição guardada, medido em 2026-12-28. Quem procura guarda
   a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.
@@ -87,9 +91,9 @@ em `json_reader.rs`, `places.rs` e `findings.rs`.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
 - **O que vem da página não chega cru ao terminal.** O caminho da chave e o nome ou o endereço dos dados que faltam no
   HTML são escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa
-  lê, então sai escapado. No caminho da chave e no nome do dado que falta, isso já tem código, em `places.rs` e em
-  `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No JSONL, quem
-  escreve é o serializador, e nunca uma concatenação de texto.
+  lê, então sai escapado. No caminho da chave e no nome ou no endereço do dado que falta, isso já tem código, em
+  `places.rs` e em `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No
+  JSONL, quem escreve é o serializador, e nunca uma concatenação de texto.
 
 ## Segredos
 

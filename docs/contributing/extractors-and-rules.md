@@ -5,10 +5,10 @@ aponta o que não é problema ensina a pessoa a ignorar o relatório. Esta pági
 que nunca entra. **As regras deste assunto moram só aqui:** o [`CONTRIBUTING.md`](../../CONTRIBUTING.md) traz um resumo
 e aponta para cá.
 
-**Hoje existem os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router,** cada um com o lab e as
-páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os dois, com
-`--html`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos exemplos são
-inventados.
+**Hoje existem os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,** cada um com o
+lab e as páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os
+dois, com `--html`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
+exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -75,6 +75,7 @@ framework manda. O HTML vai com o extrator: um teste recusa uma pasta de `testda
 | A marca do framework, antes de ele ter extrator | `unread_framework.rs` o reconhece pela tag, pelo atributo ou pelo código do `<script>`, e não por um texto que fala da marca |
 | A página cortada em cada posição | Antes da marca, ela é de outro framework. Da marca ao fim do payload, é uma falha. Depois, o payload sai inteiro |
 | Um payload malformado, aninhado demais ou grande demais | O extrator diz que não conseguiu ler. Ele não derruba o programa nem devolve um payload vazio |
+| Um payload que o extrator monta, como a lista do Nuxt | Um ciclo, uma citação que dobra a cada nível, uma posição que não existe e um texto longo citado muitas vezes terminam logo. O que foi montado sai, e a falha sai ao lado |
 | Uma página que não traz um dado que ela cita | O nome sai com o payload, em `left_out`, no conjunto do que a página busca depois ou no do que falhou no servidor, e os dados que vieram continuam lá. Sem nenhum nome, os conjuntos saem vazios |
 | Uma lista de nomes que o framework usa para si, como o `deferredProps` do Inertia | Um grupo chamado `password` não é um achado. Dentro de `props`, a mesma chave é dado da aplicação, e fica |
 | Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |

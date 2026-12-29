@@ -1,0 +1,13 @@
+{
+  "name": "hydraleak-lab-nuxt",
+  "description": "App de laboratório que vaza dados inventados de propósito",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build"
+  },
+  "dependencies": {
+    "nuxt": "4.7.1"
+  }
+}

@@ -8,16 +8,19 @@
 )]
 
 mod cpf;
+mod devalue;
 pub mod examination;
 pub mod extraction;
 pub mod findings;
 pub mod framework;
 mod html_pieces;
 mod inertia;
+mod javascript_literal;
 mod json_reader;
 mod key_words;
 mod livewire;
 mod next_pages_router;
+mod nuxt;
 pub mod places;
 pub mod rules;
 pub mod unread_framework;

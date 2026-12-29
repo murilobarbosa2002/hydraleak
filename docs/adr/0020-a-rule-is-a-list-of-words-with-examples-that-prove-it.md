@@ -9,7 +9,7 @@ Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo
 calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressões aceitam quebra de linha e tabulação, e
 o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por fim, no mesmo dia: entram
 `manual_setup_key`, `plain_text_token`, `token_secret` e a regra do endereço que configura o segundo fator, e o endereço
-de um segredo na AWS é calado.
+de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela.
 
 ## Contexto
 
@@ -137,6 +137,10 @@ CPF só com dígitos numa chave de documento.
   dados.
 - **Um rótulo de tela é calado com duas condições.** A chave, ou uma acima dela, tem uma palavra de `interface_text`,
   sem um item de lista no meio. E o valor tem espaço ou não tem algarismo.
+- **Um nome do framework acima dos dados não conta como tela.** O `error` e o `_errors` do topo do Nuxt guardam o corpo
+  que uma API devolveu, e um e-mail nele passaria calado. O extrator diz onde os dados começam
+  ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)). Um `errors` da
+  aplicação, dentro deles, continua sendo tela.
 
 ### A severidade
 

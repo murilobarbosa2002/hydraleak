@@ -106,8 +106,7 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 **Situação:** Existe para as páginas salvas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-A página examinada em parte existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. O `--format` não tem
-código.
+A página examinada em parte existe para os frameworks que o programa lê. O `--format` não tem código.
 
 | Código | Quando |
 | --- | --- |
@@ -137,7 +136,7 @@ saída, e não pelo texto da mensagem, que pode mudar entre versões.
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo e o motivo: o nome dos dados que faltam, ou o aviso de que a página parece cortada | Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router. Para o Nuxt, com o endereço, está decidido, sem código |
+| `examinada em parte:`, com o arquivo e o motivo: o nome ou o endereço dos dados que faltam, ou o aviso de que a página parece cortada | Existe |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo | Existe |
@@ -150,10 +149,12 @@ não lida: vazio.html: o arquivo está vazio
 não lida: metade.html: nenhum framework foi reconhecido, e a página parece cortada, porque não tem </html>
 não lida: paginas: é uma pasta; passe os arquivos dela
 não lida: angular.html: Angular ainda não é lido por esta versão
+não lida: antigo.html: Nuxt (payload em JavaScript) ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
 examinada em parte: conta-inteira.html: o Inertia não conseguiu calcular: orders
 examinada em parte: painel.html: o Livewire busca depois: lazy-orders
 examinada em parte: pedido.html: o Next.js (Pages Router) busca depois: pageProps
+examinada em parte: catalogo.html: o Nuxt busca depois: /catalogo/_payload.json
 examinada em parte: loja.html: a página parece cortada, porque não tem </html>
 sem framework conhecido: sobre.html
 ```

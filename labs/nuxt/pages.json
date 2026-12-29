@@ -1,0 +1,13 @@
+{
+  "nuxt-3-cached-safe.html": "http://127.0.0.1:8133/cached-account",
+  "nuxt-3-failed-leaky.html": "http://127.0.0.1:8133/failed-account",
+  "nuxt-3-leaky.html": "http://127.0.0.1:8133/account",
+  "nuxt-3-safe.html": "http://127.0.0.1:8133/safe-account",
+  "nuxt-4-cached-safe.html": "http://127.0.0.1:8134/cached-account",
+  "nuxt-4-failed-leaky.html": "http://127.0.0.1:8134/failed-account",
+  "nuxt-4-leaky.html": "http://127.0.0.1:8134/account",
+  "nuxt-4-safe.html": "http://127.0.0.1:8134/safe-account",
+  "nuxt-4-server-component-leaky.html": "http://127.0.0.1:8134/card-account",
+  "nuxt-4-shared-leaky.html": "http://127.0.0.1:8134/shared-account",
+  "nuxt-4-without-ssr-safe.html": "http://127.0.0.1:8134/client-account"
+}

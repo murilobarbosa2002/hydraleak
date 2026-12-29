@@ -15,7 +15,7 @@ use crate::reading::STANDARD_INPUT;
 
 const LONGEST_SEVERITY: usize = "medium".len();
 const MOST_NAMES_SHOWN: usize = 10;
-const MOST_BYTES_OF_A_NAME_SHOWN: usize = 100;
+const MOST_BYTES_OF_A_NAME_SHOWN: usize = 500;
 const LOOKS_CUT: &str = "a página parece cortada, porque não tem </html>";
 const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
     se a página veio comprimida, salve-a com curl --compressed";

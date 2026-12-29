@@ -89,7 +89,7 @@ fn examine_framework<'r>(
         .map(|reading| {
             let payload = reading?;
             left_out.append(payload.left_out);
-            search.find_in(&payload.content)
+            search.find_in(&payload.content, payload.data_starts_at)
         })
         .collect();
     Some(FrameworkInPage {
@@ -290,6 +290,10 @@ mod tests {
                 include_str!("../../../testdata/next-pages-router/next-16-safe.html"),
                 "__NEXT_DATA__",
             ),
+            (
+                include_str!("../../../testdata/nuxt/nuxt-3-safe.html"),
+                "window.__NUXT__",
+            ),
         ] {
             let mark = page.find(mark).unwrap();
             for end in 1..page.len() {
@@ -318,6 +322,7 @@ mod tests {
             include_str!("../../../testdata/inertia/adapter-3-safe.html"),
             include_str!("../../../testdata/livewire/livewire-3-safe.html"),
             include_str!("../../../testdata/next-pages-router/next-16-safe.html"),
+            include_str!("../../../testdata/nuxt/nuxt-4-safe.html"),
         ] {
             let whole = page.find("</html>").unwrap() + "</html>".len();
             for end in 0..=page.len() {

@@ -34,7 +34,11 @@ impl<'r> PageSearch<'r> {
         }
     }
 
-    pub fn find_in(&mut self, content: &Value) -> Result<Vec<Finding<'r>>, Unreadable> {
+    pub fn find_in(
+        &mut self,
+        content: &Value,
+        data_starts_at: &[&[&str]],
+    ) -> Result<Vec<Finding<'r>>, Unreadable> {
         let rules = self.rules;
         let mut around_each_step = Vec::new();
         pick_from_places(content, |place| {
@@ -46,7 +50,11 @@ impl<'r> PageSearch<'r> {
             let words = KeyWords::of(key);
             let around = match around_each_step.last() {
                 Some(Surroundings::TextOfTheScreen) => Surroundings::TextOfTheScreen,
-                _ if rules.hold_text_of_the_screen(&words) => Surroundings::TextOfTheScreen,
+                _ if rules.hold_text_of_the_screen(&words)
+                    && !place.is_on_the_way_to(data_starts_at) =>
+                {
+                    Surroundings::TextOfTheScreen
+                }
                 Some(Surroundings::Data) | None => Surroundings::Data,
             };
             around_each_step.push(around);
@@ -141,7 +149,7 @@ mod tests {
     fn found_in(content: &Value) -> Vec<(String, String)> {
         let rules = Rules::of_the_project().unwrap();
         PageSearch::new(&rules)
-            .find_in(content)
+            .find_in(content, &[])
             .unwrap()
             .into_iter()
             .map(|finding| (finding.rule.id.clone(), finding.path.unwrap()))
@@ -681,7 +689,7 @@ rules:
         };
         let count = |rules: &Rules, value: Value| {
             let content = json!({"code": value});
-            PageSearch::new(rules).find_in(&content).unwrap().len()
+            PageSearch::new(rules).find_in(&content, &[]).unwrap().len()
         };
         let (of_value, of_both) = (rules(""), rules("whole_keys: [code]"));
         assert_eq!(count(&of_value, json!("7")), 1);
@@ -854,6 +862,25 @@ rules:
     }
 
     #[test]
+    fn the_names_that_lead_to_the_data_do_not_make_them_text_of_the_screen() {
+        let user = json!({"email": "ana@loja.exemplo"});
+        let content = json!({
+            "error": {"email": "ana@loja.exemplo", "errors": user},
+            "messages": {"data": user, "errors": user},
+            "labels": user,
+            "props": {"error": user},
+        });
+        let rules = Rules::of_the_project().unwrap();
+        let paths: Vec<_> = PageSearch::new(&rules)
+            .find_in(&content, &[&["error"], &["messages", "data"]])
+            .unwrap()
+            .into_iter()
+            .map(|finding| finding.path.unwrap())
+            .collect();
+        assert_eq!(paths, ["error.email", "messages.data.email"]);
+    }
+
+    #[test]
     fn a_value_under_a_label_is_found_only_if_it_does_not_look_like_text_of_the_screen() {
         assert_eq!(
             rules_that_find(&json!({"errors": {"campo": "ana@loja.exemplo"}})),
@@ -874,7 +901,7 @@ rules:
         let many = Value::Array(vec![json!({"password": "a1"}); 200]);
         let content = json!({"props": {"user": {"password": "a1"}, "z": object("k".repeat(5 * 1024 * 1024), many)}});
         let rules = Rules::of_the_project().unwrap();
-        let findings = PageSearch::new(&rules).find_in(&content).unwrap();
+        let findings = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
         let paths: Vec<_> = findings.into_iter().map(|finding| finding.path).collect();
         assert_eq!(paths.len(), 201);
         assert_eq!(paths[0].as_deref(), Some("props.user.password"));
@@ -889,7 +916,7 @@ rules:
                 "k".repeat(length - "password".len()),
                 json!([{"password": "a1"}]),
             );
-            let findings = PageSearch::new(&rules).find_in(&content).unwrap();
+            let findings = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
             assert_eq!(findings[0].path.is_some(), is_shown, "{length}");
         }
     }
@@ -903,7 +930,7 @@ rules:
             Value::Array(vec![json!({"password": "a1"}); 600]),
         );
         let findings: Vec<_> = (0..2)
-            .flat_map(|_| search.find_in(&content).unwrap())
+            .flat_map(|_| search.find_in(&content, &[]).unwrap())
             .collect();
         let shown: usize = findings
             .iter()
@@ -916,7 +943,7 @@ rules:
             "{shown}"
         );
         assert!(
-            PageSearch::new(&rules).find_in(&content).unwrap()[0]
+            PageSearch::new(&rules).find_in(&content, &[]).unwrap()[0]
                 .path
                 .is_some()
         );
@@ -928,7 +955,10 @@ rules:
         let content = (0..100).fold(many, |inside, _| object("k".repeat(20_000), inside));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new(&rules).find_in(&content).unwrap().len(),
+            PageSearch::new(&rules)
+                .find_in(&content, &[])
+                .unwrap()
+                .len(),
             20_000
         );
     }
@@ -942,7 +972,7 @@ rules:
         ]));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new(&rules).find_in(&content),
+            PageSearch::new(&rules).find_in(&content, &[]),
             Err(Unreadable::TooDeep)
         );
     }

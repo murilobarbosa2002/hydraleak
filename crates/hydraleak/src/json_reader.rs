@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use crate::extraction::Unreadable;
 
-const LARGEST_PAYLOADS_OF_A_FRAMEWORK: usize = 10 * 1024 * 1024;
+pub(crate) const LARGEST_PAYLOADS_OF_A_FRAMEWORK: usize = 10 * 1024 * 1024;
 
 pub struct JsonReader {
     bytes_left: usize,

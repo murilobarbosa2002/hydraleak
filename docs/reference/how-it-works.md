@@ -5,8 +5,8 @@ situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-di
 
 ## O caminho de uma página
 
-**Situação:** Existe para uma página salva do Inertia, do Livewire 3 e 4 ou do Next.js com Pages Router, com as regras
-de hoje. Falta código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
+**Situação:** Existe para uma página salva do Inertia, do Livewire 3 e 4, do Next.js com Pages Router ou do Nuxt 3 e 4,
+com as regras de hoje. Falta código para baixar, para extrair os outros frameworks e para os formatos `jsonl` e `wlbr`
 ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
@@ -83,10 +83,10 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 
 ## Uma página examinada em parte
 
-**Situação:** Existe para o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)).
-Para o Nuxt, está decidido, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+**Situação:** Existe para os frameworks que o programa lê (ADR-0017, para [o
+nome](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)
+e para [o
+endereço](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 O `--format wlbr` ainda não tem código.
 
 O HTML pode não trazer todos os dados. Uma página de um framework que o programa lê, sem `</html>`, parece cortada, e o
@@ -94,10 +94,11 @@ corte pode ter levado uma parte deles. No Inertia, a página deixa um dado para 
 dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback: true`, a página de espera chega com
 `pageProps` vazio. No Livewire, um componente com `lazy` ou `defer` não traz o que o `mount()` calcula nem os
 componentes filhos. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
-em `_payload.json` ([fontes](../framework-sources.md)). Nesses casos, o programa:
+em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Nesses casos, o programa:
 
 - diz que a página foi "examinada em parte" e mostra o nome, o endereço ou que ela parece cortada. No Next.js, o nome é
-  sempre `pageProps`, e no Livewire, o do componente;
+  sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço sai sem o que vem depois do `?`, que pode
+  levar um token;
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -110,17 +111,18 @@ examinada em parte: conta.html: o Inertia busca depois: orders, stats
 
 Quando o dado falhou no servidor, a frase é `o Inertia não conseguiu calcular: orders`. Se a página tem mais de um caso,
 saem as frases de todos, separadas por ponto e vírgula. As que citam nomes mostram no máximo dez, e dizem quantos mais
-existem. Um nome em branco ou com mais de 100 bytes sai como `(nome omitido)`.
+existem. Um nome em branco ou com mais de 500 bytes sai como `(nome omitido)`.
 
-Se o HTML traz os dados e também o endereço, como no Nuxt 4 com `payloadExtraction` em `'client'`, a página conta como
-lida.
+No Nuxt 4 com `payloadExtraction` em `'client'`, os dados vão no HTML, e a página conta como lida. Uma rota `swr` sem
+nenhuma busca traz o endereço do mesmo jeito, e sai em parte sem que falte nada.
 
 ### Como ver o resto
 
 **Numa página que parece cortada,** salve-a de novo, com o `curl --fail`, e confira o código dele. Se ela está inteira,
 e o site só não escreve o `</html>`, o que veio foi todo examinado, e o código continua 2 se não houver achado.
 
-**No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço.
+**No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço. Se a página tem uma query string,
+o arquivo pode depender dela: o endereço inteiro está no `data-src` da tag, no código-fonte.
 
 **No Inertia,** salve a mesma URL, [do mesmo jeito](command-line.md#entrada), com um cabeçalho a mais, que traz o nome
 do componente da página:
@@ -202,10 +204,13 @@ código.
 | O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
 | Um dado opcional do Inertia, de `Inertia::optional()` | A página não diz que ele existe, e o programa não tem como avisar | [Salve a página com o cabeçalho a mais](#como-ver-o-resto), que o traz |
 | O que uma ilha do Livewire 4 com `lazy` ou `defer`, ou um `wire:init`, busca depois | A página não diz se chega um dado novo, e sai como lida | Leia na aba de rede do navegador a resposta da requisição `update` do Livewire |
+| No Nuxt, o que o navegador busca depois: tudo numa rota com `ssr: false`, e um `useFetch` com `server: false` | A página sai como lida. Com `ssr: false`, a tag só diz `data-ssr="false"`. Com `server: false`, o nome da busca fica em `_errors`, também quando nada falta | Leia a resposta da API com outra ferramenta |
+| No Nuxt, o segundo lugar em que um mesmo objeto aparece | Ele sai uma vez, no caminho mais curto ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt)) | Depois do conserto, rode de novo |
+| No Nuxt 3.5.0 à 3.9.1, as propriedades de um `slot` num componente de servidor | Elas ficam num atributo do HTML, `nuxt-ssr-slot-data`, fora do payload | Leia o atributo no código-fonte |
 | Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | Leia a resposta da API com outra ferramenta |
 | Que a página é a que você queria | Uma página de erro do Next.js, como a 404, tem payload e sai como lida | Salve com `curl --fail`, que recusa uma resposta com erro |
 | Os dados depois de alguns desenhos em SVG: com uma tag sem fechar ou fora de ordem, ou com um `</svg>` escrito dentro de um texto | O programa não monta a página como o navegador, e ela pode sair como sem framework conhecido | Leia as mensagens de cada página, mesmo com o código 0 |
-| Um JSON guardado como texto dentro do payload | Para as regras, ele é um texto só | Leia o payload à mão |
+| Um JSON guardado como texto dentro do payload, menos os dois que o próprio Nuxt escreve assim | Para as regras, ele é um texto só | Leia o payload à mão |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |

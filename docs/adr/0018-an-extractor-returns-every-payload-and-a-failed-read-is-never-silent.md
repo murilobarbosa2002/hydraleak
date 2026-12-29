@@ -8,7 +8,8 @@ campo do `Payload`, para o programa dizer o que faltou, separados dos que falhar
 da marca conta como não lida, pelo exame, e não pelo extrator. O limite de 10 MiB passa a valer para os payloads de cada
 framework, e não para os da página. Dentro de um SVG ou de um MathML, uma tag de texto só é lida como texto se fecha
 antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por componente, os pares dele são desfeitos, e
-a lista de nomes do framework cresce.
+a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com a lista dele desfeita, os limites dela
+e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
 
 ## Contexto
 
@@ -43,8 +44,10 @@ Ela precisa responder a três pontos:
   `Recognized` com uma lista. Cada item da lista é um `Payload` ou o motivo da falha, em `Unreadable`.
 - **Um `Payload` leva** o conteúdo como dado, a rota, se a página a diz, e os caminhos em que os dados da aplicação
   começam. No Inertia são dois, `props` e `flash`. No Next.js com Pages Router são três: `props`, `query` e
-  `runtimeConfig`. No Livewire é um, `data`, ou `data.forMount` nos parâmetros de um componente que carrega depois. Só o
-  formato `wlbr` usa esses caminhos: as regras percorrem o conteúdo inteiro, para nada ficar de fora.
+  `runtimeConfig`. No Livewire é um, `data`, ou `data.forMount` nos parâmetros de um componente que carrega depois. No
+  Nuxt são seis: `data`, `state`, `pinia`, `error`, `_errors` e `config.public`. O formato `wlbr` vai usar esses
+  caminhos. As regras percorrem o conteúdo inteiro, para nada ficar de fora, e usam os caminhos só para saber que um
+  nome é do framework: `_errors`, no topo do Nuxt, não faz do que está nele um texto de tela.
 - **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
   que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
   porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
@@ -88,6 +91,34 @@ Ela precisa responder a três pontos:
 Os cabeçalhos da resposta não entram: nenhum framework lido até agora precisa deles, e uma página salva não os tem. O
 primeiro que precisar muda a interface.
 
+### O payload do Nuxt
+
+- **Só a forma em JSON é lida,** do Nuxt 3 e 4. A em JavaScript continua entre os não lidos, com o nome `Nuxt (payload em
+  JavaScript)`. Ela pede um leitor da linguagem, que o SvelteKit também vai pedir. Na semana de 22 a 28 de dezembro de
+  2026, 95% dos downloads do Nuxt no npm eram de versões que escrevem o JSON.
+- **A lista é desfeita em `devalue.rs`.** O Nuxt grava uma lista plana, em que cada valor cita a posição de outro. O
+  extrator devolve o dado montado, sem os tipos em volta de cada valor, como `Ref` e `Reactive`.
+- **Um objeto citado em vários lugares sai uma vez, no caminho mais curto,** e nulo nos outros. Montar todas as citações
+  faria uma lista de 307 bytes virar um trilhão de valores, e um pedido que cita o cliente que cita os pedidos daria o
+  mesmo achado muitas vezes. O que se perde: quem conserta um lugar só vê o outro na execução seguinte.
+- **Um valor simples sai em todo lugar que o cita,** porque o `devalue` guarda dois textos iguais uma vez só, e o nome da
+  chave decide o achado. Pelo mesmo motivo, uma lista citada de novo volta com os valores simples dela.
+- **Um tipo desconhecido não esconde o que tem dentro.** A aplicação pode criar os seus. O extrator segue a posição que o
+  item cita, com qualquer nome.
+- **Três limites valem na montagem:** 10 MiB copiados por página, somando as tags, 127 passos no caminho e 100 tipos em
+  volta de um valor. **O que um limite corta não esconde o resto:** o que foi montado sai como payload, e a falha sai ao
+  lado, para a página contar como não lida. Vale também para uma posição que não existe.
+- **Dois textos com JSON dentro são abertos,** porque é o próprio Nuxt que os grava assim: as propriedades de um
+  componente de servidor, em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do
+  Nuxt 3. Cada texto é aberto uma vez. Um que começa como um objeto, ou uma lista deles, e não é um JSON válido é uma
+  falha, e continua no conteúdo como texto.
+- **O `$s` que o `useState` põe na frente do nome sai.** Com ele, `$saccessToken` não casa com nenhuma regra, e um token
+  passaria calado. Se já existe uma chave com o nome sem o prefixo, a original fica.
+- **A configuração pública é examinada,** em `config.public`. Ela vai em toda página, e uma chave secreta posta ali por
+  engano passaria por página limpa. Ela é JavaScript: `javascript_literal.rs` a reescreve como JSON, sem executar nada, e
+  o que não for um literal simples é uma falha. O que se perde: uma chave que é pública de propósito pode dar achado.
+- **Uma página com a configuração e sem a tag dos dados é uma falha.** O Nuxt sempre grava as duas.
+
 ## Consequências
 
 - Um payload que não deu para ler não esconde os outros, e a falha dele aparece ao lado do que foi lido.
@@ -114,8 +145,12 @@ primeiro que precisar muda a interface.
   `serde_json` é a mesma nos dois casos.
 - **No atributo, um payload estragado pode passar por página de outro framework.** `data-page` é um nome comum, e um
   valor que não começa por `{` ou não tem `"component"` não conta como do Inertia.
-- **O endereço dos dados que ficam fora do HTML,** que o Nuxt pede, cabe em `asked_for_later`, que é texto. A issue dele
-  confere se a mensagem de hoje serve.
+- **O endereço dos dados que ficam fora do HTML,** no Nuxt, vai em `asked_for_later`, com a mesma frase dos nomes.
+- **Uma lista do Nuxt feita para gastar,** de até 12 MiB, levou no máximo 0,9 segundo e 676 MiB para ser montada, dos
+  quais 436 eram do próprio JSON, em 2026-12-29. Em 160 mil estruturas sorteadas e gravadas por quatro versões do
+  `devalue`, da 4.3.1 à 6.0.4, nenhum campo se perdeu nem mudou de lugar.
+- **No Nuxt, um texto cortado no meio de um emoji deixa a página inteira como não lida,** desde a 4.6. O `devalue` grava
+  a metade que sobrou como `\ud83d`, que a `serde_json` recusa.
 - **Uma forma inesperada de `deferredProps` não é uma falha.** Todo texto ou número dentro dele conta como nome, e os
   dados de `props` continuam examinados. Sem nenhum nome, a página conta como lida.
 - **Reconhecer um framework ainda não lido é um palpite pela marca.** Nenhuma delas foi vista num lab. Se uma falhar, ou

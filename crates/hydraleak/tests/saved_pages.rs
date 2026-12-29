@@ -289,6 +289,7 @@ fn a_page_cut_after_the_first_data_is_examined_in_part() {
         "inertia/adapter-3-safe.html",
         "livewire/livewire-3-safe.html",
         "next-pages-router/next-16-safe.html",
+        "nuxt/nuxt-4-safe.html",
     ] {
         let whole = fs::read_to_string(lab.join(page)).unwrap();
         let start = &whole[..whole.find("</html").unwrap()];
@@ -346,7 +347,7 @@ fn a_known_framework_that_is_not_read_yet_is_never_a_clean_page() {
         ),
         (
             "two.html",
-            "não lida: two.html: Nuxt e Livewire (2 ou anterior) ainda não são lidos por esta versão\n",
+            "não lida: two.html: Nuxt (payload em JavaScript) e Livewire (2 ou anterior) ainda não são lidos por esta versão\n",
         ),
     ] {
         let answer = examine(&folder, &["clean.html", page]);
@@ -584,6 +585,52 @@ fn what_was_not_read_wins_over_the_data_left_for_later() {
     }
 }
 
+#[test]
+fn a_page_of_nuxt_that_only_has_the_address_of_the_data_is_examined_in_part() {
+    let lab = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/nuxt");
+    let pages = ["nuxt-3-cached-safe.html", "nuxt-4-cached-safe.html"];
+    let answer = examine(&lab, &pages);
+    assert_eq!(answer.code, Some(2));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: nuxt-3-cached-safe.html: o Nuxt busca depois: /cached-account/_payload.json
+examinada em parte: nuxt-4-cached-safe.html: o Nuxt busca depois: /cached-account/_payload.json
+"
+    );
+    let safe = fs::read_to_string(lab.join(pages[0])).unwrap();
+    let with_a_leak = safe.replace(r#""state":1"#, r#""state":9"#).replace(
+        "]</script></body>",
+        r#",{"$stoken":10},"a1"]</script></body>"#,
+    );
+    assert_ne!(safe, with_a_leak);
+    let folder = folder_with("nuxt-in-part", &[("a.html", with_a_leak.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: a.html: o Nuxt busca depois: /cached-account/_payload.json\n"
+    );
+    assert!(answer.results.contains("  Nuxt  a.html  state.token\n"));
+}
+
+#[test]
+fn a_part_of_a_page_of_nuxt_that_was_not_read_does_not_hide_the_findings() {
+    let page =
+        r#"<script id="__NUXT_DATA__">[{"data":1,"state":99},{"password":2},"a1"]</script></html>"#;
+    let folder = folder_with("nuxt-cut", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "não lida: a.html: 1 de 2 payloads do Nuxt não foi lido (forma inesperada)\n"
+    );
+    assert!(
+        answer
+            .results
+            .contains("  Nuxt #1  a.html  data.password\n")
+    );
+}
+
 fn with_names_that_failed(page: &str, names: &[String]) -> String {
     let names = serde_json::to_string(names).unwrap();
     page.replace(r#""props""#, &format!(r#""rescuedProps":{names},"props""#))
@@ -650,10 +697,10 @@ fn the_names_for_later_neither_command_nor_flood_the_terminal() {
             vec!["\u{1b}[2K\nlida".to_owned()],
             r"\u{1b}[2K\u{a}lida".to_owned(),
         ),
-        (vec!["a".repeat(100)], "a".repeat(100)),
-        (vec!["a".repeat(101)], "(nome omitido)".to_owned()),
-        (vec!["ã".repeat(50)], "ã".repeat(50)),
-        (vec!["ã".repeat(51)], "(nome omitido)".to_owned()),
+        (vec!["a".repeat(500)], "a".repeat(500)),
+        (vec!["a".repeat(501)], "(nome omitido)".to_owned()),
+        (vec!["ã".repeat(250)], "ã".repeat(250)),
+        (vec!["ã".repeat(251)], "(nome omitido)".to_owned()),
         (vec![String::new()], "(nome omitido)".to_owned()),
         (
             vec!["  ".to_owned(), "b".to_owned()],
@@ -858,8 +905,16 @@ fn nothing_the_page_cites_is_requested() {
             &format!(r#""url":"{address}","deferredProps":{{"default":["orders"]}},"props""#)
         )
     );
-    let folder = folder_with("network", &[("a.html", page.as_bytes())]);
-    assert_eq!(examine(&folder, &["a.html"]).code, Some(1));
+    let nuxt = format!(
+        r#"<script id="__NUXT_DATA__" data-src="{address}">[{{"state":1}},{{"password":2}},"a1"]</script></html>"#
+    );
+    let folder = folder_with(
+        "network",
+        &[("a.html", page.as_bytes()), ("b.html", nuxt.as_bytes())],
+    );
+    for page in ["a.html", "b.html"] {
+        assert_eq!(examine(&folder, &[page]).code, Some(1), "{page}");
+    }
     assert_eq!(server.accept().unwrap_err().kind(), ErrorKind::WouldBlock);
 }
 

@@ -1,9 +1,9 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com
-  Pages Router e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks,
-  o CI e a publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com
+  Pages Router e do Nuxt 3 e 4 e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as
+  convenções, os hooks, o CI e a publicação de versões.
 
 ## Adicionado
 
@@ -48,10 +48,10 @@ lê, com os dados lidos e sem `</html>`, sai como examinada em parte: o corte po
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs` e
 `visible_text.rs`, na biblioteca.
 
-**Limites.** Só o Inertia, o Livewire 3 e 4 e o Next.js com Pages Router são lidos. A opção `--format` e a lista de URLs
-não existem. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou no `srcdoc` de
-um `<iframe>`, e também uma página salva por um navegador, que fecha as tags que faltam. Uma página completa sem essa
-tag sai com 2 se não houver achado.
+**Limites.** Só o Inertia, o Livewire 3 e 4, o Next.js com Pages Router e o Nuxt 3 e 4 são lidos. A opção `--format` e a
+lista de URLs não existem. Um `</html>` em qualquer ponto antes do corte o esconde, como num script, num comentário ou
+no `srcdoc` de um `<iframe>`, e também uma página salva por um navegador, que fecha as tags que faltam. Uma página
+completa sem essa tag sai com 2 se não houver achado.
 
 **Testes.** `tests/saved_pages.rs` roda o programa contra as páginas do lab e contra cada forma de uma página não ser
 lida, com a saída fechada, com o disco cheio no Linux e com um servidor que não pode receber conexão. O limite de 50 MiB
@@ -62,7 +62,7 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
 **Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
-Inertia, do Livewire 3 e 4 e do Next.js com Pages Router.
+Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
 
 ### O extrator do Inertia
 
@@ -88,8 +88,7 @@ no máximo 10 MiB, e um JSON com 128 níveis ou mais não é lido. O fuzzing ain
 
 **Testes.** As sete páginas de `testdata/inertia` dão o payload e a rota certos, e cada uma é cortada em todas as
 posições. Os outros casos, como o texto que só parece uma tag e o logo em SVG antes do payload, estão em `inertia.rs`.
-`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Hoje há três extratores, cada um com
-a sua pasta.
+`tests/extractors.rs` confere que cada página só é reconhecida pelo extrator dela. Cada extrator tem a sua pasta.
 
 **Referências.** [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) e as
 emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e no
@@ -153,6 +152,45 @@ uma limpa, as formas da tag, cada motivo de um JSON não ser lido e os textos qu
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
 **Para quem usa:** as páginas do Next.js com Pages Router são lidas.
+
+### O extrator do Nuxt 3 e 4
+
+A biblioteca lê a tag `__NUXT_DATA__` e entrega às regras o que o `useFetch`, o `useAsyncData`, o `useState` e o Pinia
+puseram na página, os erros das buscas e a configuração pública.
+
+**Por quê.** Um `useFetch` que devolve o usuário inteiro põe o hash da senha no HTML, e a página saía como não lida.
+
+**Como funciona.** O Nuxt grava uma lista em que cada valor cita a posição de outro. O extrator a desfaz, e o achado sai
+como `data.conta.user.password`. Um objeto citado em vários lugares sai uma vez, no caminho mais curto. O `$s` que o
+`useState` cola no nome sai, porque com ele `$saccessToken` não casava com nenhuma regra. As propriedades de um
+componente de servidor e o erro da página de erro do Nuxt 3, que vão como JSON dentro de um texto, são abertos. O que
+está em `error` e `_errors` é dado, e não texto de tela. Uma página que só traz o endereço dos dados sai como examinada
+em parte, com o endereço sem a parte depois do `?`. O nome mostrado nessa mensagem pode ter até 500 bytes, e não mais
+100. Um limite que corta uma parte não esconde os achados do resto, e a página conta como não lida.
+
+**Onde está.** `nuxt.rs`, `devalue.rs`, `javascript_literal.rs`, `framework.rs`, `unread_framework.rs`, `places.rs` e
+`findings.rs`, em `crates/hydraleak/src`, e `report.rs`, no programa.
+
+**Limites.** Só a 3.21.11 e a 4.7.1 foram vistas no lab. O payload em JavaScript, da 2, da 3 anterior à 3.5 e da opção
+`renderJsonPayloads: false`, continua sem ser lido. Uma rota com `ssr: false` sai como lida, porque os dados dela vêm
+depois, de uma API. Uma chave pública de propósito, como a `anon` do Supabase, pode dar achado em `config.public`. Um
+campo do Pinia marcado com `skipHydrate` sai com o valor 1, que é o que o módulo grava no lugar dele. Uma configuração
+em que o mesmo objeto aparece duas vezes, ou de uma página com vários apps, sai como não lida. Um texto cortado no meio
+de um emoji, desde a 4.6, deixa a página inteira como não lida. A página de erro do Nuxt 3 só foi lida no código. O
+fuzzing ainda não está nos testes.
+
+**Testes.** As onze páginas do lab, com os achados exatos das que vazam, nenhum nas seguras e o corte em todas as
+posições. Em `devalue.rs`, cada forma que a biblioteca escreve, os tipos da aplicação e os payloads feitos para prender
+o programa. Fora do repositório, 160 mil estruturas sorteadas e gravadas por quatro versões do `devalue`, e 95 mil
+configurações, saíram sem diferença. Nada repete essa conferência.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md),
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt),
+[0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
+[0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+
+**Para quem usa:** as páginas do Nuxt 3 e 4 são lidas.
 
 ### O caminho de cada chave
 
@@ -218,15 +256,15 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 
 ### Um framework conhecido e ainda não lido
 
-O programa reconhece dez formatos que ainda não lê, do Nuxt e do Livewire 2 ao Astro e ao React on Rails. A página sai
-como não lida, com o nome do framework.
+O programa reconhece dez formatos que ainda não lê, do Livewire 2 e do Nuxt em JavaScript ao Astro e ao React on Rails.
+A página sai como não lida, com o nome do framework.
 
-**Por quê.** Tratada como desconhecida, uma página do Nuxt ao lado de uma lida dava o código 0, e ninguém a tinha
+**Por quê.** Tratada como desconhecida, uma página do Angular ao lado de uma lida dava o código 0, e ninguém a tinha
 examinado.
 
-**Como funciona.** Cada framework tem as marcas que a documentação ou o código dele mostram, como o `id`
-`__NUXT_DATA__`. A marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página
-já lida. Os extratores e esta busca separam as tags do mesmo jeito, em `html_pieces.rs`.
+**Como funciona.** Cada framework tem as marcas que a documentação ou o código dele mostram, como o `id` `ng-state`. A
+marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página já lida. Os
+extratores e esta busca separam as tags do mesmo jeito, em `html_pieces.rs`.
 
 **Onde está.** `unread_framework.rs` e `html_pieces.rs`, em `crates/hydraleak/src`.
 
@@ -241,7 +279,7 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
-**Para quem usa:** uma página do Nuxt ou do Livewire 2 diz que ainda não é lida, e o código é 2 se não houver achado.
+**Para quem usa:** uma página do Angular ou do Livewire 2 diz que ainda não é lida, e o código é 2 se não houver achado.
 
 ### As regras que olham o valor
 
@@ -315,8 +353,7 @@ mostra na saída de erro, e a linha final ganha a conta `em parte`. Ele não faz
 **Onde está.** `inertia.rs`, `extraction.rs` e `examination.rs`, na biblioteca, `report.rs`, no programa, e as rotas
 `/conta-adiada` e `/conta-com-falha` do lab.
 
-**Limites.** Um dado opcional do Inertia não deixa nome na página, e ela sai como lida. O endereço dos dados do Nuxt
-espera o extrator dele.
+**Limites.** Um dado opcional do Inertia não deixa nome na página, e ela sai como lida.
 
 **Testes.** As três páginas novas do lab: uma que deixa dados para depois, em cada adaptador, e uma com um dado que
 falhou, no 3.8.0. Os testes cobrem ainda cada forma da lista de nomes, a página em parte ao lado de uma limpa, de um
@@ -416,6 +453,22 @@ as mesmas páginas, byte a byte.
 
 **Limites.** Uma versão só. O CI não roda o lab, e o Dependabot não está configurado para os pacotes dele.
 
+### O lab do Nuxt 3 e 4
+
+`labs/nuxt` é um app que vaza de propósito, montado com o Nuxt 3.21.11 e com o 4.7.1. O `just lab nuxt` salva onze
+páginas em `testdata/nuxt`: a que vaza, a segura, a que só traz o endereço dos dados e a de uma busca que falha, nas duas
+versões, e, na 4, um objeto em dois lugares, um componente de servidor e uma rota sem renderização no servidor.
+
+**Por quê.** O formato só tinha sido lido no código. O lab mostrou que a configuração vem antes dos dados.
+
+**Como funciona.** O `buildId` e o id do componente de servidor são fixos, e as versões estão travadas. Montado duas
+vezes, a segunda sem cache, o app deu as mesmas páginas, byte a byte.
+
+**Onde está.** `labs/nuxt` e `testdata/nuxt`.
+
+**Limites.** O lab não salva uma página que responde com erro, como a de erro do Nuxt. O CI não roda o lab, e o
+Dependabot não está configurado para os pacotes dele.
+
 ## Documentação
 
 ### As convenções, as decisões e as instruções de trabalho
@@ -431,9 +484,9 @@ projeto conhece o outro.
 
 **Onde está.** O mapa está em [`docs/README.md`](../README.md).
 
-**Limites.** Fora os extratores do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router, o passo que percorre as
-chaves e as regras, as páginas sobre extratores e regras descrevem o que foi planejado. O caminho por um fork não foi
-testado neste repositório, de hashes SHA-256.
+**Limites.** Fora os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que
+percorre as chaves e as regras, as páginas sobre extratores e regras descrevem o que foi planejado. O caminho por um
+fork não foi testado neste repositório, de hashes SHA-256.
 
 ### A documentação técnica, e a regra de mantê-la em dia
 

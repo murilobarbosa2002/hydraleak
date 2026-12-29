@@ -120,7 +120,8 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
 - **O nome ou o endereço dos dados** de uma página examinada em parte. O nome sai na mensagem como a página o escreveu,
-  e pode ter um dado, como um e-mail.
+  e pode ter um dado, como um e-mail. O endereço sai sem o que vem depois do `?`, e o caminho dele ainda pode ter um
+  dado, como em `/clientes/ana@loja.exemplo/_payload.json`.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 

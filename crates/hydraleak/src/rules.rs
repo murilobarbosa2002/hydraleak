@@ -223,7 +223,7 @@ impl Rules {
             }
             (Target::Value(shape), Example::Text(value)) => Ok(shape.accepts(value)),
             (Target::KeyWithValue(..), Example::Content(content)) => {
-                let findings = PageSearch::new(self).find_in(&Value::Object(content.clone()));
+                let findings = PageSearch::new(self).find_in(&Value::Object(content.clone()), &[]);
                 Ok(findings
                     .into_iter()
                     .flatten()

@@ -5,7 +5,7 @@ Histórico técnico do `hydraleak`, para quem desenvolve e mantém o projeto. Ca
 
 | Versão | Data | Situação | Resumo | Mudanças |
 | --- | --- | --- | --- | --- |
-| [Não lançado](docs/releases/unreleased.md) | — | Em desenvolvimento | A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4 e do Next.js com Pages Router e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação de versões. | Adicionado: 11<br>Build e publicação: 1<br>Testes: 3<br>Documentação: 6 |
+| [Não lançado](docs/releases/unreleased.md) | — | Em desenvolvimento | A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4 e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as convenções, os hooks, o CI e a publicação de versões. | Adicionado: 12<br>Build e publicação: 1<br>Testes: 4<br>Documentação: 6 |
 
 Este arquivo é gerado por `just changelog-index`; não o edite à mão. Como registrar uma mudança e fechar uma versão
 está no [guia das páginas](docs/releases/README.md). O texto para quem usa o projeto está nas linhas `Para quem usa`

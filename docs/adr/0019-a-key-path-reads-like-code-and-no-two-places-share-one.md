@@ -3,7 +3,7 @@
 ## Status
 
 Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos. Emendado
-(2026-12-29): no Livewire, o caminho é o do dado.
+(2026-12-29): no Livewire, o caminho é o do dado. No mesmo dia: no Nuxt também.
 
 ## Contexto
 
@@ -32,6 +32,12 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **No Livewire, o caminho é o do dado, e não o do JSON cru:** `data.user.password`, e não `data.user[0].password`. Ele
   escreve cada array como um par, e o `[0]` de cada nível não diz nada a quem lê o código do componente. O que se perde:
   quem abre o JSON com o `jq` precisa pôr o `[0]` de volta, ou o `[1]` na chave de um model.
+- **No Nuxt, o caminho também é o do dado:** `data.account.user.password`. O JSON cru é uma lista de posições, e o
+  caminho nela seria só um número. Os tipos em volta de um valor não aparecem, e `state.accessToken` está escrito como
+  `$saccessToken`. Numa lista com muitos buracos, em que o `devalue` só grava os itens que existem, o número é a ordem
+  entre eles, e não o original. Nas outras, o buraco sai nulo, e o número é o original. Num `Map`, uma chave simples
+  vira nome, e um par que não pode virar, como o que tem um objeto na chave, vai para uma lista chamada `entries`. O que
+  se perde: nenhum programa segue esse caminho no JSON cru.
 - **Dentro das aspas, `"` e `\` levam uma barra antes.** Um caractere de controle, inclusive os de direção do texto, um
   invisível e um acento escrito à parte saem como `\u{1b}`.
 - **Dois lugares do mesmo payload nunca têm o mesmo caminho.** Um teste compara todas as combinações de até três passos
