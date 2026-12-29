@@ -343,9 +343,10 @@ antigo que o `Cargo.toml` promete. Uma tag assinada publica a versão, com hashe
 os dois. As conferências precisam existir antes do primeiro envio.
 
 **Como funciona.** O `just check` roda na sua máquina o mesmo que o job `quality`, e o `just hooks`, os hooks da etapa
-de commit, em todos os arquivos. Os dois rodam antes de uma mudança ser dada como pronta. Cada mudança começa numa issue
-e entra na `main` por um pull request que a fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e
-as conversas resolvidas, e só o merge commit é aceito.
+de commit, em todos os arquivos. Os dois rodam antes de uma mudança ser dada como pronta. O gitleaks é o mesmo no commit
+e no CI, e um teste compara as duas versões. Cada mudança começa numa issue e entra na `main` por um pull request que a
+fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as conversas resolvidas, e só o merge commit
+é aceito.
 
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
@@ -355,7 +356,8 @@ protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI,
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),
-[ADR-0012](../adr/0012-client-and-real-test-data-never-enter-the-repository.md) e
+[ADR-0012](../adr/0012-client-and-real-test-data-never-enter-the-repository.md),
+[ADR-0013](../adr/0013-gitleaks-stays-out-of-the-hooks-job.md) e
 [ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md).
 
 ## Testes

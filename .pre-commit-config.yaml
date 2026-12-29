@@ -22,7 +22,7 @@ repos:
         stages: [pre-commit]
 
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.22.1
+    rev: v8.24.3
     hooks:
       - id: gitleaks
 
@@ -114,8 +114,8 @@ repos:
         language: python
         additional_dependencies: [pytest]
         entry: pytest -q scripts
-        # Um teste lê os labs: nenhum pode ouvir fora de 127.0.0.1.
-        files: ^(scripts|labs)/
+        # Um teste lê os labs: nenhum pode ouvir fora de 127.0.0.1. Outro compara a versão do gitleaks daqui com a do CI.
+        files: ^(scripts|labs)/|^\.pre-commit-config\.yaml$|^\.github/workflows/ci\.yml$
         pass_filenames: false
 
       - id: check-commit-message
