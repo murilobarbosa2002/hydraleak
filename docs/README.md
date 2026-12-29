@@ -76,6 +76,7 @@ que não seja trivial. A primeira entrada de um assunto cria a página dele, e a
 | [`bugs/ci-and-github.md`](bugs/ci-and-github.md) | **CI e GitHub.** Os jobs do CI, as actions e o que roda no GitHub |
 | [`bugs/command-line.md`](bugs/command-line.md) | **Linha de comando.** Os argumentos, as mensagens e o código de saída |
 | [`bugs/extractors.md`](bugs/extractors.md) | **Extratores.** O que um extrator lê a mais, a menos ou errado numa página |
+| [`bugs/hooks-and-tests.md`](bugs/hooks-and-tests.md) | **Hooks e testes.** Os hooks de commit, de mensagem e de push, e os testes do repositório |
 | [`bugs/rules.md`](bugs/rules.md) | **Regras.** O que uma regra acusa à toa ou deixa passar |
 | [`bugs/workflow-and-process.md`](bugs/workflow-and-process.md) | **Fluxo de trabalho.** As instruções, os guias e o fluxo |
 
