@@ -358,35 +358,36 @@ mod tests {
 
     #[test]
     fn a_private_key_is_found_by_its_shape_however_it_is_written() {
-        let certificate = pem("CERTIFICATE", LINE_OF_A_KEY);
-        let with_password = format!(
+        let other_block = pem("CERTIFICATE", LINE_OF_A_KEY);
+        let old_format = format!(
             "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,{}\n\n{LINE_OF_A_KEY}",
             "0A".repeat(16)
         );
-        for key in [
-            pem("PRIVATE KEY", LINE_OF_A_KEY),
-            pem("RSA PRIVATE KEY", LINE_OF_A_KEY),
-            pem("RSA PRIVATE KEY", &with_password),
-            pem("EC PRIVATE KEY", LINE_OF_A_KEY),
-            pem("OPENSSH PRIVATE KEY", LINE_OF_A_KEY),
-            pem("ENCRYPTED PRIVATE KEY", LINE_OF_A_KEY),
-            pem("PGP PRIVATE KEY BLOCK", LINE_OF_A_KEY),
+        for (label, content) in [
+            ("PRIVATE KEY", LINE_OF_A_KEY),
+            ("RSA PRIVATE KEY", LINE_OF_A_KEY),
+            ("RSA PRIVATE KEY", &old_format),
+            ("EC PRIVATE KEY", LINE_OF_A_KEY),
+            ("OPENSSH PRIVATE KEY", LINE_OF_A_KEY),
+            ("ENCRYPTED PRIVATE KEY", LINE_OF_A_KEY),
+            ("PGP PRIVATE KEY BLOCK", LINE_OF_A_KEY),
         ] {
-            for written in [
-                key.clone(),
-                key.replace('\n', "\r\n"),
-                key.replace('\n', "\n\t  "),
-                key.replace('\n', r"\n"),
-                key.replace('\n', r"\r\n"),
-                key.replace('\n', " "),
-                key.replace('\n', ""),
-                format!("\"{}\"", key.trim()),
-                format!("'{}',", key.trim()),
-                format!("{certificate}{key}"),
-                format!("{key}{certificate}"),
-                key.split("-----END").next().unwrap().to_owned(),
+            let key = pem(label, content);
+            for (way, written) in [
+                ("as it is", key.clone()),
+                ("CRLF", key.replace('\n', "\r\n")),
+                ("indented", key.replace('\n', "\n\t  ")),
+                ("escaped LF", key.replace('\n', r"\n")),
+                ("escaped CRLF", key.replace('\n', r"\r\n")),
+                ("spaces", key.replace('\n', " ")),
+                ("one line", key.replace('\n', "")),
+                ("double quotes", format!("\"{}\"", key.trim())),
+                ("quotes and comma", format!("'{}',", key.trim())),
+                ("after another block", format!("{other_block}{key}")),
+                ("before another block", format!("{key}{other_block}")),
+                ("cut", key.split("-----END").next().unwrap().to_owned()),
             ] {
-                assert_eq!(rules_in(&written), ["private-key-value"], "{written:?}");
+                assert_eq!(rules_in(&written), ["private-key-value"], "{label}, {way}");
             }
         }
     }
@@ -415,7 +416,7 @@ mod tests {
                     format!("\"{encoded}\""),
                     encoded,
                 ] {
-                    assert_eq!(rules_in(&written), ["private-key-value"], "{written:?}");
+                    assert_eq!(rules_in(&written), ["private-key-value"], "{label}");
                 }
             }
         }
