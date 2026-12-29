@@ -7,7 +7,8 @@ está decidido quando a `version` sobe. No mesmo dia: uma regra pode olhar o nom
 primeira é a da flag de administrador. Ainda no mesmo dia: o texto `undefined` também não conta numa regra de nome.
 Emendado (2026-12-29): o número de um token é calado em quatro nomes. No mesmo dia: o identificador de uma chave é
 calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressões aceitam quebra de linha e tabulação, e
-o rótulo de tela só cala uma regra de valor se o texto não tem algarismo.
+o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por fim, no mesmo dia: entram
+`manual_setup_key`, `plain_text_token` e `token_secret`, e o endereço de um segredo na AWS é calado.
 
 ## Contexto
 
@@ -135,7 +136,8 @@ outro ataque.
 
 ### Os achados
 
-- **Duas regras no mesmo lugar dão dois achados,** como `password` e `password-hash-value` num hash.
+- **Duas regras no mesmo lugar dão dois achados,** como `password` e `password-hash-value` num hash, ou `access-token` e
+  `secret` em `access_token_secret`.
 - **Uma lista dá um achado por regra,** na chave dela.
 - **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
   caminhos da página, somando os payloads, já chegaram a 10 MiB. O achado sai com a regra, e com o caminho ausente.
@@ -166,8 +168,19 @@ outro ataque.
   `SSH_PRIVATE_KEY_ID_RSA`, em que `id_rsa` é o arquivo da chave, também é calado, e a chave ali só é achada pela forma:
   a busca do GitHub deu 29 arquivos com nomes assim, contra 187 mil com `private_key_id`. A palavra `key_id` calaria
   também `secret_key_id` e `secret_access_key_id`, em que o campo é o segredo em 18 de 57 trechos e em 28 de 63.
-- **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
-  `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço.
+- **O segredo do segundo fator é achado em `manual_setup_key`, e não em `setup_key`.** O nome vem do kit inicial do
+  Laravel com Livewire. Numa leitura igual à do token, no mesmo dia, 65 de 229 trechos com `setup_key` ou `setupKey`
+  guardam um segredo, e só 4 são do segundo fator. A maior parte dos outros 61 registra uma máquina numa rede ou cria o
+  primeiro administrador, e para eles a descrição da regra estaria errada. Outros 122 trechos guardam outra coisa, como
+  `setup_key: "A"` numa lista de produtos, e 42 não dizem. Com `manual_setup_key`, são 44 de 81, todos do segundo fator:
+  20 guardam outra coisa, e 17 não dizem.
+- **O endereço de um segredo na AWS é calado,** se o nome traz `secret_arn`: `tokenSecretArn` diz onde o segredo está, e
+  não o que ele é. A palavra vale para todas as regras de nome, e cala também `client_secret_arn` e
+  `db_password_secret_arn`.
+- **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio, `password: {"hash":
+  "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o segredo do segundo
+  fator em `setupKey` e em `totp_setup_key`, num endereço `otpauth://` guardado numa chave com outro nome, como
+  `qrCodeUrl`, ou no desenho do QR code, como `qrCodeSvg`.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
   regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
   278 arquivos `HandleInertiaRequests.php` públicos e diferentes, que citam `admin` e dizem o que vai em toda página do
@@ -189,19 +202,20 @@ outro ataque.
   `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
-  qual é a chave, a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site, um nome de arquivo como
-  `logo@2x.png`, um molde de chave privada com 40 letras seguidas no lugar dela, contando a barra e o `n` de uma quebra
-  escrita como `\n`, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de
-  pagamento da Stripe, que manda `client_secret`.
+  qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome
+  de um segredo guardado em outro lugar, a tela que mostra o token recém-criado, a chave `anon` do Supabase, que é um
+  JWT público, o e-mail de contato do site, um nome de arquivo como `logo@2x.png`, um molde de chave privada com 40
+  letras seguidas no lugar dela, contando a barra e o `n` de uma quebra escrita como `\n`, `"N/A"`, `"[REDACTED]"`, a
+  tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
   exemplos das especificações de API da Stripe, do GitHub, do GitLab, do Kubernetes, do Supabase Auth e do Pix,
   respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
-  exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase e
-  da AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois
-  tetos são uma escolha. A regra da chave privada entrou depois dessa medição. Em 2026-12-29, ela foi testada com 106
-  chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos
+  exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase,
+  da Mux e da AWS, de contratos públicos de API, da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os
+  dois tetos são uma escolha. A regra da chave privada entrou depois dessa medição. Em 2026-12-29, ela foi testada com
+  106 chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos
   parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro antes e uma depois. Em base64, achou 102.
   Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo resultado em Rust, Go e Java, com 882 valores.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
