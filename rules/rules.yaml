@@ -6,7 +6,7 @@ interface_text: [translation, translations, i18n, i18next, lang, locale, locales
 unless_words: [url, uri, link, path, name, field, mask, hint, rules, prefix, type, tipo, min, max, length, strength,
   attempts, tentativas, at, ttl, expires, expiry, expiration, expira, expiracao, change, changed, troca, alterada,
   alteracao, forgot, esqueci, api_token_id, personal_access_token_id, refresh_token_id, reset_token_id,
-  private_key_id, encryption_key_id, secret_arn, token_pointer]
+  private_key_id, encryption_key_id, secret_arn, token_pointer, values_supported, types_supported]
 
 rules:
   - id: password
@@ -15,7 +15,7 @@ rules:
     key_words: [password, passwd, pwd, senha, newpassword, userpassword, novasenha, senhaatual]
     examples:
       found: [password, passwordHash, password_hash, user-password, PASSWORD, senha, senhaAntiga, novasenha,
-        senhaatual, newpassword, userpassword, passwd, db_pwd]
+        senhaatual, newpassword, userpassword, passwd, db_pwd, supportedLoginPassword]
       ignored: [passwordless, desenha, resenha, password_reset_url, password_changed, password_updated_at,
         tentativas_senha, password_attempts, password_field, password_hint, password_rules, password_prefix, tipo_senha,
         password_min, password_max, password_length, password_strength, password_expires, expiracao_senha,
@@ -35,7 +35,8 @@ rules:
         session_token_id, user_token_id, plainTextToken, pointerAccessToken]
       ignored: [csrf_token, authenticity_token, tokenizer, next_page_token, access_token_expires_at, access_token_type,
         refresh_token_ttl, api_token_id, apiTokenIdBeingDeleted, personal_access_token_id, refresh_token_id,
-        password_reset_token_id, plain_text, signInResponseRefreshTokenPointer]
+        password_reset_token_id, plain_text, signInResponseRefreshTokenPointer, id_token_signing_alg_values_supported,
+        id_token_types_supported]
 
   - id: token
     severity: medium

@@ -405,6 +405,26 @@ mod tests {
         );
     }
 
+    #[test]
+    fn what_a_login_provider_supports_is_not_a_finding_and_the_token_is() {
+        let content = json!({
+            "issuer": "https://conta.loja.exemplo",
+            "id_token_signing_alg_values_supported": ["RS256"],
+            "id_token_encryption_alg_values_supported": ["RSA-OAEP"],
+            "id_token_encryption_enc_values_supported": ["A256GCM"],
+            "id_token_types_supported": ["subject_signed_id_token"],
+            "id_token": "a1",
+            "supportedLoginPassword": "a1",
+        });
+        assert_eq!(
+            found_in(&content),
+            [
+                ("access-token".to_owned(), "id_token".to_owned()),
+                ("password".to_owned(), "supportedLoginPassword".to_owned()),
+            ]
+        );
+    }
+
     fn pem(label: &str, content: &str) -> String {
         format!("-----BEGIN {label}-----\n{content}\n-----END {label}-----\n")
     }

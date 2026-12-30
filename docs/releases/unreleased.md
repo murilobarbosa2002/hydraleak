@@ -255,11 +255,12 @@ Burp e a templates Nuclei, e mudá-lo depois quebraria os três.
 
 **Como funciona.** O nome da chave é partido em palavras e comparado com as da regra, então `desenha` não é `senha`. Uma
 palavra que explica o nome cala essas regras: `password_reset_url` é um endereço, `api_token_id`, o número de um token,
-`private_key_id`, o identificador de uma chave privada, `tokenSecretArn`, o endereço de um segredo na AWS, e
-`refreshTokenPointer`, o lugar de um token numa resposta. Um valor que não entrega nada, como nulo, mascarado ou o texto
-`undefined`, que o superjson usa para um campo escondido, e um rótulo de tradução não são achados. Cada regra traz
-exemplos do que acha e do que ignora, e o arquivo inteiro é recusado se um deles não bate. Um achado nunca é cortado:
-numa página feita para esgotar a memória, o que falta é o caminho dele.
+`private_key_id`, o identificador de uma chave privada, `tokenSecretArn`, o endereço de um segredo na AWS,
+`refreshTokenPointer`, o lugar de um token numa resposta, e `id_token_signing_alg_values_supported`, os algoritmos que
+um provedor de login suporta. Um valor que não entrega nada, como nulo, mascarado ou o texto `undefined`, que o
+superjson usa para um campo escondido, e um rótulo de tradução não são achados. Cada regra traz exemplos do que acha e
+do que ignora, e o arquivo inteiro é recusado se um deles não bate. Um achado nunca é cortado: numa página feita para
+esgotar a memória, o que falta é o caminho dele.
 
 Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 
@@ -270,10 +271,11 @@ pagamento da Stripe são acusadas à toa, e também um `access_token_id` que só
 diz qual é a chave: algumas aplicações guardam o próprio segredo neles. O mesmo vale para a tela que mostra o token
 recém-criado a quem o criou e para um `tokenSecret` que só traz o nome de um segredo guardado em outro lugar. Um token
 guardado em `api_token_id`, `personal_access_token_id`, `refresh_token_id`, `reset_token_id` ou num nome com
-`token_pointer` passa calado, a não ser que seja um JWT. Uma chave guardada em `private_key_id` ou `encryption_key_id`
-também, a não ser que seja uma chave privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como
-`manualSetupKey`: em `setupKey` ou no desenho do QR code, ele passa. Num endereço `otpauth://`, é achado pela [forma do
-valor](#as-regras-que-olham-o-valor).
+`token_pointer` passa calado, a não ser que seja um JWT. Num nome com `values_supported` ou `types_supported`, também
+passa uma senha ou outro segredo, a não ser que uma regra que olha o valor conheça a forma dele. Uma chave guardada em
+`private_key_id` ou `encryption_key_id` também, a não ser que seja uma chave privada em PEM. O segredo do segundo fator
+só é achado num nome conhecido, como `manualSetupKey`: em `setupKey` ou no desenho do QR code, ele passa. Num endereço
+`otpauth://`, é achado pela [forma do valor](#as-regras-que-olham-o-valor).
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.

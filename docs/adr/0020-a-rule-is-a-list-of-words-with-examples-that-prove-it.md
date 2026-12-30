@@ -10,7 +10,8 @@ calado em dois. Ainda no mesmo dia: entra a regra da chave privada, as expressõ
 o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por fim, no mesmo dia: entram
 `manual_setup_key`, `plain_text_token`, `token_secret` e a regra do endereço que configura o segundo fator, e o endereço
 de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela, e
-um nome com `token_pointer`, que diz onde um token está numa resposta, é calado.
+um nome com `token_pointer`, que diz onde um token está numa resposta, é calado. Depois, no mesmo dia: o que um provedor
+de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
 
 ## Contexto
 
@@ -201,6 +202,15 @@ outro ataque.
   nenhum token. O outro caminho era a palavra `pointer`, que calaria também um nome em que ela vem antes do segredo,
   como `pointer_client_secret`, caso que a busca não mediu. O que se perde: um token numa chave assim só é achado se for
   um JWT.
+- **O que um provedor de login suporta é calado,** se o nome traz `values_supported` ou `types_supported`. O documento
+  público do [OpenID Connect](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderMetadata) tem de trazer
+  `id_token_signing_alg_values_supported`, com uma lista de algoritmos. A segunda palavra cala
+  `id_token_types_supported`, da [extensão em que a própria pessoa é o
+  provedor](https://openid.net/specs/openid-connect-self-issued-v2-1_0.html). Em 2026-12-29, 309 desses documentos,
+  guardados em repositórios públicos, deram 495 achados, e com as duas palavras dão 5. O outro caminho era a palavra
+  `supported`, que dá os mesmos 5 e calaria também um nome em que ela vem antes do segredo, como
+  `supportedLoginPassword`. O que se perde: um segredo numa chave assim só é achado se uma regra conhecer a forma do
+  valor.
 - **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
   `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o
   segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como `qrCodeSvg`.
@@ -232,25 +242,28 @@ outro ataque.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome
-  de um segredo guardado em outro lugar, a tela que mostra o token recém-criado, a chave `anon` do Supabase, que é um
-  JWT público, o e-mail de contato do site, um nome de arquivo como `logo@2x.png`, um molde de chave privada com 40
-  letras seguidas no lugar dela, contando a barra e o `n` de uma quebra escrita como `\n`, um endereço `otpauth://` de
-  exemplo com 16 letras seguidas no lugar do segredo, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze,
-  que manda `token`, e a de pagamento da Stripe, que manda `client_secret`.
+  de um segredo guardado em outro lugar, um `id_token_signing_alg`, um `id_token_signed_response_alg`, um
+  `id_token_encrypted_response_alg` ou um `id_token_encrypted_response_enc`, que só trazem o nome de um algoritmo, a
+  tela que mostra o token recém-criado, a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site,
+  um nome de arquivo como `logo@2x.png`, um molde de chave privada com 40 letras seguidas no lugar dela, contando a
+  barra e o `n` de uma quebra escrita como `\n`, um endereço `otpauth://` de exemplo com 16 letras seguidas no lugar do
+  segredo, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da
+  Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
   exemplos das especificações de API da Stripe, do GitHub, do GitLab, do Kubernetes, do Supabase Auth e do Pix,
   respostas da API pública do GitHub, dados fictícios e traduções de projetos abertos. Saíram 2.880 e-mails, um JWT de
   exemplo e nenhum hash nem CPF. As palavras vêm da documentação pública do Laravel, do Django, da Stripe, do Supabase,
-  da Mux e da AWS, do código do `@sidebase/nuxt-auth`, de contratos públicos de API, da lista de parâmetros do
-  `wordlists-pt-br` e de conhecimento geral. Os dois tetos são uma escolha. A regra da chave privada entrou depois dessa
-  medição. Em 2026-12-29, ela foi testada com 106 chaves geradas pelo `openssl`, pelo `ssh-keygen` e pelo `gpg`, cada
-  uma escrita de 14 jeitos, e com 21 textos parecidos: achou 101. As outras cinco têm texto em volta da chave: quatro
-  antes e uma depois. Em base64, achou 102. Nenhum dos parecidos foi achado. As duas expressões dela deram o mesmo
-  resultado em Rust, Go e Java, com 882 valores. A regra do segundo fator também entrou depois da medição. Em
-  2026-12-29, ela achou 19 de 21 jeitos de escrever o endereço e, de 12 textos parecidos, acusou um molde com 16 letras
-  `X`. A expressão dela deu o mesmo resultado em Rust, Go e Java, com 581 valores tirados de código público ou montados.
+  da Mux e da AWS, da especificação do OpenID Connect, do código do `@sidebase/nuxt-auth`, de contratos públicos de API,
+  da lista de parâmetros do `wordlists-pt-br` e de conhecimento geral. Os dois tetos são uma escolha. A regra da chave
+  privada entrou depois dessa medição. Em 2026-12-29, ela foi testada com 106 chaves geradas pelo `openssl`, pelo
+  `ssh-keygen` e pelo `gpg`, cada uma escrita de 14 jeitos, e com 21 textos parecidos: achou 101. As outras cinco têm
+  texto em volta da chave: quatro antes e uma depois. Em base64, achou 102. Nenhum dos parecidos foi achado. As duas
+  expressões dela deram o mesmo resultado em Rust, Go e Java, com 882 valores. A regra do segundo fator também entrou
+  depois da medição. Em 2026-12-29, ela achou 19 de 21 jeitos de escrever o endereço e, de 12 textos parecidos, acusou
+  um molde com 16 letras `X`. A expressão dela deu o mesmo resultado em Rust, Go e Java, com 581 valores tirados de
+  código público ou montados.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
   campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
   arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
