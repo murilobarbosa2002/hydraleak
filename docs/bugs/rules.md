@@ -406,3 +406,62 @@ um texto antes. As expressões só aceitam ASCII, e esse nome ainda sai inteiro 
 `a_name_that_loses_its_shape_when_decoded_is_found_as_it_came_and_never_shown`, em `crates/hydraleak/src/findings.rs`,
 falha se a busca ou o caminho deixar de olhar o nome como veio. `a_name_that_a_rule_of_value_finds_is_data`, em
 `crates/hydraleak/src/rules.rs`, falha se um dos dois deixar de olhar o nome decodificado.
+
+## O sobrenome Lang escondia a senha da pessoa
+
+- **Data:** 2026-12-30
+- **Severidade:** média
+- **Commit:** `b25b262d`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Numa página que guarda os clientes debaixo do nome de cada um, uma senha só de letras, ou com espaço, de quem se chama
+Lang passava calada, e também um e-mail sem algarismo. O código era 0:
+
+```html
+<script data-page="app" type="application/json">
+{"component": "Clientes", "props": {"clientes": {"Ana Lang": {"password": "flamengo"}}}}
+</script></html>
+```
+
+```text
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+Com `Ana Exemplo`, a mesma página dava um achado `high`. Com `ana.lang@loja.exemplo`, a senha também passava calada.
+
+### Causa raiz
+
+`lang` está em `interface_text`, a lista das palavras de uma chave que guarda texto de tela. A lista foi escrita para
+nomes como `lang` e `_nextI18Next`, e a busca a comparava com qualquer nome de chave, também com o de uma pessoa. Debaixo
+de texto de tela, uma senha sem algarismo ou com espaço é tomada por um rótulo.
+
+### Como foi encontrado
+
+Ao consertar a #84. Se as palavras do próprio nome contassem para ele, o `lang` de `ana.lang@loja.exemplo` calaria o
+achado desse e-mail. Uma página inventada com `Ana Lang` mostrou que a senha debaixo do nome já passava calada. Virou a
+issue #89.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada.
+
+### Correção
+
+`hold_text_of_the_screen`, em `rules.rs`, não conta um nome com espaço nem um com um `@` como o de um e-mail. O porquê
+está no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome).
+
+**O que não foi feito:** reconhecer um nome sem espaço, como `ana_lang`. O que está debaixo dele ainda passa como texto
+de tela.
+
+**O que se perde:** um rótulo debaixo de uma frase usada como chave, como `Error messages`, ou de um nome como
+`messages@pt`, é acusado à toa se nenhuma chave acima dele é de tela ou se há um item de lista entre os dois.
+
+### Verificação
+
+`a_password_under_the_name_of_a_person_is_never_a_clean_page`, em `crates/hydraleak/tests/saved_pages.rs`, roda o
+programa com a página acima e falha sem o conserto. `a_name_with_a_space_or_an_email_does_not_make_text_of_the_screen`,
+em `crates/hydraleak/src/findings.rs`, falha se um dos dois sinais sair, e também se entrarem outros, que tomariam por
+dado um nome como `translations-1735516800`.

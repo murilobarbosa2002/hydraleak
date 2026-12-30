@@ -45,6 +45,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-30 | Regras | Uma marca posta no lugar da senha saía como a senha | Média | `eabef9f1` | [rules](rules.md) |
 | 2026-12-30 | Regras | Um dado que só existia como nome de chave saía como página limpa | Média | `1929c020` | [rules](rules.md) |
 | 2026-12-30 | Regras | O segredo do segundo fator saía no caminho quando o nome tinha um acento codificado | Média | `1929c020` | [rules](rules.md) |
+| 2026-12-30 | Regras | O sobrenome Lang escondia a senha da pessoa | Média | `b25b262d` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
