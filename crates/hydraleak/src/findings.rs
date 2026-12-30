@@ -69,7 +69,7 @@ impl<'r> PageSearch<'r> {
             let around_the_key = seen_steps
                 .last()
                 .map_or(Surroundings::Data, |step| step.around);
-            let around = if rules.hold_text_of_the_screen(&words)
+            let around = if rules.hold_text_of_the_screen(key, &words)
                 && !place.is_on_the_way_to(data_starts_at)
             {
                 Surroundings::TextOfTheScreen
@@ -910,6 +910,55 @@ rules:
                 !is_found(&object(key.to_owned(), json!({"password": "Senha"}))),
                 "{key}"
             );
+        }
+    }
+
+    #[test]
+    fn a_name_with_a_space_or_an_email_does_not_make_text_of_the_screen() {
+        let under = |name: &str, value: Value| {
+            rules_that_find(&json!({"clientes": object(name.to_owned(), value)}))
+        };
+        for name in [
+            "Ana Lang",
+            " Ana\u{a0}Lang ",
+            "Ana%20Lang",
+            "ana.lang@loja.exemplo",
+            "ana.lang%40loja.exemplo",
+            "user:ana_lang@loja",
+        ] {
+            let found = under(name, json!({"password": "flamengo"}));
+            assert!(found.contains(&"password".to_owned()), "{name}");
+            let found = under(name, json!({"contato": "bia@loja.exemplo"}));
+            assert!(found.contains(&"email-value".to_owned()), "{name}");
+            let found = under(name, json!("bia@loja.exemplo"));
+            assert!(found.contains(&"email-value".to_owned()), "{name}");
+        }
+        for name in [
+            "lang",
+            " lang ",
+            "ana_lang",
+            "ana.lang",
+            "AnaLang",
+            "100%lang",
+            "pageI18nKeys",
+            "translations-1735516800",
+            "pacotes/@lang",
+        ] {
+            assert_eq!(
+                under(name, json!({"password": "flamengo"})),
+                [""; 0],
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_name_of_a_person_under_text_of_the_screen_is_still_text_of_the_screen() {
+        for name in ["Ana Lang", "Error messages", "Password error"] {
+            for value in [json!({"password": "Senha"}), json!("Senha")] {
+                let content = json!({"translations": object(name.to_owned(), value)});
+                assert!(!is_found(&content), "{content}");
+            }
         }
     }
 
