@@ -180,8 +180,23 @@ O lugar depende do produto, da versão e do modo de uso. Todos os nomes foram li
 - **A confirmar:** as versões entre a 6.9.0 e a 17.3.0 não foram lidas.
 - **Fontes (2026-12-27):** [modelo de segurança](https://reactonrails.com/docs/deployment/security-model-and-hardening/), [helpers](https://reactonrails.com/docs/api-reference/view-helpers-api/), e no código da 17.3.0 [as tags](https://github.com/shakacode/react_on_rails/blob/v17.3.0/react_on_rails/lib/react_on_rails/pro_helper.rb), [o RSC da Pro](https://github.com/shakacode/react_on_rails/blob/v17.3.0/packages/react-on-rails-pro/src/injectRSCPayload.ts) e [o changelog](https://github.com/shakacode/react_on_rails/blob/v17.3.0/CHANGELOG.md).
 
+## O que o navegador busca depois
+
+Depois da primeira página, ao navegar ou ao chamar uma ação, alguns frameworks trocam só os dados, num formato próprio. Lidos como um JSON comum, eles passariam por limpos ou dariam o achado errado. A biblioteca reconhece as respostas abaixo num arquivo HAR e as dá como não lidas, com o nome do formato. Nenhuma opção do programa lê um HAR ainda. Consultado em 2026-12-30.
+
+| Framework | Como a resposta é reconhecida | Fonte |
+| --- | --- | --- |
+| Next.js, App Router | Tipo `text/x-component`, o do fluxo RSC do React. O React Router com RSC usa o mesmo, e sai com o nome do Next.js | [`app-router-headers.ts`](https://github.com/vercel/next.js/blob/975316f40fa35190800c810527eeeeba42f09310/packages/next/src/client/components/app-router-headers.ts#L25) |
+| Remix e React Router | Tipo `text/x-script` | [`single-fetch.ts`](https://github.com/remix-run/react-router/blob/be57755bccfb62233f3dbf456317a30ceadbe2b0/packages/react-router/lib/server-runtime/single-fetch.ts#L247-L251) |
+| SvelteKit | Endereço terminado em `/__data.json` ou `.html__data.json`, ou tipo `text/sveltekit-data` | [`pathname.js`](https://github.com/sveltejs/kit/blob/95744919689527dad7f14ed31fe24e4caa10fc8f/packages/kit/src/pathname.js#L1-L2) e [`data/index.js`](https://github.com/sveltejs/kit/blob/95744919689527dad7f14ed31fe24e4caa10fc8f/packages/kit/src/runtime/server/data/index.js#L118) |
+| Astro, a resposta de uma action | Tipo `application/json+devalue` | [`server.ts`](https://github.com/withastro/astro/blob/3ecde7aad89fc30c4cf678a70a77bfac866f6360/packages/astro/src/actions/runtime/server.ts#L538) |
+| Nuxt, payload em JavaScript | Endereço terminado em `/_payload.js` | [`payload.ts`](https://github.com/nuxt/nuxt/blob/da381c44540ad418531867068abdc872d22f0b78/packages/nuxt/src/app/composables/payload.ts#L147) |
+| Livewire 3 e 4, a resposta do `update` | Um JSON com `components`, em que cada um tem um `snapshot` em texto | [`HandleRequests.php`](https://github.com/livewire/livewire/blob/bdcc17057d982d30c6464e29e339fe5aae55f623/src/Mechanisms/HandleRequests/HandleRequests.php#L154-L163) |
+
+**O que não é reconhecido:** a resposta de uma ação de formulário do SvelteKit é um JSON com os dados num texto, em `data` ([`actions.js`](https://github.com/sveltejs/kit/blob/95744919689527dad7f14ed31fe24e4caa10fc8f/packages/kit/src/runtime/server/page/actions.js#L188-L195)). Ela sai como um JSON comum, sem achado.
+
 ## O que vale para todos
 
 - **Cada framework tem um nome próprio no HTML:** o atributo, o `id` ou a variável acima. No Inertia, ele não basta: o extrator exige também o tipo `application/json` na tag, ou `{` e `"component"` no atributo. No Livewire, basta o atributo `wire:snapshot`, visto no lab com a 3.8.15 e a 4.4.13. No Next.js com Pages Router, o extrator usa só o `id` da tag `<script>`, visto no lab com a 16.5.3. No Nuxt, basta o `id` ou o `data-nuxt-data`, vistos com a 3.21.11 e a 4.7.1. Nos outros, nenhum lab conferiu ainda. O nome do RSC é diferente em cada framework, e o formato é o mesmo.
-- **Só a primeira resposta foi estudada.** A navegação dentro do app busca os mesmos dados em outros endereços, e um HTML limpo não diz nada sobre eles.
+- **Só a primeira resposta foi estudada a fundo.** A navegação dentro do app busca os mesmos dados em outros endereços, e um HTML limpo não diz nada sobre eles. Dessas respostas, só se sabe [como reconhecer algumas](#o-que-o-navegador-busca-depois).
 - **Um payload em JavaScript nunca é executado.** SvelteKit, SolidStart, Leptos, o Nuxt antigo e a configuração pública do novo são código, e não JSON. O extrator lê o texto, e o que ele não souber ler é uma das [três respostas](contributing/extractors-and-rules.md#os-testes-de-um-extrator) dele.

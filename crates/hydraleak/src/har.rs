@@ -34,12 +34,13 @@ pub struct Response {
     pub size: Option<i64>,
     pub content_length: Option<u64>,
     pub error: Option<String>,
+    pub resource_type: Option<String>,
     pub origin: Origin,
     pub messages: Option<Messages>,
     pub body: Body,
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Origin {
     #[default]
     NotMarked,
@@ -59,6 +60,16 @@ pub enum Body {
     TooLarge,
     InvalidBase64,
     Read(Vec<u8>),
+}
+
+impl Body {
+    #[must_use]
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            Self::Read(body) => body,
+            Self::Absent | Self::TooLarge | Self::InvalidBase64 => &[],
+        }
+    }
 }
 
 impl fmt::Debug for Response {
@@ -332,7 +343,7 @@ impl Entry {
         let encoding = content.encoding.and_then(Label::into_text);
         let resource_type = self.resource_type.and_then(Label::into_text);
         let is_a_web_socket = self.web_socket_messages.is_some()
-            || resource_type.is_some_and(|kind| kind == WEB_SOCKET)
+            || resource_type.as_deref() == Some(WEB_SOCKET)
             || STARTS_OF_A_WEB_SOCKET
                 .iter()
                 .any(|start| starts_with(url.as_deref(), start));
@@ -347,6 +358,7 @@ impl Entry {
             size: content.size,
             content_length: answer.length.and_then(LengthInTheHeaders::into_number),
             error: answer.error.and_then(Label::into_text),
+            resource_type,
             origin: match answer.fetched_via_service_worker {
                 Some(true) => Origin::ServiceWorker,
                 Some(false) | None => Origin::NotMarked,
@@ -624,7 +636,8 @@ mod tests {
         let (end, seen) = read(har(&[
             r#"{"request":{"method":"POST","url":"https://api.loja.exemplo/a?b=1"},
                 "response":{"status":201,"headers":[{"name":"content-length","value":"2"}],"_error":"net::ERR_X",
-                    "_fetchedViaServiceWorker":true,"content":{"size":2,"mimeType":"application/json","text":"{}"}}}"#,
+                    "_fetchedViaServiceWorker":true,"content":{"size":2,"mimeType":"application/json","text":"{}"}},
+                "_resourceType":"fetch"}"#,
             r#"{"request":{"url":"b"},"response":{"content":{"size":-1,"mimeType":"x-unknown"}}}"#,
         ]));
         assert_eq!(end, End::Whole);
@@ -640,6 +653,7 @@ mod tests {
                     size: Some(2),
                     content_length: Some(2),
                     error: Some("net::ERR_X".to_owned()),
+                    resource_type: Some("fetch".to_owned()),
                     origin: Origin::ServiceWorker,
                     messages: None,
                     body: body("{}"),
@@ -1021,6 +1035,7 @@ mod tests {
         response.method = Some("marca".to_owned());
         response.url = Some("https://ana:marca@loja.exemplo/?token=marca".to_owned());
         response.error = Some("marca".to_owned());
+        response.resource_type = Some("marca".to_owned());
         let shown = format!("{response:?}");
         assert!(shown.contains("position: 2"), "{shown}");
         assert!(shown.contains("5 bytes"), "{shown}");

@@ -53,6 +53,8 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O que é um literal JavaScript simples | `src/javascript_literal.rs`: `write_as_json` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
 | Como um arquivo HAR é lido, o que se guarda de cada resposta ou os limites dele | `src/har.rs`: `read_har`. Nenhuma opção do programa o usa ainda |
+| Quando uma resposta de um HAR é examinada, se perdeu, veio cortada ou é de um formato sem leitor | `src/response.rs`: `examine_response`, com `starts_as_a_page`, em `src/html_pieces.rs`, e `has_a_whole_field`, em `src/whole_field.rs`. Um corpo perdido que a outra resposta do service worker tem não conta: `src/lost_bodies.rs`, `LostBodies` |
+| O que o tipo declarado de uma resposta quer dizer, ou que formato conhecido ainda não tem leitor | `src/media_type.rs`: `MediaType::of`. O `update` do Livewire é reconhecido pelo corpo: `is_an_update`, em `src/livewire.rs` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam. O que está na raiz, sem nenhuma chave, é olhado por `PageSearch`, em `src/findings.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of` |
@@ -90,7 +92,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras, o exame de uma página inteira e a leitura de um arquivo HAR | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras, o exame de uma página inteira, a leitura de um arquivo HAR e o exame de cada resposta dele | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
 | Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `report.rs` (a saída e o código) e `json_lines.rs` (as linhas do `jsonl`) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
@@ -163,7 +165,7 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-O maior arquivo de `src/` é o `har.rs`, com cerca de 490 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
+O maior arquivo de `src/` é o `har.rs`, com cerca de 500 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
 irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.

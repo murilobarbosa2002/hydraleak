@@ -38,7 +38,7 @@ pub struct FrameworkInPage<'r> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Bytes {
+pub(crate) enum Bytes {
     AllRead,
     LastLetterCut,
     SomeInvalid,
@@ -47,16 +47,20 @@ enum Bytes {
 #[must_use]
 pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
     let (html, bytes) = decode(page);
+    examine_text(&html, bytes, rules)
+}
+
+pub(crate) fn examine_text<'r>(html: &str, bytes: Bytes, rules: &'r Rules) -> Examination<'r> {
     if html.trim().is_empty() {
         return Examination::Empty;
     }
     let mut search = PageSearch::new(rules);
     let read: Vec<_> = Framework::ALL
         .into_iter()
-        .filter_map(|framework| examine_framework(framework, &html, rules, &mut search))
+        .filter_map(|framework| examine_framework(framework, html, rules, &mut search))
         .collect();
-    let unread = find_unread_frameworks(&html);
-    let end = find_the_end_of_the_page(&html);
+    let unread = find_unread_frameworks(html);
+    let end = find_the_end_of_the_page(html);
     if !read.is_empty() || !unread.is_empty() {
         return Examination::Recognized { read, unread, end };
     }
@@ -102,7 +106,7 @@ fn examine_framework<'r>(
     })
 }
 
-fn decode(page: &[u8]) -> (Cow<'_, str>, Bytes) {
+pub(crate) fn decode(page: &[u8]) -> (Cow<'_, str>, Bytes) {
     match page {
         [0xff, 0xfe, rest @ ..] => decode_utf_16(rest, u16::from_le_bytes),
         [0xfe, 0xff, rest @ ..] => decode_utf_16(rest, u16::from_be_bytes),

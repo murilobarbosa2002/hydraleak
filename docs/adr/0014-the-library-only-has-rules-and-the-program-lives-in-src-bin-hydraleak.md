@@ -66,6 +66,10 @@ crates/hydraleak/
   src/html_pieces.rs          as tags e os scripts de uma página
   src/json_reader.rs          um payload em JSON, com o limite de tamanho
   src/har.rs                  um arquivo HAR, uma resposta por vez
+  src/response.rs             o corpo de uma resposta, dos bytes aos achados
+  src/media_type.rs           o que o tipo declarado de uma resposta quer dizer
+  src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro
+  src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
   src/inertia.rs              o extrator do Inertia
   src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router
