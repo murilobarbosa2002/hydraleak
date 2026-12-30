@@ -68,6 +68,7 @@ crates/hydraleak/
   src/har.rs                  um arquivo HAR, uma resposta por vez
   src/response.rs             o corpo de uma resposta, dos bytes aos achados
   src/media_type.rs           o que o tipo declarado de uma resposta quer dizer
+  src/text_of_the_screen.rs   se uma resposta é uma tradução ou um formulário recusado
   src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro
   src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
   src/inertia.rs              o extrator do Inertia

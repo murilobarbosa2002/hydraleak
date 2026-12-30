@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::cpf;
-use crate::data_in_names::{decode_percents, has_an_address, looks_like_data};
+use crate::data_in_names::{decode_percents, looks_like_data, may_name_a_person};
 use crate::findings::PageSearch;
 use crate::key_words::KeyWords;
 use crate::value_pattern::ValuePattern;
@@ -274,12 +274,6 @@ impl ValueCheck {
             Self::Cpf => cpf::is_valid(value),
         }
     }
-}
-
-fn may_name_a_person(key: &str) -> bool {
-    let decoded = decode_percents(key);
-    let name = decoded.as_deref().unwrap_or(key);
-    name.trim().contains(char::is_whitespace) || has_an_address(name)
 }
 
 fn contain_any(words: &KeyWords, names: &[String]) -> bool {

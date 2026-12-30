@@ -13,6 +13,7 @@ use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
 use crate::rules::Rules;
+use crate::text_of_the_screen::find_text_of_the_screen;
 use crate::whole_field::has_a_whole_field;
 
 pub(crate) const MOST_BYTES_A_COMPRESSION_ADDS: u64 = 32;
@@ -191,7 +192,8 @@ fn examine_json<'r>(
     } else if content.is_array() && nuxt::is_a_file_of_the_data(response.path(), ".json") {
         (Framework::Nuxt, nuxt::read_file(content))
     } else {
-        return ResponseExamination::Json(search.find_in(&content, &[]));
+        let on_the_screen = find_text_of_the_screen(response, &content);
+        return ResponseExamination::Json(search.find_in_an_answer(&content, on_the_screen));
     };
     let examined = examine_readings(framework, readings, rules, &mut search);
     ResponseExamination::Framework(examined)
@@ -734,6 +736,155 @@ mod tests {
             ),
         ] {
             assert_eq!(describe(&at(path, body)), expected, "{path} {body}");
+        }
+    }
+
+    #[test]
+    fn a_file_of_translations_is_text_of_the_screen() {
+        let texts = r#"{"login":{"password":"Senha","token":["Código","Cole o código"]},"email":"ana@loja.exemplo"}"#;
+        let as_data = "json, email-value=email password=login.password token=login.token";
+        for path in [
+            "/locales/pt-BR/common.json",
+            "/locale/pt.json",
+            "/assets/i18n/pt.json?v=2",
+            "/_i18n/a1B2/pt/messages.json",
+            "/l10n/pt",
+            "/lang/pt.json",
+            "/lang/pt/conta.json?v=2",
+            "/ana@loja.exemplo/locales/pt.json",
+            "/locales;v=2/pt.json",
+            "/lang/pt.json;v=2",
+            "/api/translations/pt",
+            "/translation.json",
+        ] {
+            assert_eq!(describe(&at(path, texts)), "json, limpo", "{path}");
+        }
+        for path in [
+            "/v1/clientes",
+            "/v1/clientes?include=translations",
+            "/v1/clientes#/locales/",
+            "/v1/slang",
+            "/usuarios/ana@locale.exemplo",
+            "/usuarios/ana%40acme-translations.exemplo",
+            "/usuarios/Ana%20Locale",
+            "/usuarios/7;locale=pt_BR",
+            "/usuarios/lang",
+            "/usuarios/lang.json",
+            "/usuarios/lang/perfil",
+            "/usuarios/lang/perfil;tipo=.json",
+            "/clientes.json/lang/perfil",
+            "/usuarios/lang.silva",
+            "/usuarios/ana-lang",
+            "/usuarios/ana-lang.json",
+            "/usuarios/ana_lang/perfil.json",
+        ] {
+            assert_eq!(describe(&at(path, texts)), as_data, "{path}");
+        }
+        let in_the_host = Response {
+            url: Some("https://i18n.loja.exemplo/v1/clientes".to_owned()),
+            ..at("", texts)
+        };
+        assert_eq!(describe(&in_the_host), as_data);
+    }
+
+    #[test]
+    fn a_name_that_is_data_is_silent_in_a_translation_and_not_in_a_refused_form() {
+        let body = r#"{"ana@loja.exemplo":"Ana"}"#;
+        assert_eq!(describe(&at("/locales/7", body)), "json, limpo");
+        let refused = Response {
+            status: Some(422),
+            ..at("/clientes", body)
+        };
+        assert_eq!(describe(&refused), r#"json, email-value=["…0"]"#);
+    }
+
+    #[test]
+    fn a_leak_at_the_address_of_translations_is_still_found() {
+        for (body, expected) in [
+            (r#"{"password":"inventada-1"}"#, "password=password"),
+            (r#"{"password":"flamengo","id":7}"#, "password=password"),
+            (
+                r#"{"password":"flamengo","notas":[7]}"#,
+                "password=password",
+            ),
+            (
+                r#"{"password":"flamengo","nome":null}"#,
+                "password=password",
+            ),
+            (
+                r#"{"password":"flamengo","ativo":true}"#,
+                "password=password",
+            ),
+            (
+                r#"{"a":{"b":[{"password":"flamengo"}]}}"#,
+                "password=a.b[0].password",
+            ),
+            (r#"[{"password":"flamengo"}]"#, "password=[0].password"),
+            (r#""ana@loja.exemplo""#, "email-value="),
+            (r#"["ana@loja.exemplo"]"#, "email-value="),
+        ] {
+            let found = describe(&at("/locales/7", body));
+            assert_eq!(found, format!("json, {expected}"), "{body}");
+        }
+    }
+
+    #[test]
+    fn the_first_level_of_a_refused_form_is_text_of_the_screen() {
+        let of = |status, body| {
+            describe(&Response {
+                status: Some(status),
+                ..response("application/json", body)
+            })
+        };
+        for (body, on_the_screen, as_data) in [
+            (
+                r#"{"password":["Este campo é obrigatório."],"token":"Obrigatório"}"#,
+                "limpo",
+                "password=password token=token",
+            ),
+            (
+                r#"{"password":["Senha inválida"],"email":["ana@loja.exemplo"]}"#,
+                "limpo",
+                "email-value=email password=password",
+            ),
+            (
+                r#"{"password":"inventada-1"}"#,
+                "password=password",
+                "password=password",
+            ),
+            (
+                r#"{"document":["529.982.247-25"]}"#,
+                "cpf-value=document",
+                "cpf-value=document",
+            ),
+            (
+                r#"{"conta":{"password":"flamengo"}}"#,
+                "password=conta.password",
+                "password=conta.password",
+            ),
+            (
+                r#"{"conta":[{"password":"flamengo"}]}"#,
+                "password=conta[0].password",
+                "password=conta[0].password",
+            ),
+            (
+                r#"[{"password":"flamengo"}]"#,
+                "password=[0].password",
+                "password=[0].password",
+            ),
+            (
+                r#"{"ana@loja.exemplo":["Já existe"]}"#,
+                r#"email-value=["…0"]"#,
+                r#"email-value=["…0"]"#,
+            ),
+            (r#""ana@loja.exemplo""#, "email-value=", "email-value="),
+        ] {
+            for status in [400, 422] {
+                assert_eq!(of(status, body), format!("json, {on_the_screen}"), "{body}");
+            }
+            for status in [200, 401, 403, 409, 500] {
+                assert_eq!(of(status, body), format!("json, {as_data}"), "{body}");
+            }
         }
     }
 

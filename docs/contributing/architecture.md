@@ -55,6 +55,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como um arquivo HAR é lido, o que se guarda de cada resposta ou os limites dele | `src/har.rs`: `read_har`. Nenhuma opção do programa o usa ainda |
 | Quando uma resposta de um HAR é examinada, se perdeu, veio cortada ou é de um formato sem leitor | `src/response.rs`: `examine_response`, com `starts_as_a_page`, em `src/html_pieces.rs`, e `has_a_whole_field`, em `src/whole_field.rs`. Um corpo perdido que a outra resposta do service worker tem não conta: `src/lost_bodies.rs`, `LostBodies` |
 | Como o JSON que o Inertia ou o Nuxt busca depois é reconhecido e lido | `src/inertia.rs`: `is_a_page_object` e `read_payload`. `src/nuxt.rs`: `is_a_file_of_the_data` e `read_file`. Quem os chama é `examine_json`, em `src/response.rs` |
+| Quando uma resposta conta como texto de tela, por ser uma tradução ou um formulário recusado | `src/text_of_the_screen.rs`: `find_text_of_the_screen` |
 | O que o tipo declarado de uma resposta quer dizer, ou que formato conhecido ainda não tem leitor | `src/media_type.rs`: `MediaType::of`. O `update` do Livewire é reconhecido pelo corpo: `is_an_update`, em `src/livewire.rs` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam. O que está na raiz, sem nenhuma chave, é olhado por `PageSearch`, em `src/findings.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
@@ -67,7 +68,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
-| Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
+| Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, `may_name_a_person`, com o que nunca faz texto de tela, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
 | Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |

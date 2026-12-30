@@ -208,6 +208,22 @@ Depois da primeira página, ao navegar ou ao chamar uma ação, alguns framework
 
 **O que não é reconhecido:** a resposta de uma ação de formulário do SvelteKit é um JSON com os dados num texto, em `data` ([`actions.js`](https://github.com/sveltejs/kit/blob/95744919689527dad7f14ed31fe24e4caa10fc8f/packages/kit/src/runtime/server/page/actions.js#L188-L195)). Ela sai como um JSON comum, sem achado.
 
+### Um texto de tela numa resposta
+
+Um arquivo de tradução e um erro de formulário têm `password` como chave e uma frase como valor. A biblioteca os conta como [texto de tela](reference/rules.md#as-regras-de-hoje) em dois casos:
+
+- **Uma tradução:** o corpo é um objeto só com textos, e o caminho do endereço tem `locale`, `locales`, `i18n`, `l10n`, `translation` ou `translations` como palavra inteira. Um pedaço do caminho com um espaço, ou com o `@` de um e-mail, não conta, como já é com o nome de uma chave. O `lang` só conta como o nome de uma pasta, com `.json` no fim do endereço, como em `/lang/pt.json`, porque é também um sobrenome: `/usuarios/ana-lang` é um dado. Em cada pedaço, só conta o que vem antes do `;`, e o `lang` e o `.json` só contam em minúsculas. Em 1.084 arquivos de tradução só com textos, de 1.005 repositórios públicos, com o endereço deduzido da pasta, a regra pega 919. Com o `lang` solto, pegaria 943.
+- **Um formulário recusado:** numa resposta 400 ou 422, o valor de cada chave da raiz, em texto ou numa lista de textos. É a forma do [Django REST](https://github.com/encode/django-rest-framework/blob/bf3505db9ee4c4233f5054692ba39d922f659c1f/docs/api-guide/exceptions.md#L39-L47) e do [gerador de API do Rails](https://github.com/rails/rails/blob/f711a8aa19236f03863f76234e0e0654c3a8c2f3/railties/lib/rails/generators/rails/scaffold_controller/templates/api_controller.rb.tt#L24).
+
+**O que se perde:** ali, qualquer valor com espaço ou sem algarismo passa calado, como `flamengo`, `flamengo 81` ou um e-mail sem número. Um dado em `/locales/7`, em que `locales` são lojas, ou em `/empresas/acme-translations`, também se perde, se o corpo só tem textos. Numa tradução, um e-mail sem número usado como nome de chave também passa calado. Num formulário recusado, ele continua sendo achado.
+
+**O que ainda sai à toa:**
+
+- Uma tradução em outro endereço, como `/messages/pt.json`, ou num pacote com a versão no endereço, como `/npm/@acme/locales@2.1.0/pt.json`. Nenhum dos 1.084 endereços medidos tem um `@`.
+- Uma tradução com um número, um booleano ou um `null` no corpo.
+- Uma chave dentro de um item de lista, como em `{"campos": [{"password": "Senha"}]}`, porque [um item de lista volta a contar como dado](adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+- Um erro dentro de outro objeto, como `{"conta": {"password": ["Obrigatório"]}}`.
+
 ## O que vale para todos
 
 - **Cada framework tem um nome próprio no HTML:** o atributo, o `id` ou a variável acima. No Inertia, ele não basta: o extrator exige também o tipo `application/json` na tag, ou `{` e `"component"` no atributo. No Livewire, basta o atributo `wire:snapshot`, visto no lab com a 3.8.15 e a 4.4.13. No Next.js com Pages Router, o extrator usa só o `id` da tag `<script>`, visto no lab com a 16.5.3. No Nuxt, basta o `id` ou o `data-nuxt-data`, vistos com a 3.21.11 e a 4.7.1. Nos outros, nenhum lab conferiu ainda. O nome do RSC é diferente em cada framework, e o formato é o mesmo.

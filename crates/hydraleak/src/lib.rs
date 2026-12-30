@@ -29,6 +29,7 @@ pub mod outcome;
 pub mod places;
 pub mod response;
 pub mod rules;
+mod text_of_the_screen;
 pub mod unread_framework;
 mod value_pattern;
 pub mod visible_text;

@@ -19,6 +19,13 @@ enum Surroundings {
     TextOfTheScreen,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OnTheScreen {
+    Nothing,
+    FirstLevel,
+    Everything,
+}
+
 struct SeenStep {
     around: Surroundings,
     is_data: OnceCell<bool>,
@@ -58,6 +65,27 @@ impl<'r> PageSearch<'r> {
         content: &Value,
         data_starts_at: &[&[&str]],
     ) -> Result<Vec<Finding<'r>>, Unreadable> {
+        self.find(content, data_starts_at, OnTheScreen::Nothing)
+    }
+
+    pub(crate) fn find_in_an_answer(
+        &mut self,
+        content: &Value,
+        on_the_screen: OnTheScreen,
+    ) -> Result<Vec<Finding<'r>>, Unreadable> {
+        self.find(content, &[], on_the_screen)
+    }
+
+    fn find(
+        &mut self,
+        content: &Value,
+        data_starts_at: &[&[&str]],
+        on_the_screen: OnTheScreen,
+    ) -> Result<Vec<Finding<'r>>, Unreadable> {
+        let around_the_root = match on_the_screen {
+            OnTheScreen::Nothing | OnTheScreen::FirstLevel => Surroundings::Data,
+            OnTheScreen::Everything => Surroundings::TextOfTheScreen,
+        };
         let rules = self.rules;
         let mut seen_steps: Vec<SeenStep> = Vec::new();
         let under_the_keys = pick_from_places(content, |place| {
@@ -69,15 +97,21 @@ impl<'r> PageSearch<'r> {
             let words = KeyWords::of(key);
             let around_the_key = seen_steps
                 .last()
-                .map_or(Surroundings::Data, |step| step.around);
-            let around = if rules.hold_text_of_the_screen(key, &words)
+                .map_or(around_the_root, |step| step.around);
+            let around_what_is_inside = if rules.hold_text_of_the_screen(key, &words)
                 && !place.is_on_the_way_to(data_starts_at)
             {
                 Surroundings::TextOfTheScreen
             } else {
                 around_the_key
             };
-            seen_steps.push(SeenStep::inside(around));
+            seen_steps.push(SeenStep::inside(around_what_is_inside));
+            let around = match (on_the_screen, place.depth()) {
+                (OnTheScreen::FirstLevel, 1) => Surroundings::TextOfTheScreen,
+                (OnTheScreen::Nothing | OnTheScreen::FirstLevel | OnTheScreen::Everything, _) => {
+                    around_what_is_inside
+                }
+            };
             let decoded_key = decode_percents(key);
             let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
             let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
