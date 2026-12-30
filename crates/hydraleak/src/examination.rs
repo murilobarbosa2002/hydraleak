@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::str::from_utf8;
 
 use crate::extraction::{Extraction, LeftOut, Unreadable};
@@ -100,7 +101,7 @@ fn examine_framework<'r>(
     })
 }
 
-fn decode(page: &[u8]) -> (String, Bytes) {
+fn decode(page: &[u8]) -> (Cow<'_, str>, Bytes) {
     match page {
         [0xff, 0xfe, rest @ ..] => decode_utf_16(rest, u16::from_le_bytes),
         [0xfe, 0xff, rest @ ..] => decode_utf_16(rest, u16::from_be_bytes),
@@ -109,21 +110,21 @@ fn decode(page: &[u8]) -> (String, Bytes) {
     }
 }
 
-fn decode_utf_8(page: &[u8]) -> (String, Bytes) {
+fn decode_utf_8(page: &[u8]) -> (Cow<'_, str>, Bytes) {
     match from_utf8(page) {
-        Ok(html) => (html.to_owned(), Bytes::AllRead),
+        Ok(html) => (Cow::Borrowed(html), Bytes::AllRead),
         Err(error) => {
             let bytes = if error.error_len().is_none() {
                 Bytes::LastLetterCut
             } else {
                 Bytes::SomeInvalid
             };
-            (String::from_utf8_lossy(page).into_owned(), bytes)
+            (String::from_utf8_lossy(page), bytes)
         }
     }
 }
 
-fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (String, Bytes) {
+fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (Cow<'static, str>, Bytes) {
     let pairs = page.chunks_exact(2);
     let mut bytes = if pairs.remainder().is_empty() {
         Bytes::AllRead
