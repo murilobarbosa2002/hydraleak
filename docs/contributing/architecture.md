@@ -65,7 +65,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
-| Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |
+| Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |

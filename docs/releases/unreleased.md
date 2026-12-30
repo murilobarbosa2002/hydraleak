@@ -269,8 +269,9 @@ palavra que explica o nome cala essas regras: `password_reset_url` é um endere�
 `refreshTokenPointer`, o lugar de um token numa resposta, e `id_token_signing_alg_values_supported`, os algoritmos que
 um provedor de login suporta. Um valor que não entrega nada, como nulo, mascarado, o texto `undefined`, que o superjson
 usa para um campo escondido, ou uma marca como `[REDACTED]`, posta no lugar de um segredo retirado, e um rótulo de
-tradução não são achados. Cada regra traz exemplos do que acha e do que ignora, e o arquivo inteiro é recusado se um
-deles não bate. Um achado nunca é cortado: numa página feita para esgotar a memória, o que falta é o caminho dele.
+tradução não são achados. Uma chave com espaço ou com cara de e-mail, como `Ana Lang`, não conta como de tradução, mesmo
+com a palavra `lang`. Cada regra traz exemplos do que acha e do que ignora, e o arquivo inteiro é recusado se um deles
+não bate. Um achado nunca é cortado: numa página feita para esgotar a memória, o que falta é o caminho dele.
 
 Mudar `rules/` ou `testdata/` também roda os testes no hook de commit.
 
@@ -287,7 +288,8 @@ que seja `REDACTED`, `[REDACTED]` ou `UkVEQUNURUQ=`, em maiúsculas ou minúscul
 `<redacted>`, ainda é acusada à toa. Uma chave guardada em `private_key_id` ou `encryption_key_id` também, a não ser que
 seja uma chave privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como `manualSetupKey`: em
 `setupKey` ou no desenho do QR code, ele passa. Num endereço `otpauth://`, é achado pela [forma do
-valor](#as-regras-que-olham-o-valor).
+valor](#as-regras-que-olham-o-valor). Uma senha só de letras debaixo de um nome com uma palavra de tradução e sem
+espaço, como `ana_lang`, passa, e um rótulo debaixo de `Error messages` é acusado à toa.
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.

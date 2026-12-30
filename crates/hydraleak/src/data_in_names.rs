@@ -36,7 +36,7 @@ fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
     u8::try_from(digit(high)? * 16 + digit(low)?).ok()
 }
 
-fn has_an_address(name: &str) -> bool {
+pub fn has_an_address(name: &str) -> bool {
     let is_text = |sign: char| sign.is_alphanumeric() || !sign.is_ascii();
     name.match_indices('@').any(|(at, sign)| {
         let (before, after) = (&name[..at], &name[at + sign.len()..]);

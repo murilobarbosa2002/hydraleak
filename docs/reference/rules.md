@@ -75,6 +75,10 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
   contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um
   algarismo para ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro.
+- **Uma chave com espaço ou com cara de e-mail não conta como de tradução,** mesmo que tenha uma palavra como `lang`. Em
+  `{"Ana Lang": {"password": "flamengo"}}`, a senha é achada. Debaixo de `ana_lang`, sem espaço, ela ainda passa calada.
+  O outro lado: em `{"Error messages": {"password": "Senha"}}`, o rótulo é achado à toa, se não há um `translations`
+  acima ou se há uma lista entre os dois.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
   endereço `otpauth://` também.

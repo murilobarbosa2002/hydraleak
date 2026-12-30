@@ -13,7 +13,8 @@ de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acim
 um nome com `token_pointer`, que diz onde um token está numa resposta, é calado. Depois, no mesmo dia: o que um provedor
 de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
 Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia:
-as regras que só olham o valor passam também pelo nome de cada chave.
+as regras que só olham o valor passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara
+de e-mail não faz texto de tela.
 
 ## Contexto
 
@@ -129,8 +130,7 @@ nome: `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`. Uma página assim saía como 
 - **O nome e o valor da mesma chave dão um achado só, para cada regra.** Dois sairiam em linhas iguais. O que se perde:
   o achado não diz se o dado está no nome, no valor ou nos dois.
 - **`interface_text` cala um nome sem algarismo,** se a palavra está numa chave acima dele, sem um item de lista no
-  meio. As palavras do próprio nome não contam para ele: `ana.lang@loja.exemplo` tem `lang`, e é um e-mail. Para o que
-  está debaixo dele, elas contam, e uma senha só de letras ali passa calada.
+  meio. As palavras do próprio nome não contam para ele.
 - **Os nomes que o extrator tira do conteúdo continuam de fora,** como os de `deferredProps`
   ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)).
 
@@ -181,6 +181,17 @@ CPF só com dígitos numa chave de documento.
   repeti-la.
 - **Um rótulo de tela é calado com duas condições.** A chave, ou uma acima dela, tem uma palavra de `interface_text`,
   sem um item de lista no meio. E o valor tem espaço ou não tem algarismo.
+- **Um nome com espaço, ou com um `@` como o de um e-mail, não faz texto de tela,** mesmo com uma dessas palavras. Em
+  `{"Ana Lang": {"password": "flamengo"}}`, o `lang` é de um sobrenome, e a senha passava calada. O nome é olhado sem o
+  espaço das pontas e depois de desfeita uma vez a codificação de URL, e o `@` é o dos [sinais do
+  ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Debaixo de `translations`, sem um
+  item de lista no meio, um nome assim continua dentro do texto de tela. O outro caminho para o nome de pessoa era
+  deixar como estava. Um achado falso a pessoa confere e descarta, e uma senha calada ninguém vê. O `rules.yaml` não diz
+  isso: outro programa que o leia precisa fazer o mesmo.
+- **Os outros sinais de que um nome é um dado não contam aqui.** Eles tomam por dado nomes que são mesmo de tradução,
+  como `defaultI18nKey`, um campo da API da Okta, ou um pacote com um número, como `translations-1735516800`. O que se
+  perde: o que está debaixo de um identificador com uma palavra de tela, como `cliente_1234567_lang`, ainda passa
+  calado.
 - **Um nome do framework acima dos dados não conta como tela.** O `error` e o `_errors` do topo do Nuxt guardam o corpo
   que uma API devolveu, e um e-mail nele passaria calado. O extrator diz onde os dados começam
   ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)). Um `errors` da
@@ -255,7 +266,8 @@ outro ataque.
   valor.
 - **Passam calados nas regras de nome** as senhas `0000`, `undefined` e as iguais a uma das três marcas, uma senha com
   `***` no meio, `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com
-  espaço. Também o segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como
+  espaço. O mesmo vale debaixo de um nome de pessoa ou de usuário que tenha uma palavra de tela e nenhum espaço, como
+  `ana_lang`. Também passa o segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como
   `qrCodeSvg`.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
   regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
@@ -295,6 +307,13 @@ outro ataque.
   que faz ele ser comparado duas vezes, foram 9,9. A máquina tinha outros programas rodando. O tempo cresce na proporção
   do tamanho da página.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
+- **Um rótulo debaixo de uma chave que é uma frase é acusado à toa,** se nenhuma chave acima dela é de tela ou se há um
+  item de lista entre as duas. É o caso de `{"Error messages": {"password": "Senha"}}` e de
+  `{"Password error": "Senha errada"}`. O mesmo vale para uma chave de cache com um espaço num argumento, como
+  `translations({"ns":"login form"})`, e para um nome com um idioma ou uma versão depois do `@`, como `messages@pt` e
+  `i18n@9.2.2`. Em 2026-12-30, de 53.870 nomes de chave públicos, 2.109 tinham uma palavra de `interface_text`. Desses,
+  19 tinham também um espaço: são frases de dois arquivos de tradução, e nenhuma tem uma palavra de senha, token,
+  segredo ou CPF. Nenhum tinha um `@` como o de um e-mail.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome
   de um segredo guardado em outro lugar, um `id_token_signing_alg`, um `id_token_signed_response_alg`, um

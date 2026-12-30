@@ -832,6 +832,28 @@ medium  email-value          Inertia  a.html  props.pedidos[\"…1\"]
 }
 
 #[test]
+fn a_password_under_the_name_of_a_person_is_never_a_clean_page() {
+    let folder = folder_with(
+        "under-a-person",
+        &[(
+            "a.html",
+            br#"<script data-page="app" type="application/json">
+{"component": "Clientes", "props": {"clientes": {"Ana Lang": {"password": "flamengo"}}}}
+</script></html>"#,
+        )],
+    );
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.results,
+        "\
+high    password             Inertia  a.html  props.clientes[\"Ana Lang\"].password
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+"
+    );
+}
+
+#[test]
 fn a_long_name_above_many_findings_is_compared_only_once() {
     let name = format!("{} aB3dE5fG7hJ9", "a".repeat(10_000));
     let clients = vec![r#"{"password":"a1"}"#; 40_000].join(",");
