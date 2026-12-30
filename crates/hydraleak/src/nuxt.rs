@@ -49,7 +49,13 @@ pub fn extract(html: &str) -> Extraction {
     let mut configs = Vec::new();
     read_pieces(html, |piece| match piece {
         Piece::Script(tag, list) if holds_the_data(&tag) => {
-            readings.extend(read_data(&tag, &list, &mut json, &mut unfolder));
+            let address = tag.attribute(ADDRESS_OF_THE_DATA);
+            readings.extend(read_data(
+                &list,
+                address.as_deref(),
+                &mut json,
+                &mut unfolder,
+            ));
         }
         Piece::Script(_, code) => {
             if let Some(literal) = code.trim().strip_prefix(START_OF_THE_CONFIG) {
@@ -84,15 +90,14 @@ fn holds_the_data(script: &Tag) -> bool {
 }
 
 fn read_data(
-    tag: &Tag,
     list: &str,
+    address: Option<&str>,
     json: &mut JsonReader,
     unfolder: &mut Unfolder,
 ) -> Vec<Reading> {
     match json.read(list).and_then(|list| unfolder.unfold(list)) {
         Ok(Unfolded { content, cut }) if content.is_object() => {
-            let address = tag.attribute(ADDRESS_OF_THE_DATA);
-            let payload = read_content(content, address.as_deref());
+            let payload = read_content(content, address);
             [Some(Ok(payload)), cut.map(Err)]
                 .into_iter()
                 .flatten()
