@@ -4,7 +4,8 @@
 
 Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos. Emendado
 (2026-12-29): no Livewire, o caminho é o do dado. No mesmo dia: no Nuxt também. Emendado (2026-12-30): um nome que é,
-ele mesmo, um dado sai como a posição da chave.
+ele mesmo, um dado sai como a posição da chave. No mesmo dia: as regras que olham o valor comparam o nome também como
+veio, antes de desfeita a codificação de URL.
 
 ## Contexto
 
@@ -52,7 +53,8 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   barra, por causa de nomes como `pacotes/@loja`, e depois o `[` de um endereço IPv6; 7 algarismos ou mais, sem nenhuma
   letra entre eles; um UUID; e um trecho de 12 letras ou algarismos seguidos, ou mais, com cara de sorteio. Ele tem cara
   de sorteio se troca entre letra e algarismo 4 vezes ou mais, ou se as palavras têm em média menos de 3 caracteres. O
-  nome é conferido depois de desfeita uma vez a codificação de URL, em que `%40` é `@`.
+  nome é conferido depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. O primeiro sinal olha também o
+  nome como veio: um endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito.
 - **O nome e o endereço dos dados que faltam numa página seguem a mesma regra.** O nome some inteiro, porque não tem
   posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só some o pedaço entre barras que
   tem o sinal: `/clientes/…/_payload.json`.
@@ -72,12 +74,12 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   HTML, e a ferramenta não o examina.
 - **O caminho ainda pode ter um dado que os sinais não veem:** nome de pessoa, nome de usuário, placa, passaporte, o
   CNPJ novo com letras e pontos, uma senha que parece palavra, um e-mail com o nome entre aspas ou codificado duas
-  vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)` ou `;` logo antes do `@`, um endereço IPv6 ou MAC, um
-  IPv4 com até 6 algarismos, um código de até 11 letras, um código longo partido por um sinal, como `-`, `_`, `+` ou
-  `/`, e um token só de maiúsculas ou só de minúsculas. De tokens sorteados com maiúsculas, minúsculas e algarismos,
-  passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no sorteio, passaram 15% dos de 21 letras, e de 16 letras
-  em base32, 29%. Por isso a documentação não promete que nenhum dado aparece
-  ([privacidade](../contributing/privacy.md)).
+  vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, um endereço
+  `otpauth://` com um acento sem codificar ou com um texto antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos,
+  um código de até 11 letras, um código longo partido por um sinal, como `-`, `_`, `+` ou `/`, e um token só de
+  maiúsculas ou só de minúsculas. De tokens sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12
+  letras e 3% dos de 16. Com `_` e `-` no sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por
+  isso a documentação não promete que nenhum dado aparece ([privacidade](../contributing/privacy.md)).
 - **Num endereço, um dado que tem uma barra vira dois pedaços ou mais, e cada um é conferido sozinho.** Um CNPJ em
   `/clientes/00.000.000/0000-00` sai como `/clientes/…/0000-00`. De 1.000 hashes bcrypt sorteados, 569 tinham uma barra,
   e 358 desses deixaram um pedaço à mostra, em 2026-12-30. Se nenhum pedaço tem o sinal, o dado sai inteiro, como em

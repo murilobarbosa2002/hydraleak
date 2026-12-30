@@ -327,16 +327,20 @@ mistura dois frameworks. Um teste confere que a página de fontes e o código t�
 ### As regras que olham o valor
 
 Seis regras apontam um valor pela forma dele, com qualquer nome de chave: `password-hash-value`, `private-key-value`,
-`two-factor-value`, `jwt-value`, `cpf-value` e `email-value`.
+`two-factor-value`, `jwt-value`, `cpf-value` e `email-value`. Elas apontam também um nome de chave que é, ele mesmo, o
+dado.
 
 **Por quê.** Um dado com outro nome passava calado, como o CPF das páginas do lab, numa chave `document`, uma chave
-privada em `signingKey` ou o segredo do segundo fator em `qrCodeUrl`.
+privada em `signingKey` ou o segredo do segundo fator em `qrCodeUrl`. E a página de uma aplicação que guarda os pedidos
+debaixo do e-mail do cliente saía como limpa, com o código 0.
 
 **Como funciona.** O arquivo de regras ganha `value_patterns`, com expressões regulares, e `value_check`, que confere os
 dígitos do CPF. O valor inteiro tem de casar. A chave privada é achada pelo começo do formato PEM e por 40 letras de
 base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em base64. O segredo do segundo fator é
-achado no endereço `otpauth://`, também dentro do link de um QR code. As expressões usam só o que Rust, Go e Java leem
-igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
+achado no endereço `otpauth://`, também dentro do link de um QR code. Um nome de chave passa pelas mesmas regras, como
+veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da chave, e não o nome. As
+expressões usam só o que Rust, Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência,
+a `regex-lite`.
 
 **Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
 `crates/hydraleak/src`.
@@ -344,18 +348,20 @@ igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `r
 **Limites.** O CPF só com dígitos, o valor no meio de um texto, um hash com prefixo, como o do Django, as chaves da
 Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Passa
 também um endereço `otpauth://` com acento sem codificar, com um texto antes, com um texto acentuado depois ou
-codificado duas vezes. São acusados à toa um molde de chave privada com 40 letras seguidas e um endereço de exemplo com
-16 no lugar do segredo. O e-mail da própria conta é achado, e toda página com login de um app feito com o kit do Laravel
-sai com 1.
+codificado duas vezes. Um nome de chave que só tem o dado no meio também passa. Se o nome e o valor casam com a mesma
+regra, sai um achado só, que não diz em qual dos dois o dado está. São acusados à toa um molde de chave privada com 40
+letras seguidas e um endereço de exemplo com 16 no lugar do segredo. O e-mail da própria conta é achado, e toda página
+com login de um app feito com o kit do Laravel sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
-expressão regular aceita e recusada, e os achados das páginas do lab que vazam. Fora do repositório, 8.000 expressões
-sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em Go.
+expressão regular aceita e recusada, os achados das páginas do lab que vazam e cada exemplo `found` usado como nome de
+chave. Fora do repositório, 8.000 expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e
+504, em Go.
 
 **Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
 **Para quem usa:** hash de senha, chave privada, endereço do segundo fator, JWT, CPF pontuado e e-mail são achados com
-qualquer nome de chave. A coluna da regra ficou mais larga.
+qualquer nome de chave, e também quando são o nome dela. A coluna da regra ficou mais larga.
 
 ### A regra da flag de administrador
 

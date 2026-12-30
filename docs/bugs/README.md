@@ -43,6 +43,8 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-29 | Regras | O lugar de um token numa resposta saía como o próprio token | Média | `a3db6eec` | [rules](rules.md) |
 | 2026-12-29 | Regras | O que um provedor de login suporta saía como um token | Média | `9e142c84` | [rules](rules.md) |
 | 2026-12-30 | Regras | Uma marca posta no lugar da senha saía como a senha | Média | `eabef9f1` | [rules](rules.md) |
+| 2026-12-30 | Regras | Um dado que só existia como nome de chave saía como página limpa | Média | `1929c020` | [rules](rules.md) |
+| 2026-12-30 | Regras | O segredo do segundo fator saía no caminho quando o nome tinha um acento codificado | Média | `1929c020` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

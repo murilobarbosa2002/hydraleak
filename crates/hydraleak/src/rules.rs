@@ -194,14 +194,16 @@ impl Rules {
     }
 
     pub(crate) fn take_for_data(&self, name: &str) -> bool {
-        let is_data = |name: &str| {
-            looks_like_data(name)
-                || self.list.iter().any(|rule| match &rule.target {
-                    Target::Value(shape) => shape.accepts(name),
-                    Target::Key(_) | Target::KeyWithValue(..) => false,
-                })
+        let decoded = decode_percents(name);
+        let has_a_known_shape = |text: &str| {
+            self.list.iter().any(|rule| match &rule.target {
+                Target::Value(shape) => shape.accepts(text),
+                Target::Key(_) | Target::KeyWithValue(..) => false,
+            })
         };
-        is_data(&decode_percents(name))
+        looks_like_data(decoded.as_deref().unwrap_or(name))
+            || has_a_known_shape(name)
+            || decoded.as_deref().is_some_and(has_a_known_shape)
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, words: &KeyWords) -> bool {
@@ -378,6 +380,8 @@ fn read_names(names: Vec<String>) -> Result<Vec<String>, InvalidRules> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     const VALID: &str = "
@@ -816,6 +820,15 @@ rules:
                 let in_an_address = name.replace('%', "%25").replace('/', "%2F");
                 assert!(rules.take_for_data(&name), "{}: {name}", rule.id);
                 assert!(rules.take_for_data(&in_an_address), "{in_an_address}");
+                let content = json!({name: null, in_an_address: null});
+                let found = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+                let paths: Vec<_> = found
+                    .iter()
+                    .filter(|finding| finding.rule.id == rule.id)
+                    .map(|finding| finding.path.as_deref())
+                    .collect();
+                let positions = [Some(r#"["…0"]"#), Some(r#"["…1"]"#)];
+                assert_eq!(paths, positions[..content.as_object().unwrap().len()]);
                 examples += 1;
             }
         }
