@@ -229,21 +229,31 @@ caminho aparece em todo achado, e mudar a forma dele depois quebraria o script d
 
 **Como funciona.** O caminho é escrito como `props.users[0].email`. Um nome vazio, que começa por número ou que tem
 ponto, espaço ou outro símbolo vai entre colchetes e aspas. Um caractere de controle, um invisível e um acento escrito à
-parte saem escapados. Dois lugares do mesmo payload nunca têm o mesmo caminho. Ele só é escrito quando alguém o pede:
-uma chave de 1 MB com milhões de itens dentro esgotaria a memória.
+parte saem escapados. Um nome que é, ele mesmo, um dado, como um e-mail ou um CPF, sai como a posição da chave:
+`props.clientes["…3"].password`. O mesmo vale para o nome e o endereço dos dados que faltam numa página, sem a posição.
+Dois lugares do mesmo payload nunca têm o mesmo caminho. Ele só é escrito quando alguém o pede: uma chave de 1 MB com
+milhões de itens dentro esgotaria a memória.
 
-**Onde está.** `crates/hydraleak/src/places.rs`.
+**Onde está.** `places.rs`, `data_in_names.rs`, `Rules::take_for_data`, em `rules.rs`, e `LeftOut::hiding`, em
+`extraction.rs`, todos em `crates/hydraleak/src`.
 
 **Limites.** Um caminho com mais de 127 passos é uma falha, sem resultado parcial. O tamanho de um caminho não tem
 limite, e muitos achados dentro de uma chave enorme ainda podem esgotar a memória. Uma chave repetida no mesmo objeto
-conta só com o último valor.
+conta só com o último valor. Um nome de pessoa, um nome de usuário, uma placa, um código curto e um token só de
+minúsculas usados como nome de chave ainda aparecem, e também um pedaço de um dado que tem uma barra, num endereço. Some
+também um nome útil, como uma data, e, no Nuxt, quase sempre a chave automática do `useFetch`. A posição muda se uma
+chave entra ou sai do objeto.
 
 **Testes.** Os casos de `places.rs`, com nomes hostis e todas as combinações de até três passos, e a lista exata dos
-caminhos de `props` nas quatro páginas do Inertia, em `tests/extractors.rs`.
+caminhos de `props` nas quatro páginas do Inertia, em `tests/extractors.rs`. Quatro dos cinco sinais têm um teste para
+cada limite, em `data_in_names.rs`. O das regras de valor é testado em `rules.rs`, com cada exemplo `found` delas.
+`tests/saved_pages.rs` confere, nos dois formatos, que um e-mail e um CPF não saem no caminho, e que um e-mail, um CPF e
+o segredo de um segundo fator não saem nos dados que faltam.
 
 **Referências.** [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
-**Para quem usa:** cada achado diz onde o dado está, como `props.users[0].email`.
+**Para quem usa:** cada achado diz onde o dado está, como `props.users[0].email`. Se o nome da chave parece um dado, sai
+a posição dela.
 
 ### As regras de nome de chave
 

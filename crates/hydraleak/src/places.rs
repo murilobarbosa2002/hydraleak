@@ -1,13 +1,15 @@
+use std::iter;
+
 use serde_json::Value;
 
-use crate::extraction::Unreadable;
+use crate::extraction::{HIDDEN_NAME, Unreadable};
 use crate::visible_text::is_visible;
 
 pub(crate) const MOST_STEPS_IN_A_PATH: usize = 127;
 
 #[derive(Clone, Copy)]
 enum Step<'a> {
-    Key(&'a str),
+    Key { name: &'a str, position: usize },
     Item(usize),
 }
 
@@ -20,20 +22,27 @@ impl<'a> Place<'a, '_> {
     #[must_use]
     pub fn key(&self) -> Option<&'a str> {
         match self.steps.last()? {
-            Step::Key(key) => Some(key),
+            Step::Key { name, .. } => Some(name),
             Step::Item(_) => None,
         }
     }
 
     #[must_use]
     pub fn path(&self) -> String {
+        self.path_hiding(|_, _| false)
+    }
+
+    pub(crate) fn path_hiding(&self, is_data: impl Fn(usize, &str) -> bool) -> String {
         self.steps
             .iter()
             .enumerate()
-            .map(|(position, step)| match step {
-                Step::Key(key) if !is_plain_name(key) => format!("[\"{}\"]", escape(key)),
-                Step::Key(key) if position == 0 => (*key).to_owned(),
-                Step::Key(key) => format!(".{key}"),
+            .map(|(depth, step)| match step {
+                Step::Key { name, position } if is_data(depth, name) => {
+                    format!("[\"{HIDDEN_NAME}{position}\"]")
+                }
+                Step::Key { name, .. } if !is_plain_name(name) => format!("[\"{}\"]", escape(name)),
+                Step::Key { name, .. } if depth == 0 => (*name).to_owned(),
+                Step::Key { name, .. } => format!(".{name}"),
                 Step::Item(item) => format!("[{item}]"),
             })
             .collect()
@@ -46,7 +55,7 @@ impl<'a> Place<'a, '_> {
                     .steps
                     .iter()
                     .zip(*path)
-                    .all(|(step, name)| matches!(step, Step::Key(key) if key == name))
+                    .all(|(step, name)| matches!(step, Step::Key { name: key, .. } if key == name))
         })
     }
 
@@ -58,7 +67,7 @@ impl<'a> Place<'a, '_> {
         self.steps
             .iter()
             .map(|step| match step {
-                Step::Key(key) => key.len(),
+                Step::Key { name, .. } => name.len(),
                 Step::Item(_) => 0,
             })
             .sum()
@@ -82,9 +91,14 @@ fn visit_inside<'a>(
     see: &mut impl FnMut(&Place<'a, '_>),
 ) -> Result<(), Unreadable> {
     match value {
-        Value::Object(fields) => fields
-            .iter()
-            .try_for_each(|(key, value)| visit(Step::Key(key), value, steps, see)),
+        Value::Object(fields) => {
+            fields
+                .iter()
+                .enumerate()
+                .try_for_each(|(position, (name, value))| {
+                    visit(Step::Key { name, position }, value, steps, see)
+                })
+        }
         Value::Array(items) => items
             .iter()
             .enumerate()
@@ -117,14 +131,17 @@ fn is_plain_name(key: &str) -> bool {
             .all(|letter| (letter.is_alphanumeric() || letter == '_') && is_visible(letter))
 }
 
-fn escape(key: &str) -> String {
-    key.chars()
-        .map(|letter| match letter {
-            '"' | '\\' => format!("\\{letter}"),
-            _ if is_visible(letter) => letter.to_string(),
-            _ => letter.escape_unicode().to_string(),
-        })
-        .collect()
+fn escape(name: &str) -> String {
+    let (mark, rest) = match name.strip_prefix(HIDDEN_NAME) {
+        Some(rest) => (HIDDEN_NAME.escape_unicode().to_string(), rest),
+        None => (String::new(), name),
+    };
+    let rest = rest.chars().map(|letter| match letter {
+        '"' | '\\' => format!("\\{letter}"),
+        _ if is_visible(letter) => letter.to_string(),
+        _ => letter.escape_unicode().to_string(),
+    });
+    iter::once(mark).chain(rest).collect()
 }
 
 #[cfg(test)]
@@ -137,6 +154,10 @@ mod tests {
 
     fn paths_in(content: &Value) -> Vec<String> {
         pick_from_places(content, |place| Some(place.path())).unwrap()
+    }
+
+    fn key(name: &str) -> Step<'_> {
+        Step::Key { name, position: 7 }
     }
 
     fn path_of(steps: &[Step]) -> String {
@@ -217,7 +238,7 @@ mod tests {
 
     #[test]
     fn a_key_that_is_not_a_plain_name_goes_in_brackets_and_quotes() {
-        for (key, written) in [
+        for (name, written) in [
             ("email", "a.email"),
             ("remember_token", "a.remember_token"),
             ("endereço", "a.endereço"),
@@ -227,6 +248,9 @@ mod tests {
             ("", r#"a[""]"#),
             ("pedidos.index", r#"a["pedidos.index"]"#),
             ("nome completo", r#"a["nome completo"]"#),
+            ("…", r#"a["\u{2026}"]"#),
+            ("…3", r#"a["\u{2026}3"]"#),
+            ("ver mais…", r#"a["ver mais…"]"#),
             ("data-id", r#"a["data-id"]"#),
             ("ana@loja.exemplo", r#"a["ana@loja.exemplo"]"#),
             ("d'água", r#"a["d'água"]"#),
@@ -234,13 +258,13 @@ mod tests {
             (r#"diz "oi""#, r#"a["diz \"oi\""]"#),
             (r"C:\fotos", r#"a["C:\\fotos"]"#),
         ] {
-            assert_eq!(path_of(&[Step::Key("a"), Step::Key(key)]), written);
+            assert_eq!(path_of(&[key("a"), key(name)]), written);
         }
     }
 
     #[test]
     fn what_the_terminal_would_obey_or_hide_is_escaped() {
-        for (key, written) in [
+        for (name, written) in [
             ("\u{1b}[2Ksenha", r#"["\u{1b}[2Ksenha"]"#),
             ("a\r\nb\t", r#"["a\u{d}\u{a}b\u{9}"]"#),
             ("\0", r#"["\u{0}"]"#),
@@ -257,7 +281,7 @@ mod tests {
             ("senha\u{13441}", r#"["senha\u{13441}"]"#),
             ("a\u{a0}b", r#"["a\u{a0}b"]"#),
         ] {
-            assert_eq!(path_of(&[Step::Key(key)]), written);
+            assert_eq!(path_of(&[key(name)]), written);
         }
     }
 
@@ -286,7 +310,7 @@ mod tests {
             "é",
             "e\u{301}",
         ]
-        .map(Step::Key)
+        .map(key)
         .into_iter()
         .chain([0, 1, 10].map(Step::Item))
         .collect::<Vec<_>>();
@@ -301,6 +325,51 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_hidden_name_is_written_as_its_position_and_never_as_another_place() {
+        let shown = [
+            "…",
+            "…0",
+            "…1",
+            "…10",
+            "\\u{2026}0",
+            "u{2026}0",
+            "a…0",
+            "0",
+            "a",
+        ];
+        let steps: Vec<_> = shown
+            .map(|name| (key(name), false))
+            .into_iter()
+            .chain([0, 1, 10].map(|position| {
+                let name = "ana@loja.exemplo";
+                (Step::Key { name, position }, true)
+            }))
+            .chain([0, 1, 10].map(|item| (Step::Item(item), false)))
+            .collect();
+        let path_of = |chosen: &[(Step, bool)]| {
+            let steps: Vec<_> = chosen.iter().map(|(step, _)| *step).collect();
+            let place = Place {
+                steps: &steps,
+                value: &Value::Null,
+            };
+            place.path_hiding(|depth, _| chosen[depth].1)
+        };
+        let mut paths = HashSet::new();
+        for first in &steps {
+            assert!(paths.insert(path_of(&[*first])));
+            for second in &steps {
+                assert!(paths.insert(path_of(&[*first, *second])));
+                for third in &steps {
+                    let path = path_of(&[*first, *second, *third]);
+                    assert!(!path.contains("ana"), "{path}");
+                    assert!(paths.insert(path.clone()), "{path}");
+                }
+            }
+        }
+        assert!(paths.contains(r#"a["…10"][1]"#));
     }
 
     #[test]

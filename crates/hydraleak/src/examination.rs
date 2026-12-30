@@ -51,7 +51,7 @@ pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
     let mut search = PageSearch::new(rules);
     let read: Vec<_> = Framework::ALL
         .into_iter()
-        .filter_map(|framework| examine_framework(framework, &html, &mut search))
+        .filter_map(|framework| examine_framework(framework, &html, rules, &mut search))
         .collect();
     let unread = find_unread_frameworks(&html);
     let end = find_the_end_of_the_page(&html);
@@ -78,6 +78,7 @@ fn find_the_end_of_the_page(html: &str) -> EndOfThePage {
 fn examine_framework<'r>(
     framework: Framework,
     html: &str,
+    rules: &'r Rules,
     search: &mut PageSearch<'r>,
 ) -> Option<FrameworkInPage<'r>> {
     let Extraction::Recognized(readings) = framework.extract(html) else {
@@ -95,7 +96,7 @@ fn examine_framework<'r>(
     Some(FrameworkInPage {
         framework,
         payloads,
-        left_out,
+        left_out: left_out.hiding(|name| rules.take_for_data(name)),
     })
 }
 

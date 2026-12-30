@@ -270,40 +270,38 @@ fn the_leaky_pages_of_nuxt_give_these_findings() {
         .unwrap()
         .into_iter()
         .collect();
-    let of_nuxt_3 = r#"data["$fyRCa5Cs-28W6lmeGPCuxrez96sTZuH4XFNKcNIGY7ks"]"#;
-    let of_nuxt_4 = r#"data["$f2ajnhr9hb5apt"]"#;
-    let error_of_nuxt_3 = r#"_errors["$fbNdAtvMtete6I25ArZ3Llgr2tayAkzwwWIJvAKF6V3A"]"#;
-    let error_of_nuxt_4 = r#"_errors["$fqjc8ezqpeabi"]"#;
-    let server_component = "data.UserCard_xMHFn0FBrFQJVc8z6HZ7GLWezPaK3u467HocGBrTsE";
+    let fetched = r#"data["…0"]"#;
+    let failed_in_nuxt_3 = r#"_errors["…0"]"#;
+    let failed_in_nuxt_4 = r#"_errors["$fqjc8ezqpeabi"]"#;
     let state = ("state", &[("access-token", "accessToken")][..]);
     for (name, places) in [
         (
             "nuxt-3-leaky.html",
             vec![
-                (&*format!("{of_nuxt_3}.orders[0].customer"), &customer[..]),
-                (&format!("{of_nuxt_3}.user"), &user),
+                (&*format!("{fetched}.orders[0].customer"), &customer[..]),
+                (&format!("{fetched}.user"), &user),
                 state,
             ],
         ),
         (
             "nuxt-4-leaky.html",
             vec![
-                (&*format!("{of_nuxt_4}.orders[0].customer"), &customer[..]),
-                (&format!("{of_nuxt_4}.user"), &user),
+                (&*format!("{fetched}.orders[0].customer"), &customer[..]),
+                (&format!("{fetched}.user"), &user),
                 state,
             ],
         ),
         (
             "nuxt-3-failed-leaky.html",
-            vec![(&*format!("{error_of_nuxt_3}.data.data.user"), &user[..])],
+            vec![(&*format!("{failed_in_nuxt_3}.data.data.user"), &user[..])],
         ),
         (
             "nuxt-4-failed-leaky.html",
-            vec![(&*format!("{error_of_nuxt_4}.data.data.user"), &user[..])],
+            vec![(&*format!("{failed_in_nuxt_4}.data.data.user"), &user[..])],
         ),
         (
             "nuxt-4-server-component-leaky.html",
-            vec![(&*format!("{server_component}.params.props.user"), &user[..])],
+            vec![(&*format!("{fetched}.params.props.user"), &user[..])],
         ),
         (
             "nuxt-4-shared-leaky.html",

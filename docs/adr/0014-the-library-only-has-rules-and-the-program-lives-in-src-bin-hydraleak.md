@@ -69,6 +69,7 @@ crates/hydraleak/
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
   src/key_words.rs            um nome de chave partido em palavras
+  src/data_in_names.rs        os sinais de que um nome de chave é um dado
   src/value_pattern.rs        o subconjunto de expressões regulares das regras
   src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload

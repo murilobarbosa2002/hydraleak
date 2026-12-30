@@ -47,8 +47,8 @@ O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o tex
 nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
-issue que o criar, menos os limites do payload, o escape do caminho da chave e o teto dos caminhos, que já têm código,
-em `json_reader.rs`, `devalue.rs`, `places.rs` e `findings.rs`.
+issue que o criar, menos os limites do payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos
+caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs` e `findings.rs`.
 
 ### Com quem ele fala
 
@@ -86,6 +86,10 @@ em `json_reader.rs`, `devalue.rs`, `places.rs` e `findings.rs`.
 - **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
   achado deixa de ser escrito quando os nomes nele passam de 10 KiB ou os caminhos da página chegam a 10 MiB. O achado
   sai mesmo assim ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
+- **Um nome é conferido uma vez, e não a cada achado.** Saber se o nome de uma chave é um dado custa mais que
+  escrevê-lo. Com 480 mil achados debaixo de uma chave de 10 KB feita para isso, um protótipo levou 97 segundos
+  conferindo de novo a cada um, e 4 guardando a resposta, em 2026-12-29. Quem a guarda é `SeenStep`, em `findings.rs`.
+  Um teste roda uma página com 40 mil achados, que sem a resposta guardada passa do limite de tempo dele.
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
@@ -95,6 +99,10 @@ em `json_reader.rs`, `devalue.rs`, `places.rs` e `findings.rs`.
   `places.rs` e em `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No
   `jsonl`, quem escreve é o serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa
   os que vêm antes do espaço: o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
+- **Um nome de chave que o programa reconhece como um dado é trocado na biblioteca.** Quem reconhece é
+  `Rules::take_for_data`, e a troca é feita em `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Ele [não
+  reconhece todos](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
+  `Place::path` devolvem o nome como ele veio: um formato que os use, como o `wlbr`, precisa fazer a troca.
 
 ## Segredos
 

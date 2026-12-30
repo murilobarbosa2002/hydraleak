@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use hydraleak::examination::{Examination, FrameworkInPage};
-use hydraleak::extraction::Unreadable;
+use hydraleak::extraction::{HIDDEN_NAME, Unreadable};
 use hydraleak::findings::Finding;
 use hydraleak::outcome::{Outcome, Reason, Status};
 use hydraleak::rules::{Rules, Severity};
@@ -297,7 +297,8 @@ fn show_names(names: &BTreeSet<String>) -> String {
         .take(MOST_NAMES_SHOWN)
         .map(|name| escape_what_the_terminal_would_obey(name))
         .map(|name| {
-            if name.trim().is_empty() || name.len() > MOST_BYTES_OF_A_NAME_SHOWN {
+            let is_too_long = name.len() > MOST_BYTES_OF_A_NAME_SHOWN;
+            if name == HIDDEN_NAME || name.trim().is_empty() || is_too_long {
                 "(nome omitido)".to_owned()
             } else {
                 name

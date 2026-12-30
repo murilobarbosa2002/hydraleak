@@ -24,6 +24,11 @@ impl KeyWords {
         }
     }
 
+    pub fn count(&self) -> usize {
+        let starts = &self.is_word_start[..self.letters.len()];
+        starts.iter().filter(|start| **start).count()
+    }
+
     pub fn contain(&self, name: &str) -> bool {
         let letters = self.letters.as_bytes();
         (0..letters.len()).any(|start| {
@@ -84,6 +89,21 @@ mod tests {
             ("senh", "senha"),
         ] {
             assert!(!KeyWords::of(key).contain(name), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_number_and_each_piece_of_a_name_count_as_one_word() {
+        for (key, words) in [
+            ("", 0),
+            ("___", 0),
+            ("senha", 1),
+            ("defaultI18nKey", 5),
+            ("APIToken", 2),
+            ("novaSENHA_2026", 3),
+            ("Última senha", 2),
+        ] {
+            assert_eq!(KeyWords::of(key).count(), words, "{key}");
         }
     }
 

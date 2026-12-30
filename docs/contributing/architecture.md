@@ -52,7 +52,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como a lista do Nuxt vira o dado, ou os limites da montagem | `src/devalue.rs`: `Unfolder` |
 | O que é um literal JavaScript simples | `src/javascript_literal.rs`: `write_as_json` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
-| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
+| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of` |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
@@ -62,6 +62,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
+| Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
 | Que valor conta numa regra que só olha o nome, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch` |

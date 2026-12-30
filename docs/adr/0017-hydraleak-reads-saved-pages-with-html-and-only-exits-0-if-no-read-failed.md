@@ -9,7 +9,8 @@ como a de espera do Next.js, e essa contagem entra na linha final. Ainda no mesm
 conta como não lida. Emendado (2026-12-29): uma página com um componente do Livewire que carrega depois também é
 examinada em parte, e também uma página reconhecida que parece cortada. No mesmo dia: a página do Nuxt que só traz o
 endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes. Ainda
-no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada página e um resumo no fim.
+no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada página e um resumo no fim. Emendado
+(2026-12-30): o nome e o endereço dos dados que faltam saem sem o que parece um dado.
 
 ## Contexto
 
@@ -88,7 +89,9 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 | `wlbr` | Rotas e nomes de campo, nunca valores, para o `wlbr target`, do [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br). Os dois só se ligam por texto: nenhum programa chama o outro |
 
 - **No `wlbr`, na dúvida, o nome não sai.** Se um trecho do payload parece usar um dado como nome de chave, como um
-  e-mail, nenhum nome daquele trecho sai. Como reconhecer esse trecho está em aberto.
+  e-mail, nenhum nome daquele trecho sai. O caminho da chave já tem [sinais para
+  isso](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Se eles bastam para o `wlbr` está em
+  aberto.
 - **No `text`, cada achado é uma linha na saída padrão:** a severidade, a regra, o framework, o arquivo e o caminho. O
   caminho vem por último, sem alinhar nada depois dele, porque o site escolhe o tamanho. Uma linha final conta as
   páginas lidas, as examinadas em parte, as não lidas, as sem framework conhecido e os achados, também quando a conta é
@@ -172,8 +175,9 @@ HTML só traz o nome dele, em `deferredProps` ([fontes](../framework-sources.md#
 - **A mensagem mostra no máximo dez nomes de cada caso,** e quantos faltam. Um nome em branco ou com mais de 500 bytes
   na tela sai como `(nome omitido)`. Os dois números são uma escolha. O segundo era 100, e o endereço de uma rota
   comprida passava dele.
-- **O nome sai como a página o escreveu,** como já acontece no caminho da chave. Se ele tiver um e-mail, o e-mail
-  aparece.
+- **Um nome que é, ele mesmo, um dado sai como `(nome omitido)`,** e no `jsonl` como `…`. Num endereço, só o pedaço
+  entre barras que é um dado vira `…`. O que conta como dado, e o que ainda aparece, está no
+  [ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 - **Um componente do Livewire com `lazy` ou `defer` também deixa a página "examinada em parte",** com o nome dele. O que
   o `mount()` calcula e os componentes filhos não estão no HTML. Os parâmetros que ele recebeu estão, e são examinados.
   O CI de um site limpo com um desses fica vermelho, como no Inertia.

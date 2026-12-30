@@ -103,10 +103,12 @@ caminho que começa por `data.forMount` é um parâmetro de um componente que ca
 `x-intersect` ou no `x-init` da tag.
 
 No Nuxt, o caminho também é o do dado. No código-fonte, o número ao lado da chave não é o valor, e sim a posição dele na
-lista, contada do zero ([fontes](../framework-sources.md#nuxt)). O nome depois de `data`, como em
-`data["$f2ajnhr9hb5apt"]`, é o que o Nuxt deu à busca: procure por ele, ou dê o seu com `useAsyncData('conta', ...)`. Um
-`state.accessToken` está escrito como `$saccessToken`. Um caminho que começa por `config` está no outro `<script>`, em
-`window.__NUXT__.config`. O mesmo objeto em dois lugares sai uma vez só, e o conserto pode ter de ser feito nos dois.
+lista, contada do zero ([fontes](../framework-sources.md#nuxt)). O nome depois de `data` é a chave que o Nuxt deu à
+busca. Ela tem cara de sorteio, e quase sempre sai como a [posição](output.md#o-formato-text), em `data["…0"]`. Quando
+sai inteira, como em `data["$fqjc8ezqpeabi"]`, procure por ela no HTML. Com um nome seu, como em `useAsyncData('conta',
+...)`, o caminho passa a ser `data.conta`. Um `state.accessToken` está escrito como `$saccessToken`. Um caminho que
+começa por `config` está no outro `<script>`, em `window.__NUXT__.config`. O mesmo objeto em dois lugares sai uma vez
+só, e o conserto pode ter de ser feito nos dois.
 
 Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave, um token ou o segredo do segundo fator que já
 foi numa página precisa ser trocado. Não use uma credencial achada para entrar no sistema ([aspectos
