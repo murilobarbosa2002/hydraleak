@@ -193,8 +193,7 @@ impl Rules {
         names.include(key, words) && !contain_any(words, &self.unless_words)
     }
 
-    #[must_use]
-    pub fn take_for_data(&self, name: &str) -> bool {
+    pub(crate) fn take_for_data(&self, name: &str) -> bool {
         let is_data = |name: &str| {
             looks_like_data(name)
                 || self.list.iter().any(|rule| match &rule.target {
@@ -829,6 +828,7 @@ rules:
         for name in [
             "ana%40loja.exemplo",
             "529%2E982%2E247-25",
+            "jos%E9%40loja.exemplo",
             "12%3345678",
             "ana@loja.exemplo%",
         ] {

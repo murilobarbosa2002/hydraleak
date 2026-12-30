@@ -111,7 +111,9 @@ examinada em parte: conta.html: o Inertia busca depois: orders, stats
 
 Quando o dado falhou no servidor, a frase é `o Inertia não conseguiu calcular: orders`. Se a página tem mais de um caso,
 saem as frases de todos, separadas por ponto e vírgula. As que citam nomes mostram no máximo dez, e dizem quantos mais
-existem. Um nome em branco ou com mais de 500 bytes sai como `(nome omitido)`.
+existem. Um nome em branco, com mais de 500 bytes ou que parece um dado, como um e-mail, sai como `(nome omitido)`.
+Todos os que parecem um dado contam como um só. Num endereço, o pedaço que parece um dado sai como `…` ([o que não deve
+sair](output.md#o-que-não-deve-sair)).
 
 No Nuxt 4 com `payloadExtraction` em `'client'`, os dados vão no HTML, e a página conta como lida. Uma rota `swr` sem
 nenhuma busca traz o endereço do mesmo jeito, e sai em parte sem que falte nada.

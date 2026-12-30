@@ -1,6 +1,7 @@
 use crate::key_words::KeyWords;
 
-const SIGNS_BEFORE_THE_AT_OF_AN_EMAIL: [char; 5] = ['.', '_', '+', '\'', '-'];
+const SIGNS_OF_AN_EMAIL_BEFORE_THE_AT: &str = ".!#$%&'*+-=?^_`{|}~";
+const START_OF_AN_IPV6: char = '[';
 const FEWEST_DIGITS_OF_AN_IDENTIFIER: usize = 7;
 const GROUPS_OF_A_UUID: [usize; 5] = [8, 4, 4, 4, 12];
 const SHORTEST_RANDOM_TEXT: usize = 12;
@@ -33,11 +34,11 @@ fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
 }
 
 fn has_an_address(name: &str) -> bool {
+    let is_text = |sign: char| sign.is_alphanumeric() || !sign.is_ascii();
     name.match_indices('@').any(|(at, sign)| {
         let (before, after) = (&name[..at], &name[at + sign.len()..]);
-        (before.ends_with(char::is_alphanumeric)
-            || before.ends_with(SIGNS_BEFORE_THE_AT_OF_AN_EMAIL))
-            && after.starts_with(char::is_alphanumeric)
+        before.ends_with(|last| is_text(last) || SIGNS_OF_AN_EMAIL_BEFORE_THE_AT.contains(last))
+            && after.starts_with(|first| is_text(first) || first == START_OF_AN_IPV6)
     })
 }
 
@@ -96,6 +97,13 @@ mod tests {
             "ana+@loja",
             "ana'@loja",
             "ana-@loja",
+            "usuario:fraca!@loja.exemplo",
+            "usuario:fraca$@loja.exemplo",
+            "usuario:fraca=@loja.exemplo",
+            "usuario:fraca@[::1]:3000",
+            "jose\u{301}@loja.exemplo",
+            "ana\u{200b}@loja.exemplo",
+            "ana@\u{200b}loja.exemplo",
         ] {
             assert!(looks_like_data(name), "{name}");
         }
@@ -229,7 +237,8 @@ mod tests {
             "Verao2026!",
             "ABCDE-12345-FGHIJ",
             "umtokensodeminusculas",
-            "ana\u{200b}@loja.exemplo",
+            "2804:14c:bf2f:8f00::1",
+            "aa:bb:cc:dd:ee:ff",
         ] {
             assert!(!looks_like_data(name), "{name}");
         }

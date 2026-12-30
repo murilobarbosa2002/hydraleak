@@ -727,7 +727,7 @@ fn the_names_for_later_neither_command_nor_flood_the_terminal() {
         ),
         (
             vec!["users.ana@loja.exemplo.permissions".to_owned()],
-            "users.ana@loja.exemplo.permissions".to_owned(),
+            "(nome omitido)".to_owned(),
         ),
         (numbered(10), first_ten.to_owned()),
         (numbered(11), format!("{first_ten} e mais 1")),
@@ -748,6 +748,69 @@ examinada em parte: b.html: o Inertia não conseguiu calcular: {shown}
             )
         );
     }
+}
+
+#[test]
+fn no_data_used_as_a_name_or_in_an_address_comes_out_in_any_format() {
+    let clients = r#"{"component":"A","deferredProps":{"default":["pedidos.ana@loja.exemplo","otpauth://totp/Loja?secret=SEGREDODEEXEMPLO"]},
+        "props":{"clientes":{"ana@loja.exemplo":{"password":"a1"},"529.982.247-25":{"password":"a1"}}}}"#;
+    let inertia =
+        format!(r#"<script data-page="app" type="application/json">{clients}</script></html>"#);
+    let nuxt = r#"<script id="__NUXT_DATA__" type="application/json"
+        data-src="/clientes/ana%40loja.exemplo/52998224725/_payload.json">[{"path":1},"/a"]</script></html>"#;
+    let folder = folder_with(
+        "data-in-names",
+        &[("a.html", inertia.as_bytes()), ("b.html", nuxt.as_bytes())],
+    );
+    let text = examine(&folder, &["a.html", "b.html"]);
+    assert_eq!(
+        text.results,
+        "\
+high    password             Inertia  a.html  props.clientes[\"…0\"].password
+high    password             Inertia  a.html  props.clientes[\"…1\"].password
+2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high
+"
+    );
+    assert_eq!(
+        text.messages,
+        "\
+examinada em parte: a.html: o Inertia busca depois: (nome omitido)
+examinada em parte: b.html: o Nuxt busca depois: /clientes/…/…/_payload.json
+"
+    );
+    let jsonl = examine_as_json_lines(&folder, &["a.html", "b.html"]);
+    for expected in [
+        r#""key_path":"props.clientes[\"\u20260\"].password""#,
+        r#""key_path":"props.clientes[\"\u20261\"].password""#,
+        r#""names":["\u2026"]"#,
+        r#""names":["/clientes/\u2026/\u2026/_payload.json"]"#,
+    ] {
+        assert!(jsonl.results.contains(expected), "{expected}");
+    }
+    for output in [
+        &text.results,
+        &text.messages,
+        &jsonl.results,
+        &jsonl.messages,
+    ] {
+        for data in ["ana", "529", "SEGREDO"] {
+            assert!(!output.contains(data), "{output}");
+        }
+    }
+}
+
+#[test]
+fn a_long_name_above_many_findings_is_compared_only_once() {
+    let name = format!("{} aB3dE5fG7hJ9", "a".repeat(10_000));
+    let clients = vec![r#"{"password":"a1"}"#; 40_000].join(",");
+    let page = LEAK.replace(
+        r#""password""#,
+        &format!(r#""{name}":[{clients}],"password""#),
+    );
+    let folder = folder_with("long-name", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert!(answer.results.contains("  props[\"…0\"][39999].password\n"));
+    assert!(answer.results.ends_with("40001 achados: 40001 high\n"));
 }
 
 #[test]

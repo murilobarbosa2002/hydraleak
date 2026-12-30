@@ -167,6 +167,10 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
 nove primeiros, então um em cada cem números de 11 dígitos passa na conta. Por isso a regra pede os pontos e o traço. O
 caminho ajuda quem lê a decidir, e o relatório o traz.
 
+**Uma regra que só olha o valor também esconde nomes de chave.** O nome que ela acharia sai como a posição da chave
+([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências)). Confira se ela não
+acha um nome comum de campo.
+
 **A ferramenta não sabe de quem é o dado.** Numa página de perfil, o e-mail da própria conta é esperado, e o de outra
 pessoa é um vazamento. Uma página só não distingue os dois, e a descrição da regra diz isso.
 

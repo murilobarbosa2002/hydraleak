@@ -3,6 +3,9 @@ use std::fmt;
 
 use serde_json::Value;
 
+pub const HIDDEN_NAME: &str = "…";
+const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Extraction {
     AnotherFramework,
@@ -34,10 +37,37 @@ pub struct LeftOut {
 }
 
 impl LeftOut {
+    #[must_use]
+    pub(crate) fn hiding(self, is_data: impl Fn(&str) -> bool) -> Self {
+        let hide = |names: BTreeSet<String>| {
+            names
+                .iter()
+                .map(|name| hide_data_in(name, &is_data))
+                .collect()
+        };
+        Self {
+            asked_for_later: hide(self.asked_for_later),
+            failed_on_the_server: hide(self.failed_on_the_server),
+        }
+    }
+
     pub fn append(&mut self, mut other: Self) {
         self.asked_for_later.append(&mut other.asked_for_later);
         self.failed_on_the_server
             .append(&mut other.failed_on_the_server);
+    }
+}
+
+fn hide_data_in(name: &str, is_data: impl Fn(&str) -> bool) -> String {
+    let hide = |text| if is_data(text) { HIDDEN_NAME } else { text };
+    let is_an_address = !name.contains('?')
+        && STARTS_OF_AN_ADDRESS
+            .iter()
+            .any(|start| name.starts_with(start));
+    if is_an_address {
+        name.split('/').map(hide).collect::<Vec<_>>().join("/")
+    } else {
+        hide(name).to_owned()
     }
 }
 
@@ -64,6 +94,30 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_name_that_is_data_leaves_whole_and_an_address_loses_only_the_piece() {
+        for (name, shown) in [
+            ("orders", "orders"),
+            ("users.ana.permissions", "…"),
+            ("a/ana/b", "…"),
+            ("/clientes/ana/_payload.json", "/clientes/…/_payload.json"),
+            ("https://ana/a//b/", "https://…/a//b/"),
+            ("/ana", "/…"),
+            ("otpauth://ana/b", "…"),
+            ("a://b/ana/c", "…"),
+            ("https://loja.exemplo/?a=b/ana", "…"),
+        ] {
+            let names = BTreeSet::from([name.to_owned()]);
+            let left_out = LeftOut {
+                asked_for_later: names.clone(),
+                failed_on_the_server: names,
+            };
+            let hidden = left_out.hiding(|name| name.contains("ana"));
+            assert!(hidden.asked_for_later.iter().eq([shown]), "{name}");
+            assert!(hidden.failed_on_the_server.iter().eq([shown]), "{name}");
+        }
+    }
 
     #[test]
     fn debugging_a_payload_does_not_show_what_the_page_has() {

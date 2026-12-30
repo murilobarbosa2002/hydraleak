@@ -38,6 +38,10 @@ high    password             Inertia  conta.html  props.user.password
   dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
   no HTML foi examinado, e a mensagem diz o que ficou fora dele, ou que a página parece cortada.
 - **`Inertia #2`** é o segundo payload da página. O número só aparece quando há mais de um, e conta os que falharam.
+- **`props.clientes["…3"].password`** quer dizer que o nome daquela chave parece um dado, como um e-mail ou um CPF, e
+  saiu a posição dela no objeto, a partir de 0. A conta segue a ordem dos bytes do nome, e não a da página. Com o JSON
+  do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
+  comando não serve, porque o caminho não é o do JSON cru.
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
@@ -72,8 +76,10 @@ Cada linha é um objeto JSON, e o `type` diz qual:
 | `summary` | A última linha | `format`, o número do formato; `version`, a do programa; e as contas: `pages`, `read`, `partial`, `unread`, `unknown` e `findings` |
 
 - **Toda página tem uma linha,** também a que foi lida sem achado. Entre duas execuções, um achado que sumiu de uma
-  página `read` não está mais no HTML examinado. Confira que a página é a mesma: a tela de login também sai como `read`.
-  Se a página não está na segunda, ninguém a examinou.
+  página `read` não está mais naquele caminho. Se o caminho tem uma posição, como `[0]` ou `[\"\u20263\"]`, o dado pode
+  só ter mudado de lugar, porque ela muda quando um item ou uma chave entra ou sai: compare também quantos achados há de
+  cada regra. Confira que a página é a mesma: a tela de login também sai como `read`. Se a página não está na segunda,
+  ninguém a examinou.
 - **Sem a linha `summary`, o arquivo está cortado.** Um processo que para entre duas páginas deixa só linhas inteiras.
   Um arquivo vazio também pode ser um comando errado. Guarde cada execução no seu arquivo: num que junte várias, o corte
   de uma não aparece.
@@ -82,6 +88,8 @@ Cada linha é um objeto JSON, e o `type` diz qual:
 - **O `key_path` é `null`** quando o caminho é grande demais, ou quando os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
+- **Num `key_path` com `[\"\u20263\"]`,** o nome da chave parece um dado, e saiu a posição dela: `\u2026` é o `…`. O
+  mesmo sinal aparece em `names`, no lugar do nome ou do pedaço de endereço.
 - **O `framework` é um nome fixo:** `inertia`, `livewire`, `next-pages-router` ou `nuxt`.
 - **O arquivo só tem ASCII.** Um acento sai como `\u00e1`, e qualquer leitor de JSON o desfaz. O `jq` desfaz também o de
   um caractere que o terminal obedece: para mostrar um nome que veio da página, use `jq --ascii-output`.
@@ -136,8 +144,9 @@ O [`wlbr target`](https://github.com/murilobarbosa2002/wordlists-pt-br#uma-lista
 nomes de campo que estão no payload:
 
 - **Rotas e nomes de campo, sem o valor de cada campo.** Uma rota ou um nome pode ser, ele mesmo, um dado. Se um trecho
-  do payload parece usar dado como nome de chave, como um e-mail, nenhum nome daquele trecho sai. Como reconhecer esse
-  trecho está em aberto.
+  do payload parece usar dado como nome de chave, como um e-mail, nenhum nome daquele trecho sai. Se os sinais usados no
+  [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão) bastam para isso
+  está em aberto.
 - **A ligação é só por texto.** O `hydraleak` escreve, o `wlbr` lê, e nenhum dos dois chama o outro.
 - **Um achado não muda o [código de saída](command-line.md#códigos-de-saída).**
 
@@ -160,6 +169,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O valor que está na página | No formato `wlbr` | Decidido, sem código |
 | O valor que está na página | No formato `text` | Existe |
 | O valor que está na página, o tamanho ou um hash dele | No formato `jsonl` | Existe |
+| O e-mail, o CPF, o UUID ou o token que é, ele mesmo, um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
 | Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
@@ -168,12 +178,15 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 
 - **A URL,** com o token, o documento ou o `usuario:senha@` que ela levar.
 - **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
-- **O caminho da chave,** quando a aplicação usa um dado como nome de chave, como um e-mail.
+- **O caminho da chave,** quando a aplicação usa como nome de chave um dado que o programa não reconhece: um nome de
+  pessoa, um nome de usuário, uma placa, um código curto ou um token só de minúsculas. Os casos conhecidos estão no
+  [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências).
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
-- **O nome ou o endereço dos dados** de uma página examinada em parte. O nome sai na mensagem como a página o escreveu,
-  e pode ter um dado, como um e-mail. O endereço sai sem o que vem depois do `?`, e o caminho dele ainda pode ter um
-  dado, como em `/clientes/ana@loja.exemplo/_payload.json`.
+- **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite. O endereço sai sem o que vem
+  depois do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra,
+  como um CNPJ, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
+  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 

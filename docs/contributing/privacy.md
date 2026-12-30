@@ -13,8 +13,10 @@ request, commit, captura de tela e gravação do terminal.
 
 - **O achado é dado de terceiro, mesmo sem o valor.** A saída traz o arquivo (e, no plano, a URL), o framework, o
   caminho da chave, a regra e a severidade, e o valor achado não está nessa lista. A URL já diz de quem é o sistema e
-  onde está a falha. Ela pode levar um token ou um documento, e o caminho da chave também, quando o site usa um e-mail
-  como nome de chave. O mesmo vale para as rotas e os nomes de campo do formato `wlbr`
+  onde está a falha. Ela pode levar um token ou um documento. O caminho da chave também, quando o site usa um dado como
+  nome de chave: o programa troca o que reconhece, como um e-mail ou um CPF, e [ainda
+  mostra](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências) um nome de pessoa ou um
+  código curto. As rotas e os nomes de campo do formato `wlbr`, que ainda não tem código, também podem levar um dado
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **O HTML de uma página examinada é pior que o achado:** ele traz todos os valores, inclusive os que nenhuma regra
   apontou.

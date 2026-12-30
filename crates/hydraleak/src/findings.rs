@@ -1,3 +1,5 @@
+use std::cell::OnceCell;
+
 use serde_json::Value;
 
 use crate::extraction::Unreadable;
@@ -13,6 +15,20 @@ const REDACTED_IN_BASE64: &str = "UkVEQUNURUQ=";
 enum Surroundings {
     Data,
     TextOfTheScreen,
+}
+
+struct SeenStep {
+    around: Surroundings,
+    is_data: OnceCell<bool>,
+}
+
+impl SeenStep {
+    fn inside(around: Surroundings) -> Self {
+        Self {
+            around,
+            is_data: OnceCell::new(),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -41,15 +57,15 @@ impl<'r> PageSearch<'r> {
         data_starts_at: &[&[&str]],
     ) -> Result<Vec<Finding<'r>>, Unreadable> {
         let rules = self.rules;
-        let mut around_each_step = Vec::new();
+        let mut seen_steps: Vec<SeenStep> = Vec::new();
         pick_from_places(content, |place| {
-            around_each_step.truncate(place.depth() - 1);
+            seen_steps.truncate(place.depth() - 1);
             let Some(key) = place.key() else {
-                around_each_step.push(Surroundings::Data);
+                seen_steps.push(SeenStep::inside(Surroundings::Data));
                 return Vec::new();
             };
             let words = KeyWords::of(key);
-            let around = match around_each_step.last() {
+            let around = match seen_steps.last().map(|step| step.around) {
                 Some(Surroundings::TextOfTheScreen) => Surroundings::TextOfTheScreen,
                 _ if rules.hold_text_of_the_screen(&words)
                     && !place.is_on_the_way_to(data_starts_at) =>
@@ -58,7 +74,7 @@ impl<'r> PageSearch<'r> {
                 }
                 Some(Surroundings::Data) | None => Surroundings::Data,
             };
-            around_each_step.push(around);
+            seen_steps.push(SeenStep::inside(around));
             let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
             let has_shape = |text: &str, shape: &ValueShape| {
                 !(around == Surroundings::TextOfTheScreen && has_no_number(text))
@@ -84,17 +100,20 @@ impl<'r> PageSearch<'r> {
                 })
                 .map(|rule| Finding {
                     rule,
-                    path: self.write_path(place),
+                    path: self.write_path(place, &seen_steps),
                 })
                 .collect()
         })
     }
 
-    fn write_path(&mut self, place: &Place) -> Option<String> {
+    fn write_path(&mut self, place: &Place, seen_steps: &[SeenStep]) -> Option<String> {
         if self.path_bytes_left == 0 || place.bytes_of_names() > MOST_BYTES_OF_NAMES_IN_A_PATH {
             return None;
         }
-        let path = place.path();
+        let path = place.path_hiding(|depth, name| {
+            let is_data = &seen_steps[depth].is_data;
+            *is_data.get_or_init(|| self.rules.take_for_data(name))
+        });
         self.path_bytes_left = self.path_bytes_left.saturating_sub(path.len());
         Some(path)
     }
@@ -196,6 +215,47 @@ mod tests {
                 ("password", "props.user.password"),
             ]
         );
+    }
+
+    #[test]
+    fn a_name_that_is_data_comes_out_as_its_position() {
+        let content = json!({
+            "clientes": {
+                "Zeca": {"password": "a1"},
+                "ana@loja.exemplo": {"contas": [{"cpf": "a1", "52998224725": {"cpf": "a1"}}]},
+                "bia": {"password": "a1"},
+            },
+            "password de ana@loja.exemplo": "a1",
+        });
+        let paths: Vec<_> = found_in(&content)
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "clientes.Zeca.password",
+                r#"clientes["…1"].contas[0]["…0"].cpf"#,
+                r#"clientes["…1"].contas[0].cpf"#,
+                "clientes.bia.password",
+                r#"["…1"]"#,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_thousand_clients_under_their_email_give_a_thousand_places() {
+        let clients: Map<_, _> = (0..1000)
+            .map(|number| (format!("ana{number:03}@loja.exemplo"), json!({"cpf": "a1"})))
+            .collect();
+        let paths: Vec<_> = found_in(&json!({ "clientes": clients }))
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect();
+        let expected: Vec<_> = (0..1000)
+            .map(|position| format!(r#"clientes["…{position}"].cpf"#))
+            .collect();
+        assert_eq!(paths, expected);
     }
 
     #[test]
