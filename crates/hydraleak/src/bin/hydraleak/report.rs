@@ -4,7 +4,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use hydraleak::examination::{Examination, FrameworkInPage};
+use hydraleak::examination::{Examination, FrameworkInPage, LARGEST_PAGE_IN_MEBIBYTES};
 use hydraleak::extraction::{HIDDEN_NAME, Unreadable};
 use hydraleak::findings::{Finding, PATH_OF_THE_ROOT};
 use hydraleak::outcome::{Outcome, Reason, Status};
@@ -15,7 +15,7 @@ use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 use crate::EXAMINATION_FAILED;
 use crate::cli::OutputFormat;
 use crate::json_lines::{self, Cause, Line, name_of};
-use crate::reading::{LARGEST_PAGE_IN_MEBIBYTES, STANDARD_INPUT, UnreadFile};
+use crate::reading::{STANDARD_INPUT, UnreadFile};
 
 const LONGEST_SEVERITY: usize = "medium".len();
 const MOST_NAMES_SHOWN: usize = 10;

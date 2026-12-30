@@ -48,8 +48,9 @@ O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o tex
 nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
-issue que o criar, menos os limites do payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos
-caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs` e `findings.rs`.
+issue que o criar, menos os limites do payload, a leitura de um HAR, o escape do caminho da chave, a troca do nome que é
+um dado e o teto dos caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `har.rs`, `places.rs`,
+`extraction.rs` e `findings.rs`.
 
 ### Com quem ele fala
 
@@ -78,6 +79,14 @@ caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, 
   pilha de 2 MiB, em 2026-12-27.
 - **Um payload enorme não é lido.** Um extrator lê no máximo 10 MiB por página, somando os payloads do framework dele.
   Um JSON hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
+- **Um arquivo HAR é lido uma resposta por vez,** em `har.rs`, até 512 MiB de arquivo, 50 MiB por corpo e 2 MiB por
+  endereço, tipo ou outro texto. Um arquivo maior é lido até o limite, e quem o leu fica sabendo que faltou. Em
+  2026-12-30, uma navegação inventada de 505 MiB pediu 5 MiB de memória. O pior caso conhecido é um arquivo com um texto
+  só, que a `serde_json` junta antes de entregar: 517 MiB residentes e 771 reservados.
+- **De um HAR, o leitor não guarda os cookies, o corpo das requisições nem o valor dos cabeçalhos,** menos o do
+  `Content-Length`, e um teste confere que não saem. O corpo e o endereço de cada resposta saem inteiros, e o `Debug`
+  não os mostra. Quem mostrar o endereço tira o `usuario:senha@` e o que vem depois do `?`, do `#` e do `;`, e lembra
+  que o caminho também pode levar um dado, como um CPF ou o token de uma troca de senha.
 - **Um payload pequeno não vira um enorme.** Na lista do Nuxt, um valor pode ser citado muitas vezes. O que é copiado
   tem um limite de 10 MiB por página, e cada citação paga antes de ser lida: um payload de 2 MiB, em que a leitura de
   uma chave repetida não pagava, levou quase três minutos, em 2026-12-29.

@@ -18,6 +18,7 @@ Convenções completas em `docs/contributing`: `architecture.md`, `design-princi
   lista vazia.
 - A biblioteca só tem regras: texto entra, dado sai. O `clippy` recusa disco, tela, rede, ambiente e relógio nela, pela
   lista do `clippy.toml`. O que requisita, lê e diz fica no programa, em `src/bin/hydraleak`, e o `main.rs` só despacha.
+  A exceção é um arquivo HAR, que o programa abre e o `har.rs` lê aos poucos.
 - A rede só é usada no programa, e só para as URLs recebidas: nenhum endereço tirado de uma página vira outra requisição
   ([ADR-0016](../../docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). O pull request que trouxer o
   cliente HTTP põe no `clippy.toml` o que nele faz requisições, porque sem isso a biblioteca o alcança.

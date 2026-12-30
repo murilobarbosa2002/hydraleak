@@ -14,6 +14,7 @@ pub mod examination;
 pub mod extraction;
 pub mod findings;
 pub mod framework;
+pub mod har;
 mod html_pieces;
 mod inertia;
 mod javascript_literal;

@@ -8,6 +8,7 @@ use crate::html_pieces::find_closing_tag;
 use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
+pub const LARGEST_PAGE_IN_MEBIBYTES: usize = 50;
 const TAG_OF_THE_WHOLE_PAGE: &[u8] = b"html";
 
 #[derive(Debug, PartialEq, Eq)]

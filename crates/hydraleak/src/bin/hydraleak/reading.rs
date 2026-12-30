@@ -2,8 +2,9 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read};
 use std::path::Path;
 
-pub const LARGEST_PAGE_IN_MEBIBYTES: u64 = 50;
-const LARGEST_PAGE: u64 = LARGEST_PAGE_IN_MEBIBYTES * 1024 * 1024;
+use hydraleak::examination::LARGEST_PAGE_IN_MEBIBYTES;
+
+const LARGEST_PAGE: usize = LARGEST_PAGE_IN_MEBIBYTES * 1024 * 1024;
 pub const STANDARD_INPUT: &str = "-";
 
 pub enum UnreadFile {
@@ -46,8 +47,10 @@ pub fn read_page(page: &Path) -> Result<Vec<u8>, UnreadFile> {
 
 fn read_up_to_the_limit(source: impl Read) -> Result<Vec<u8>, UnreadFile> {
     let mut page = Vec::new();
-    source.take(LARGEST_PAGE + 1).read_to_end(&mut page)?;
-    if page.len() as u64 > LARGEST_PAGE {
+    source
+        .take(LARGEST_PAGE as u64 + 1)
+        .read_to_end(&mut page)?;
+    if page.len() > LARGEST_PAGE {
         return Err(UnreadFile::TooLarge);
     }
     Ok(page)

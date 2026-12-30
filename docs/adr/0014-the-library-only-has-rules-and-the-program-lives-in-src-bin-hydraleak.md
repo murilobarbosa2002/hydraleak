@@ -5,6 +5,7 @@
 Aceito (2026-12-27). Emendado (2026-12-27): o proxy e as páginas simultâneas saem do que está planejado para a v0.1.
 Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem os cabeçalhos da resposta
 ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
+Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre.
 
 ## Contexto
 
@@ -46,6 +47,10 @@ deles é o lugar dos arquivos, e não a biblioteca sem disco.
 - **A rede entra no programa.** Ele baixa a página e passa à biblioteca o texto da resposta.
 - **O programa chama as regras, e elas nunca o chamam.** Quando uma regra precisa de um arquivo, como o de regras
   próprias, planejado, o programa o lê e passa o texto. Nenhuma `trait` é criada só para isso.
+- **Um arquivo HAR é lido na biblioteca, e o programa só o abre.** Ele pode ter centenas de MiB, e passar o texto
+  inteiro, como se faz com uma página, gastaria essa memória. Por isso `har.rs` recebe um `Read`, que um teste troca
+  por um texto, e entrega uma resposta por vez. Dos cabeçalhos, ele olha o nome e só lê o valor do `Content-Length`,
+  que mostra um corpo que sumiu. Um extrator continua sem receber nenhum.
 - **Um extrator não usa outro.** Cada framework tem o seu arquivo, com a mesma interface (reconhecer e extrair), e o que
   dois usam fica num módulo próprio. A interface está no
   [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
@@ -60,6 +65,7 @@ crates/hydraleak/
   src/unread_framework.rs     os frameworks conhecidos e ainda não lidos
   src/html_pieces.rs          as tags e os scripts de uma página
   src/json_reader.rs          um payload em JSON, com o limite de tamanho
+  src/har.rs                  um arquivo HAR, uma resposta por vez
   src/inertia.rs              o extrator do Inertia
   src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router

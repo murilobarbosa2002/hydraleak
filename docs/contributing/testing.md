@@ -24,7 +24,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, e que valor conta, em `findings.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, e a leitura de um HAR, em `har.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire, o do Next.js com Pages Router e o do Nuxt. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
