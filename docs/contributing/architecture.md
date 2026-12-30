@@ -57,7 +57,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of` |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
 | Como um arquivo é lido, ou o tamanho máximo dele | `src/bin/hydraleak/reading.rs`: `read_page` |
-| As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |
+| As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report`. O nome da página em cada formato é `Source`, no mesmo arquivo |
 | Os campos do `jsonl`, o código de um motivo ou o que sai escapado nele | `src/bin/hydraleak/json_lines.rs`: `Line` e `Cause` |
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |

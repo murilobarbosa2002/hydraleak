@@ -14,7 +14,7 @@ use hydraleak::rules::Rules;
 
 use crate::cli::{Cli, OutputFormat};
 use crate::reading::read_page;
-use crate::report::{Report, say_if_someone_listens};
+use crate::report::{Report, Source, say_if_someone_listens};
 
 const EXAMINATION_FAILED: u8 = 2;
 const INVALID_ARGUMENT: &str = "erro: argumento inválido; as opções estão em hydraleak --help\n\
@@ -68,9 +68,12 @@ fn examine(pages: &[PathBuf], format: OutputFormat, rules: &Rules) -> ExitCode {
     let mut report = Report::new(BufWriter::new(io::stdout().lock()), format, rules);
     let written = pages
         .iter()
-        .try_for_each(|page| match read_page(page) {
-            Ok(bytes) => report.add(page, &examine_page(&bytes, rules)),
-            Err(problem) => report.add_unread_file(page, &problem),
+        .try_for_each(|page| {
+            let source = Source::from(page.as_path());
+            match read_page(page) {
+                Ok(bytes) => report.add(&source, &examine_page(&bytes, rules)),
+                Err(problem) => report.add_unread_file(&source, &problem),
+            }
         })
         .and_then(|()| report.finish());
     if let Err(error) = written {
