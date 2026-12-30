@@ -62,6 +62,19 @@ pub enum Body {
     Read(Vec<u8>),
 }
 
+impl Response {
+    pub(crate) fn path(&self) -> &str {
+        let url = self.url.as_deref().unwrap_or_default();
+        let url = url.split(['?', '#']).next().unwrap_or_default();
+        match url.split_once("://") {
+            Some((_, from_the_host)) => from_the_host
+                .find('/')
+                .map_or("", |start| &from_the_host[start..]),
+            None => url,
+        }
+    }
+}
+
 impl Body {
     #[must_use]
     pub fn bytes(&self) -> &[u8] {

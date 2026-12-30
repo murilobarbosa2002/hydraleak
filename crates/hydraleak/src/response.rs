@@ -1,14 +1,17 @@
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-use crate::examination::{Examination, decode, examine_text};
+use crate::examination::{Examination, FrameworkInPage, decode, examine_readings, examine_text};
 use crate::extraction::Unreadable;
 use crate::findings::{Finding, PageSearch};
+use crate::framework::Framework;
 use crate::har::{Body, Response};
 use crate::html_pieces::starts_as_a_page;
+use crate::inertia;
 use crate::json_reader::JsonReader;
 use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
+use crate::nuxt;
 use crate::rules::Rules;
 use crate::whole_field::has_a_whole_field;
 
@@ -20,6 +23,7 @@ const ERROR_THAT_PROVES_NOTHING: &str = "net::ERR_ABORTED";
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResponseExamination<'r> {
     Json(Result<Vec<Finding<'r>>, Unreadable>),
+    Framework(FrameworkInPage<'r>),
     Html(Examination<'r>),
     NotRead(NotRead),
     NotExamined(Kind),
@@ -104,7 +108,7 @@ fn examine_body<'r>(
             }
         }
         if let Some(content) = content {
-            return examine_json(content, rules);
+            return examine_json(content, response, rules);
         }
     }
     if is_a_page || media_type == MediaType::Html {
@@ -169,13 +173,28 @@ fn read_json(text: &str, media_type: MediaType) -> Option<Result<Value, Unreadab
     }
 }
 
-fn examine_json(content: Result<Value, Unreadable>, rules: &Rules) -> ResponseExamination<'_> {
-    if content.as_ref().is_ok_and(livewire::is_an_update) {
+fn examine_json<'r>(
+    content: Result<Value, Unreadable>,
+    response: &Response,
+    rules: &'r Rules,
+) -> ResponseExamination<'r> {
+    let content = match content {
+        Ok(content) => content,
+        Err(reason) => return ResponseExamination::Json(Err(reason)),
+    };
+    if livewire::is_an_update(&content) {
         return ResponseExamination::NotRead(NotRead::Format(UnreadFormat::LivewireUpdate));
     }
-    ResponseExamination::Json(
-        content.and_then(|content| PageSearch::new(rules).find_in(&content, &[])),
-    )
+    let mut search = PageSearch::new(rules);
+    let (framework, readings) = if inertia::is_a_page_object(&content) {
+        (Framework::Inertia, vec![inertia::read_payload(content)])
+    } else if content.is_array() && nuxt::is_a_file_of_the_data(response.path(), ".json") {
+        (Framework::Nuxt, nuxt::read_file(content))
+    } else {
+        return ResponseExamination::Json(search.find_in(&content, &[]));
+    };
+    let examined = examine_readings(framework, readings, rules, &mut search);
+    ResponseExamination::Framework(examined)
 }
 
 fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamination<'r>> {
@@ -194,7 +213,10 @@ fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamin
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::examination::examine_page;
+    use crate::extraction::LeftOut;
     use crate::har::Messages;
+    use crate::html_pieces::{Piece, read_pieces};
 
     const CLIENT: &str = r#"{"data":[{"document":"529.982.247-25","password":"inventada-1"}]}"#;
     const IN_THE_CLIENT: &str = "json, cpf-value=data[0].document password=data[0].password";
@@ -249,6 +271,24 @@ mod tests {
         match examine_response(response, &rules) {
             ResponseExamination::Json(Ok(found)) => format!("json, {}", count(&found)),
             ResponseExamination::Json(Err(reason)) => format!("json, {reason:?}"),
+            ResponseExamination::Framework(examined) => {
+                let id = examined.framework.id();
+                let read: Result<Vec<_>, _> = examined.payloads.into_iter().collect();
+                let found = match read {
+                    Ok(read) => count(&read.into_iter().flatten().collect::<Vec<_>>()),
+                    Err(reason) => format!("{reason:?}"),
+                };
+                let LeftOut {
+                    asked_for_later,
+                    failed_on_the_server,
+                } = examined.left_out;
+                let left_out: Vec<_> = asked_for_later
+                    .into_iter()
+                    .chain(failed_on_the_server)
+                    .map(|name| format!(", falta {name}"))
+                    .collect();
+                format!("{id}, {found}{}", left_out.concat())
+            }
             ResponseExamination::Html(Examination::Recognized { read, end, .. }) => {
                 let found: Vec<_> = read
                     .into_iter()
@@ -476,6 +516,12 @@ mod tests {
                 "Framework(NuxtInJavaScript)",
             ),
             (
+                "text/javascript",
+                "/a/_payload.5f3a9C.js",
+                "export default {}",
+                "Framework(NuxtInJavaScript)",
+            ),
+            (
                 "application/x-ndjson",
                 "/a",
                 "{\"a\":1}\n{\"a\":2}",
@@ -512,6 +558,182 @@ mod tests {
             r#"{"components":{"snapshot":"a"}}"#,
         ] {
             assert_eq!(describe_body("application/json", other), "json, limpo");
+        }
+    }
+
+    const PAYLOAD_OF_NUXT: &str = "/conta/_payload.json?_b=lab";
+
+    fn examine_the_page<'r>(html: &str, rules: &'r Rules) -> FrameworkInPage<'r> {
+        let Examination::Recognized { mut read, .. } = examine_page(html.as_bytes(), rules) else {
+            panic!("a página não foi reconhecida");
+        };
+        read.remove(0)
+    }
+
+    fn text_with_the_data(html: &str, mark: &str) -> String {
+        let mut found = None;
+        read_pieces(html, |piece| match piece {
+            Piece::Script(tag, code) if tag.attribute(mark).is_some() => found = Some(code),
+            Piece::Tag(tag) => found = found.take().or(tag.attribute(mark).map(Into::into)),
+            Piece::Script(..) | Piece::CutScript(..) | Piece::CutTag(_) => {}
+        });
+        found.unwrap()
+    }
+
+    fn at(path: &str, body: &str) -> Response {
+        Response {
+            url: Some(format!("https://loja.exemplo{path}")),
+            ..response("application/json", body)
+        }
+    }
+
+    #[test]
+    fn the_json_of_inertia_gives_the_same_as_its_page() {
+        let rules = Rules::of_the_project().unwrap();
+        for html in [
+            include_str!("../../../testdata/inertia/adapter-2-leaky.html"),
+            include_str!("../../../testdata/inertia/adapter-2-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-leaky.html"),
+            include_str!("../../../testdata/inertia/adapter-2-deferred-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-rescued-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-safe.html"),
+        ] {
+            let page_object = text_with_the_data(html, "data-page");
+            let answer = at("/conta", &page_object);
+            let in_the_page = ResponseExamination::Framework(examine_the_page(html, &rules));
+            assert_eq!(examine_response(&answer, &rules), in_the_page);
+        }
+    }
+
+    #[test]
+    fn a_json_is_of_inertia_only_with_the_shape_of_its_page_object() {
+        for (body, expected) in [
+            (
+                r#"{"component":"Conta","props":{"password":"a1"},"url":"/conta","version":"1","deferredProps":{"password":["pedidos"]}}"#,
+                "inertia, password=props.password, falta pedidos",
+            ),
+            (
+                r#"{"component":"Conta","props":[],"url":"/conta","version":null}"#,
+                "inertia, limpo",
+            ),
+            (
+                r#"{"component":"Conta","props":{"error":{"password":"Obrigatória"},"flash":{"password":"a"}},"url":"/"}"#,
+                "inertia, password=props.flash.password",
+            ),
+            (
+                r#"{"component":"Conta","props":{"password":"a1"}}"#,
+                "json, password=props.password",
+            ),
+            (
+                r#"{"component":1,"props":{"password":"a1"},"url":"/"}"#,
+                "json, password=props.password",
+            ),
+            (
+                r#"{"component":"Conta","props":"a","url":"/","password":"a1"}"#,
+                "json, password=password",
+            ),
+            (
+                r#"[{"component":"Conta","props":{"password":"a1"},"url":"/"}]"#,
+                "json, password=[0].props.password",
+            ),
+        ] {
+            for media_type in ["application/json", "text/html"] {
+                assert_eq!(describe_body(media_type, body), expected, "{body}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_payload_file_of_nuxt_gives_what_the_list_in_its_page_gives() {
+        let rules = Rules::of_the_project().unwrap();
+        for html in [
+            include_str!("../../../testdata/nuxt/nuxt-3-leaky.html"),
+            include_str!("../../../testdata/nuxt/nuxt-4-leaky.html"),
+            include_str!("../../../testdata/nuxt/nuxt-4-server-component-leaky.html"),
+        ] {
+            let list = text_with_the_data(html, "data-nuxt-data");
+            let answer = at(PAYLOAD_OF_NUXT, &list);
+            let ResponseExamination::Framework(read) = examine_response(&answer, &rules) else {
+                panic!("o arquivo do Nuxt não foi reconhecido");
+            };
+            let mut in_the_page = examine_the_page(html, &rules).payloads;
+            for found in in_the_page.iter_mut().flatten() {
+                found.retain(|found| !found.path.as_deref().unwrap().starts_with("config."));
+            }
+            assert_ne!(in_the_page[0].as_ref().unwrap().as_slice(), []);
+            assert_eq!(read.payloads, in_the_page);
+            assert_eq!(read.framework.id(), "nuxt");
+        }
+    }
+
+    #[test]
+    fn a_file_written_by_the_devalue_that_nuxt_uses_is_read_with_its_paths() {
+        for (body, expected) in [
+            (
+                r#"[{"data":1,"prerenderedAt":10,"buildId":11},["ShallowReactive",2],{"cliente":3},{"id":4,"name":5,"email":6,"document":7,"password":8,"avatar":9},7,"Ana Exemplo","ana@loja.exemplo","529.982.247-25","inventada-1","\u002Fimg\u002Fana.png",1798667165000,"0b6c1d2e-1111-4222-8333-444455556666"]"#,
+                "cpf-value=data.cliente.document email-value=data.cliente.email password=data.cliente.password",
+            ),
+            (
+                r#"[{"data":1,"prerenderedAt":-1,"buildId":19},["ShallowReactive",2],{"pedidos":3},{"papeis":4,"porCpf":7,"criadoEm":11,"cupom":-1,"nulo":12,"total":13,"dono":15},["Set",5,6],"cliente","ana@loja.exemplo",["Map",8,9],"529.982.247-25",{"password":10},"inventada-1",["Date","2026-12-30T12:00:00.000Z"],null,["EmptyRef",14],"0",["Ref",16],["Reactive",17],{"apiToken":18},"token-inventado-123","0b6c1d2e-1111-4222-8333-444455556666"]"#,
+                r#"access-token=data.pedidos.dono.apiToken email-value=data.pedidos.papeis cpf-value=data.pedidos.porCpf["…0"] password=data.pedidos.porCpf["…0"].password"#,
+            ),
+            (
+                r#"[{"data":1,"prerenderedAt":-1,"buildId":3},["ShallowReactive",2],{},"0b6c1d2e-1111-4222-8333-444455556666"]"#,
+                "limpo",
+            ),
+        ] {
+            let answer = at(PAYLOAD_OF_NUXT, body);
+            assert_eq!(describe(&answer), format!("nuxt, {expected}"));
+        }
+    }
+
+    #[test]
+    fn a_list_at_the_address_of_nuxt_is_never_read_as_a_plain_json() {
+        let list = r#"[{"data":1,"prerenderedAt":5},{"conta":2},{"password":3,"token":4},"inventada-1","t1",1767052800000]"#;
+        let in_the_list = "nuxt, password=data.conta.password token=data.conta.token";
+        for (path, body, expected) in [
+            (PAYLOAD_OF_NUXT, list, in_the_list),
+            ("/_payload.json", list, in_the_list),
+            ("/_payload.json#a", list, in_the_list),
+            ("/conta/_payload.5f3a9C.json", list, in_the_list),
+            ("/_payload.json", r#"[{"data":-1}]"#, "nuxt, limpo"),
+            ("/_payload.json", "[]", "nuxt, UnexpectedShape"),
+            ("/_payload.json", r#"["a"]"#, "nuxt, UnexpectedShape"),
+            ("/_payload.json", r#"[{"data":9}]"#, "nuxt, UnexpectedShape"),
+            ("/_payload.json", r#"[{"data":1}"#, "json, CutShort"),
+            (
+                "/_payload.json",
+                r#"{"error":true,"statusCode":500,"data":{"password":"a1"}}"#,
+                "json, password=data.password",
+            ),
+            (
+                "/_payload.a/b.json",
+                r#"[{"password":2}]"#,
+                "json, password=[0].password",
+            ),
+            (
+                "/_payloads.json",
+                r#"[{"password":2}]"#,
+                "json, password=[0].password",
+            ),
+            (
+                "/_payload.pedido-7.json",
+                r#"[{"password":2}]"#,
+                "json, password=[0].password",
+            ),
+            (
+                "/a_payload.json",
+                r#"[{"password":2}]"#,
+                "json, password=[0].password",
+            ),
+            (
+                "/a?b=/_payload.json",
+                r#"[{"password":2}]"#,
+                "json, password=[0].password",
+            ),
+        ] {
+            assert_eq!(describe(&at(path, body)), expected, "{path} {body}");
         }
     }
 

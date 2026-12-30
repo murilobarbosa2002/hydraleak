@@ -16,7 +16,9 @@ request traz um framework só.
      diferentes.
    - A página pede uma parte dos dados depois, num segundo arquivo, como o `_payload.json` do Nuxt, ou numa segunda
      requisição, como o `deferredProps` do Inertia? O programa nunca a busca (ADR-0016): o extrator devolve o endereço ou
-     o nome em `left_out`, junto com o que veio no HTML, e a página sai como examinada em parte (ADR-0017).
+     o nome em `left_out`, junto com o que veio no HTML, e a página sai como examinada em parte (ADR-0017). Se essa
+     resposta tem um formato próprio, o extrator também a reconhece e lê, como o do Nuxt faz com o `_payload.json`: veja
+     o passo 5 de `extractors-and-rules.md`.
    - Que versões do framework entram, e em que versão do `hydraleak`?
    - Ele cabe na interface do ADR-0018? Se precisa de mais, como os cabeçalhos da resposta, mostre a mudança antes de
      implementar.

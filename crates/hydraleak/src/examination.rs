@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::str::from_utf8;
 
-use crate::extraction::{Extraction, LeftOut, Unreadable};
+use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
 use crate::html_pieces::find_closing_tag;
@@ -87,9 +87,20 @@ fn examine_framework<'r>(
     rules: &'r Rules,
     search: &mut PageSearch<'r>,
 ) -> Option<FrameworkInPage<'r>> {
-    let Extraction::Recognized(readings) = framework.extract(html) else {
-        return None;
-    };
+    match framework.extract(html) {
+        Extraction::AnotherFramework => None,
+        Extraction::Recognized(readings) => {
+            Some(examine_readings(framework, readings, rules, search))
+        }
+    }
+}
+
+pub(crate) fn examine_readings<'r>(
+    framework: Framework,
+    readings: Vec<Result<Payload, Unreadable>>,
+    rules: &'r Rules,
+    search: &mut PageSearch<'r>,
+) -> FrameworkInPage<'r> {
     let mut left_out = LeftOut::default();
     let payloads = readings
         .into_iter()
@@ -99,11 +110,11 @@ fn examine_framework<'r>(
             search.find_in(&payload.content, payload.data_starts_at)
         })
         .collect();
-    Some(FrameworkInPage {
+    FrameworkInPage {
         framework,
         payloads,
         left_out: left_out.hiding(|name| rules.take_for_data(name)),
-    })
+    }
 }
 
 pub(crate) fn decode(page: &[u8]) -> (Cow<'_, str>, Bytes) {

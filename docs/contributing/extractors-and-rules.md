@@ -57,7 +57,11 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    cortada. Um payload em JSON é lido com um `JsonReader`, de `json_reader.rs`, um só para a página inteira: ele tem o
    limite de tamanho e diz por que a leitura falhou. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao
    `enum` `Framework` e à lista `ALL`, em `framework.rs`. O `id` dele, que sai no `jsonl`, é o nome da pasta em
-   `testdata/`: um teste confere.
+   `testdata/`: um teste confere. Se o framework busca os dados depois num formato próprio, como o `_payload.json` do
+   Nuxt, o arquivo dele reconhece e lê também essa resposta, e `examine_json`, em `response.rs`, a manda para lá. Sem
+   um leitor, ela tem de continuar saindo como não lida. Se `media_type.rs` já a reconhece, dê a ela uma variante própria
+   em `UnreadFormat`, como a `LivewireUpdate`, em vez de apagar a linha: lida como um JSON comum, ela passaria por limpa
+   ou daria o achado com o caminho errado.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
@@ -79,6 +83,7 @@ framework manda. O HTML vai com o extrator: um teste recusa uma pasta de `testda
 | Um payload que o extrator monta, como a lista do Nuxt | Um ciclo, uma citação que dobra a cada nível, uma posição que não existe e um texto longo citado muitas vezes terminam logo. O que foi montado sai, e a falha sai ao lado |
 | Uma página que não traz um dado que ela cita | O nome sai com o payload, em `left_out`, no conjunto do que a página busca depois ou no do que falhou no servidor, e os dados que vieram continuam lá. Sem nenhum nome, os conjuntos saem vazios |
 | Uma lista de nomes que o framework usa para si, como o `deferredProps` do Inertia | Um grupo chamado `password` não é um achado. Dentro de `props`, a mesma chave é dado da aplicação, e fica |
+| A resposta que o navegador busca depois, se há leitor para ela | Ela dá os mesmos achados da página, com os mesmos caminhos. Está em `response.rs` |
 | Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |
 | Entrada qualquer, por [fuzzing](testing.md#fuzzing) (planejado) | Nenhum HTML derruba a ferramenta |
 

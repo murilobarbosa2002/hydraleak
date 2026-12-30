@@ -9,6 +9,7 @@ use crate::json_reader::JsonReader;
 const ID_OF_THE_DATA: &str = "__NUXT_DATA__";
 const ATTRIBUTE_OF_THE_DATA: &str = "data-nuxt-data";
 const ADDRESS_OF_THE_DATA: &str = "data-src";
+const FILE_OF_THE_DATA: &str = "_payload";
 pub(crate) const START_OF_THE_CONFIG: &str = "window.__NUXT__={};window.__NUXT__.config=";
 const CONFIG: &str = "config";
 const DATA: &str = "data";
@@ -50,12 +51,8 @@ pub fn extract(html: &str) -> Extraction {
     read_pieces(html, |piece| match piece {
         Piece::Script(tag, list) if holds_the_data(&tag) => {
             let address = tag.attribute(ADDRESS_OF_THE_DATA);
-            readings.extend(read_data(
-                &list,
-                address.as_deref(),
-                &mut json,
-                &mut unfolder,
-            ));
+            let list = json.read(&list);
+            readings.extend(read_data(list, address.as_deref(), &mut unfolder));
         }
         Piece::Script(_, code) => {
             if let Some(literal) = code.trim().strip_prefix(START_OF_THE_CONFIG) {
@@ -82,6 +79,23 @@ pub fn extract(html: &str) -> Extraction {
     Extraction::of(readings)
 }
 
+pub fn is_a_file_of_the_data(path: &str, extension: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or_default();
+    let hash = name
+        .strip_prefix(FILE_OF_THE_DATA)
+        .and_then(|name| name.strip_suffix(extension));
+    hash.is_some_and(|hash| {
+        hash.is_empty()
+            || hash
+                .strip_prefix('.')
+                .is_some_and(|hash| hash.bytes().all(|sign| sign.is_ascii_alphanumeric()))
+    })
+}
+
+pub fn read_file(list: Value) -> Vec<Reading> {
+    read_data(Ok(list), None, &mut Unfolder::new(TEXTS_WITH_JSON))
+}
+
 fn holds_the_data(script: &Tag) -> bool {
     script.attribute(ATTRIBUTE_OF_THE_DATA).is_some()
         || script
@@ -90,12 +104,11 @@ fn holds_the_data(script: &Tag) -> bool {
 }
 
 fn read_data(
-    list: &str,
+    list: Result<Value, Unreadable>,
     address: Option<&str>,
-    json: &mut JsonReader,
     unfolder: &mut Unfolder,
 ) -> Vec<Reading> {
-    match json.read(list).and_then(|list| unfolder.unfold(list)) {
+    match list.and_then(|list| unfolder.unfold(list)) {
         Ok(Unfolded { content, cut }) if content.is_object() => {
             let payload = read_content(content, address);
             [Some(Ok(payload)), cut.map(Err)]

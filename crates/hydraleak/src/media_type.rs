@@ -1,4 +1,5 @@
 use crate::har::{Messages, Response};
+use crate::nuxt;
 use crate::unread_framework::UnreadFramework;
 
 const SHOWN_BY_THE_PAGE: [&str; 8] = [
@@ -15,7 +16,6 @@ const RESOURCES_SHOWN_BY_THE_PAGE: [&str; 4] = ["image", "font", "media", "style
 const ERROR_OF_WHAT_IS_NOT_AN_IMAGE: &str = "net::ERR_BLOCKED_BY_ORB";
 const JSON_IN_EACH_LINE: [&str; 4] = ["ndjson", "jsonl", "json-seq", "stream+json"];
 const DATA_OF_SVELTEKIT: [&str; 2] = ["/__data.json", ".html__data.json"];
-const DATA_OF_NUXT_IN_JAVASCRIPT: &str = "/_payload.js";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaType {
@@ -60,9 +60,7 @@ impl MediaType {
         let declared = response.media_type.as_deref().unwrap_or_default();
         let declared = declared.to_ascii_lowercase();
         let name = declared.split(';').next().unwrap_or_default().trim();
-        let url = response.url.as_deref().unwrap_or_default();
-        let path = url.split(['?', '#']).next().unwrap_or_default();
-        if let Some(format) = find_unread_format(name, path) {
+        if let Some(format) = find_unread_format(name, response.path()) {
             return Self::WithoutAReader(format);
         }
         if SHOWN_BY_THE_PAGE
@@ -119,7 +117,7 @@ fn find_unread_format(name: &str, path: &str) -> Option<UnreadFormat> {
         "text/sveltekit-data" => UnreadFramework::SvelteKit,
         "application/json+devalue" => UnreadFramework::Astro,
         _ if DATA_OF_SVELTEKIT.iter().any(|end| path.ends_with(end)) => UnreadFramework::SvelteKit,
-        _ if path.ends_with(DATA_OF_NUXT_IN_JAVASCRIPT) => UnreadFramework::NuxtInJavaScript,
+        _ if nuxt::is_a_file_of_the_data(path, ".js") => UnreadFramework::NuxtInJavaScript,
         _ => {
             return JSON_IN_EACH_LINE
                 .iter()
