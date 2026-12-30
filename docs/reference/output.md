@@ -41,7 +41,8 @@ high    password             Inertia  conta.html  props.user.password
 - **`props.clientes["…3"].password`** quer dizer que o nome daquela chave parece um dado, como um e-mail ou um CPF, e
   saiu a posição dela no objeto, a partir de 0. A conta segue a ordem dos bytes do nome, e não a da página. Com o JSON
   do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
-  comando não serve, porque o caminho não é o do JSON cru.
+  comando não serve, porque o caminho não é o do JSON cru. Se o caminho acaba na posição e a regra termina em `-value`, o
+  dado é o nome da chave, o valor dela ou os dois.
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.

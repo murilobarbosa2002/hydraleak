@@ -12,7 +12,8 @@ o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por
 de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela, e
 um nome com `token_pointer`, que diz onde um token está numa resposta, é calado. Depois, no mesmo dia: o que um provedor
 de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
-Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome.
+Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia:
+as regras que só olham o valor passam também pelo nome de cada chave.
 
 ## Contexto
 
@@ -111,6 +112,27 @@ Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToke
   [OpenSSH](https://github.com/openssh/openssh-portable/blob/V_10_0_P1/sshkey.c#L72) e o
   [PGP](https://www.rfc-editor.org/rfc/rfc9580). A do endereço do segundo fator, no mesmo dia: a [documentação do Google
   Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format).
+
+### O dado que é o nome da chave
+
+Uma aplicação pode guardar os pedidos num objeto em que a chave é o e-mail do cliente, e então o e-mail só existe no
+nome: `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`. Uma página assim saía como limpa.
+
+- **As regras que só olham o valor passam também pelo nome de cada chave,** com a mesma severidade. O caminho do achado
+  é o da própria chave, e nele sai a posição no lugar do nome
+  ([ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão)). O `rules.yaml` não diz isso:
+  outro programa que o leia precisa fazer o mesmo.
+- **O nome inteiro tem de ter a forma,** como um valor. Ele é comparado como veio e também depois de desfeita uma vez a
+  codificação de URL, porque `ana%40loja.exemplo` é um e-mail e o caminho já esconde esse nome. Só a forma decodificada
+  não basta: em `otpauth://totp/Caf%C3%A9?secret=...`, o acento que aparece não cabe na expressão, que só aceita ASCII.
+  O que se perde: um valor só é comparado como veio, e `ana%40loja.exemplo` num valor passa calado.
+- **O nome e o valor da mesma chave dão um achado só, para cada regra.** Dois sairiam em linhas iguais. O que se perde:
+  o achado não diz se o dado está no nome, no valor ou nos dois.
+- **`interface_text` cala um nome sem algarismo,** se a palavra está numa chave acima dele, sem um item de lista no
+  meio. As palavras do próprio nome não contam para ele: `ana.lang@loja.exemplo` tem `lang`, e é um e-mail. Para o que
+  está debaixo dele, elas contam, e uma senha só de letras ali passa calada.
+- **Os nomes que o extrator tira do conteúdo continuam de fora,** como os de `deferredProps`
+  ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)).
 
 ### Uma regra que olha a chave e o valor
 
@@ -260,6 +282,18 @@ outro ataque.
 - **Em Java, a expressão do segundo fator precisa de um limite de tamanho.** Quando o texto não casa, o Java tenta de
   novo a partir de cada `otpauth` e de cada `secret=`, e o tempo cresce umas oito vezes quando o texto dobra: 4 segundos
   com 15 KB e 33 com 30 KB, num texto hostil. A `regex-lite` e o Go não têm isso.
+- **Um nome de chave que só tem o dado no meio não dá achado,** como `pedidos de ana@loja.exemplo`, nem um CPF só com
+  dígitos, pelo mesmo motivo que num valor. O caminho esconde os dois, e uma página em que não haja mais nada sai com 0.
+- **Uma página com mil clientes debaixo do e-mail de cada um tem mil achados a mais,** um por cliente. Uma estrutura que
+  repete a chave repete o achado: no Nuxt, a chave de um `useAsyncData` está em `data` e em `_errors`, e um e-mail nela
+  dá dois.
+- **Um nome de chave comum quase nunca tem a forma de um dado.** Em 2026-12-30, de 53.870 nomes públicos, de contratos de
+  API, traduções e tabelas, um deu achado: um e-mail de exemplo numa tradução. Não foi medido com que frequência um site
+  usa um dado como nome de chave.
+- **Uma página feita de nomes fica mais lenta.** No mesmo dia, com 10 MiB, uma de 883 mil chaves curtas levou 2,7
+  segundos, contra 1,5 antes. Uma com um nome só, feito para gastar tempo, levou 6,2, contra 2,1. Com um `%` nesse nome,
+  que faz ele ser comparado duas vezes, foram 9,9. A máquina tinha outros programas rodando. O tempo cresce na proporção
+  do tamanho da página.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome

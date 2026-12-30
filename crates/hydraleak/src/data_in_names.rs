@@ -12,7 +12,10 @@ pub fn looks_like_data(name: &str) -> bool {
     has_an_address(name) || has_an_identifier(name) || has_a_uuid(name) || has_a_random_text(name)
 }
 
-pub fn decode_percents(name: &str) -> String {
+pub fn decode_percents(name: &str) -> Option<String> {
+    if !name.contains('%') {
+        return None;
+    }
     let mut decoded = Vec::with_capacity(name.len());
     let mut rest = name.as_bytes();
     while let [first, after @ ..] = rest {
@@ -25,7 +28,7 @@ pub fn decode_percents(name: &str) -> String {
         decoded.push(byte);
         rest = left;
     }
-    String::from_utf8_lossy(&decoded).into_owned()
+    Some(String::from_utf8_lossy(&decoded).into_owned())
 }
 
 fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
@@ -256,9 +259,11 @@ mod tests {
             ("a%zz%+1", "a%zz%+1"),
             ("%%41", "%A"),
             ("ação%E9", "ação\u{fffd}"),
-            ("", ""),
         ] {
-            assert_eq!(decode_percents(name), decoded);
+            assert_eq!(decode_percents(name).as_deref(), Some(decoded));
+        }
+        for name in ["", "pedidos", "ana@loja.exemplo"] {
+            assert_eq!(decode_percents(name), None);
         }
     }
 }

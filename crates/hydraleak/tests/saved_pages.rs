@@ -766,9 +766,11 @@ fn no_data_used_as_a_name_or_in_an_address_comes_out_in_any_format() {
     assert_eq!(
         text.results,
         "\
+medium  cpf-value            Inertia  a.html  props.clientes[\"…0\"]
 high    password             Inertia  a.html  props.clientes[\"…0\"].password
+medium  email-value          Inertia  a.html  props.clientes[\"…1\"]
 high    password             Inertia  a.html  props.clientes[\"…1\"].password
-2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high
+2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 4 achados: 2 high, 2 medium
 "
     );
     assert_eq!(
@@ -794,6 +796,36 @@ examinada em parte: b.html: o Nuxt busca depois: /clientes/…/…/_payload.json
         &jsonl.messages,
     ] {
         for data in ["ana", "529", "SEGREDO"] {
+            assert!(!output.contains(data), "{output}");
+        }
+    }
+}
+
+#[test]
+fn a_page_with_data_only_in_the_names_of_the_keys_is_never_a_clean_page() {
+    let folder = folder_with(
+        "only-in-names",
+        &[(
+            "a.html",
+            br#"<script data-page="app" type="application/json">
+{"component": "Pedidos", "props": {"pedidos": {"ana@loja.exemplo": [1, 2], "529.982.247-25": [3]}}}
+</script></html>"#,
+        )],
+    );
+    let text = examine(&folder, &["a.html"]);
+    assert_eq!(text.code, Some(1));
+    assert_eq!(
+        text.results,
+        "\
+medium  cpf-value            Inertia  a.html  props.pedidos[\"…0\"]
+medium  email-value          Inertia  a.html  props.pedidos[\"…1\"]
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 medium
+"
+    );
+    let jsonl = examine_as_json_lines(&folder, &["a.html"]);
+    assert_eq!(jsonl.code, Some(1));
+    for output in [&text.messages, &jsonl.results, &jsonl.messages] {
+        for data in ["ana", "529"] {
             assert!(!output.contains(data), "{output}");
         }
     }

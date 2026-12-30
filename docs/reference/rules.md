@@ -39,8 +39,8 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
 
-**As que terminam em `-value` olham o valor,** com qualquer nome de chave. A `admin-flag` olha o nome inteiro e o valor.
-As outras olham o nome.
+**As que terminam em `-value` olham o valor,** com qualquer nome de chave, e também o próprio nome, quando ele é o dado.
+A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados.
 - **Uma palavra que explica o nome cala as regras que olham o nome.** `password_reset_url` é um endereço, e
@@ -61,6 +61,12 @@ As outras olham o nome.
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
   `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa
   calado.
+- **Um dado que é o nome da chave também é achado.** Em `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`, a `email-value`
+  aponta `pedidos["…0"]`, e o e-mail não sai. O nome inteiro tem de ter a forma, como está na página ou depois de
+  desfeita uma vez a codificação de URL, em que `%40` é `@`. `pedidos de ana@loja.exemplo` não é achado, nem um CPF só
+  com dígitos. Se houver um achado debaixo deles, os dois saem no caminho como a posição. Se o valor da mesma chave casa
+  com a mesma regra, o achado é um só. No Nuxt, a chave de um `useAsyncData` que é um dado sai duas vezes, em `data` e em
+  `_errors`.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined`, uma marca
   posta no lugar do segredo (`REDACTED`, `[REDACTED]` e `UkVEQUNURUQ=`, que é a primeira em base64) ou um texto
   mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a
@@ -68,7 +74,7 @@ As outras olham o nome.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
   contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um
-  algarismo para ele deixar de ser um rótulo.
+  algarismo para ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
   endereço `otpauth://` também.
@@ -82,8 +88,14 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 
 **Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
 
-Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página, procure pelo último nome
-do caminho, como `password`, e responda:
+Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página e procure pelo último nome
+do caminho, como `password`.
+
+Se o caminho acaba numa posição, como `props.pedidos["…1"]`, e a regra termina em `-value`, o dado é o nome da chave, o
+valor dela ou os dois. No Inertia e no Next.js, a [saída](output.md#o-formato-text) mostra como voltar ao nome. No
+Livewire e no Nuxt, procure no código-fonte a forma que a regra descreve, como um `@`.
+
+Depois, responda:
 
 1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` ou um `secret_key_id` pode
    ser só o identificador, um `tokenSecret` pode ser o nome de um segredo guardado em outro lugar, um JWT pode ser uma

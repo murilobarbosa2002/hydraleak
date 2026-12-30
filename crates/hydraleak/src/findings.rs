@@ -2,6 +2,7 @@ use std::cell::OnceCell;
 
 use serde_json::Value;
 
+use crate::data_in_names::decode_percents;
 use crate::extraction::Unreadable;
 use crate::key_words::KeyWords;
 use crate::places::{Place, pick_from_places};
@@ -65,21 +66,20 @@ impl<'r> PageSearch<'r> {
                 return Vec::new();
             };
             let words = KeyWords::of(key);
-            let around = match seen_steps.last().map(|step| step.around) {
-                Some(Surroundings::TextOfTheScreen) => Surroundings::TextOfTheScreen,
-                _ if rules.hold_text_of_the_screen(&words)
-                    && !place.is_on_the_way_to(data_starts_at) =>
-                {
-                    Surroundings::TextOfTheScreen
-                }
-                Some(Surroundings::Data) | None => Surroundings::Data,
+            let around_the_key = seen_steps
+                .last()
+                .map_or(Surroundings::Data, |step| step.around);
+            let around = if rules.hold_text_of_the_screen(&words)
+                && !place.is_on_the_way_to(data_starts_at)
+            {
+                Surroundings::TextOfTheScreen
+            } else {
+                around_the_key
             };
             seen_steps.push(SeenStep::inside(around));
+            let decoded_key = decode_percents(key);
+            let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
             let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
-            let has_shape = |text: &str, shape: &ValueShape| {
-                !(around == Surroundings::TextOfTheScreen && has_no_number(text))
-                    && shape.accepts(text)
-            };
             rules
                 .each()
                 .filter(|rule| match &rule.target {
@@ -87,13 +87,21 @@ impl<'r> PageSearch<'r> {
                         is_named_in(names)
                             && holds(place.value, &|value| gives_something_away(value, around))
                     }
-                    Target::Value(shape) => holds(place.value, &|value| {
-                        value.as_str().is_some_and(|text| has_shape(text, shape))
-                    }),
+                    Target::Value(shape) => {
+                        ways_to_read_the_key
+                            .into_iter()
+                            .flatten()
+                            .any(|text| has_shape(text, around_the_key, shape))
+                            || holds(place.value, &|value| {
+                                value
+                                    .as_str()
+                                    .is_some_and(|text| has_shape(text, around, shape))
+                            })
+                    }
                     Target::KeyWithValue(names, shape) => {
                         is_named_in(names)
                             && holds(place.value, &|value| match value.as_str() {
-                                Some(text) => has_shape(text, shape),
+                                Some(text) => has_shape(text, around, shape),
                                 None => shape.accepts(&value.to_string()),
                             })
                     }
@@ -125,6 +133,10 @@ fn holds(value: &Value, is_wanted: &impl Fn(&Value) -> bool) -> bool {
         Value::Array(items) => items.iter().any(|item| holds(item, is_wanted)),
         Value::Bool(_) | Value::Number(_) | Value::String(_) => is_wanted(value),
     }
+}
+
+fn has_shape(text: &str, around: Surroundings, shape: &ValueShape) -> bool {
+    !(around == Surroundings::TextOfTheScreen && has_no_number(text)) && shape.accepts(text)
 }
 
 fn gives_something_away(value: &Value, around: Surroundings) -> bool {
@@ -235,6 +247,7 @@ mod tests {
             paths,
             [
                 "clientes.Zeca.password",
+                r#"clientes["…1"]"#,
                 r#"clientes["…1"].contas[0]["…0"].cpf"#,
                 r#"clientes["…1"].contas[0].cpf"#,
                 "clientes.bia.password",
@@ -253,7 +266,8 @@ mod tests {
             .map(|(_, path)| path)
             .collect();
         let expected: Vec<_> = (0..1000)
-            .map(|position| format!(r#"clientes["…{position}"].cpf"#))
+            .map(|position| format!(r#"clientes["…{position}"]"#))
+            .flat_map(|client| [client.clone(), format!("{client}.cpf")])
             .collect();
         assert_eq!(paths, expected);
     }
@@ -991,6 +1005,120 @@ rules:
     }
 
     #[test]
+    fn data_that_is_only_the_name_of_a_key_is_found_in_the_place_of_the_key() {
+        let content = json!({
+            "acessos": [object(HASH.to_owned(), json!(null)), {" ana@loja.exemplo\n": {}}],
+            "pedidos": {"ana@loja.exemplo": [1, 2], "529.982.247-25": [3], "bia": [4]},
+        });
+        let found = found_in(&content);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(rule, path)| (rule.as_str(), path.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("password-hash-value", r#"acessos[0]["…0"]"#),
+                ("email-value", r#"acessos[1]["…0"]"#),
+                ("cpf-value", r#"pedidos["…0"]"#),
+                ("email-value", r#"pedidos["…1"]"#),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_same_rule_in_a_name_and_in_its_value_gives_one_finding() {
+        let content = json!({
+            "a": {"ana@loja.exemplo": ["bia@loja.exemplo"]},
+            "b": {"ana@loja.exemplo": "529.982.247-25"},
+        });
+        let found = found_in(&content);
+        let found: Vec<_> = found
+            .iter()
+            .map(|(rule, path)| (rule.as_str(), path.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("email-value", r#"a["…0"]"#),
+                ("cpf-value", r#"b["…0"]"#),
+                ("email-value", r#"b["…0"]"#),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_name_is_decoded_once_before_the_rules_look_at_it_and_a_value_is_not() {
+        for name in ["ana%40loja.exemplo", "529%2E982%2e247%2D25"] {
+            let as_a_name = object(name.to_owned(), json!(null));
+            assert_eq!(found_in(&as_a_name).len(), 1, "{name}");
+            assert!(!is_found(&json!({ "campo": name })), "{name}");
+        }
+        assert!(!is_found(&json!({"ana%2540loja.exemplo": null})));
+    }
+
+    #[test]
+    fn a_name_that_loses_its_shape_when_decoded_is_found_as_it_came_and_never_shown() {
+        for name in [
+            "otpauth://totp/Caf%C3%A9:ana?secret=SEGREDODEEXEMPLO",
+            "otpauth://totp/Caf%C3%A9:ana%40loja.exemplo?secret=SEGREDODEEXEMPLO",
+            "https://qr.exemplo/?titulo=Leia%20isto&data=otpauth%3A//totp/Loja%3Fsecret%3DSEGREDODEEXEMPLO",
+        ] {
+            let found = found_in(&object(name.to_owned(), json!({"password": "a1"})));
+            let found: Vec<_> = found
+                .iter()
+                .map(|(rule, path)| (rule.as_str(), path.as_str()))
+                .collect();
+            assert_eq!(
+                found,
+                [
+                    ("two-factor-value", r#"["…0"]"#),
+                    ("password", r#"["…0"].password"#),
+                ],
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_that_only_looks_like_data_is_not_a_finding() {
+        for name in [
+            "Fale com ana@loja.exemplo",
+            "ana@localhost",
+            "pacotes/@loja",
+            "vue@3.4.1",
+            "52998224725",
+            "529.982.247-24",
+            "cliente 529.982.247-25",
+            "0b9f2c1e-7d1a-4e5b-9a53-3c1f8e2d7a60",
+            "aB3dE5fG7hJ9",
+        ] {
+            assert!(!is_found(&object(name.to_owned(), json!("a1"))), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_silent_only_if_what_is_around_its_object_is_text_of_the_screen() {
+        let around = |key: &str, name: &str| {
+            rules_that_find(&object(
+                key.to_owned(),
+                object(name.to_owned(), json!("Senha")),
+            ))
+        };
+        for name in ["ana@loja.exemplo", "ana%40loja.exemplo"] {
+            assert_eq!(around("translations", name), [""; 0], "{name}");
+        }
+        assert_eq!(around("errors", "529.982.247-25"), ["cpf-value"]);
+        for name in ["ana.lang@loja.exemplo", "error@loja.exemplo"] {
+            assert_eq!(around("clientes", name), ["email-value"], "{name}");
+        }
+        assert_eq!(
+            rules_that_find(&json!({"messages": [{"ana@loja.exemplo": null}]})),
+            ["email-value"]
+        );
+    }
+
+    #[test]
     fn a_hash_in_a_key_with_the_name_of_a_password_gives_two_findings() {
         assert_eq!(
             rules_that_find(&json!({"password": HASH})),
@@ -1021,6 +1149,10 @@ rules:
     fn a_value_under_a_label_is_found_only_if_it_does_not_look_like_text_of_the_screen() {
         assert_eq!(
             rules_that_find(&json!({"errors": {"campo": "ana@loja.exemplo"}})),
+            [""; 0]
+        );
+        assert_eq!(
+            rules_that_find(&json!({"email_placeholder": "ana@loja.exemplo"})),
             [""; 0]
         );
         assert_eq!(

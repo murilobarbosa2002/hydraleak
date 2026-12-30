@@ -128,7 +128,7 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | A regra olha | Pega | Erra quando | Exemplos |
    | --- | --- | --- | --- |
    | O nome da chave | O campo com um nome conhecido, mesmo que o valor não tenha forma própria | A palavra tem outro sentido ali | `password`, `senha`, `remember_token`, `cpf` |
-   | O valor | O dado com forma própria, com qualquer nome de chave | Um dado comum tem a mesma forma | Hash bcrypt, chave privada, endereço `otpauth://`, JWT, CPF válido, e-mail |
+   | O valor | O dado com forma própria, com qualquer nome de chave, ou quando ele é o próprio nome | Um dado comum tem a mesma forma | Hash bcrypt, chave privada, endereço `otpauth://`, JWT, CPF válido, e-mail |
    | Os dois | O nome conhecido que só interessa com certo valor | O nome é de outra coisa, e o valor bate | `is_admin` com `true` ou 1 |
 
 3. **Dê a severidade** pelo que alguém consegue fazer com aquele dado, com o [sentido de cada
@@ -167,7 +167,9 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
 nove primeiros, então um em cada cem números de 11 dígitos passa na conta. Por isso a regra pede os pontos e o traço. O
 caminho ajuda quem lê a decidir, e o relatório o traz.
 
-**Uma regra que só olha o valor também esconde nomes de chave.** O nome que ela acharia sai como a posição da chave
+**Uma regra que só olha o valor também olha o nome de cada chave.** Um nome com a forma dela [vira
+achado](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave) e sai do
+caminho, com a posição da chave no lugar
 ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências)). Confira se ela não
 acha um nome comum de campo.
 
