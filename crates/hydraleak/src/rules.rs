@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::cpf;
+use crate::data_in_names::{decode_percents, looks_like_data};
 use crate::findings::PageSearch;
 use crate::key_words::KeyWords;
 use crate::value_pattern::ValuePattern;
@@ -190,6 +191,18 @@ impl Rules {
 
     pub(crate) fn match_the_key(&self, names: &KeyNames, key: &str, words: &KeyWords) -> bool {
         names.include(key, words) && !contain_any(words, &self.unless_words)
+    }
+
+    #[must_use]
+    pub fn take_for_data(&self, name: &str) -> bool {
+        let is_data = |name: &str| {
+            looks_like_data(name)
+                || self.list.iter().any(|rule| match &rule.target {
+                    Target::Value(shape) => shape.accepts(name),
+                    Target::Key(_) | Target::KeyWithValue(..) => false,
+                })
+        };
+        is_data(&decode_percents(name))
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, words: &KeyWords) -> bool {
@@ -788,6 +801,63 @@ rules:
                     rule.id
                 );
             }
+        }
+    }
+
+    #[test]
+    fn a_name_that_a_rule_of_value_finds_is_data() {
+        let file: RulesFile = parse(RULES_OF_THE_PROJECT).unwrap();
+        let rules = Rules::of_the_project().unwrap();
+        let mut examples = 0;
+        let looks_only_at_the_value =
+            |rule: &&RuleInFile| rule.key_words.is_empty() && rule.whole_keys.is_empty();
+        for rule in file.rules.iter().filter(looks_only_at_the_value) {
+            for example in &rule.examples.found {
+                let name = example.to_string();
+                let in_an_address = name.replace('%', "%25").replace('/', "%2F");
+                assert!(rules.take_for_data(&name), "{}: {name}", rule.id);
+                assert!(rules.take_for_data(&in_an_address), "{in_an_address}");
+                examples += 1;
+            }
+        }
+        assert!(examples > 10, "{examples}");
+    }
+
+    #[test]
+    fn a_name_is_compared_with_the_percents_undone_once() {
+        let rules = Rules::of_the_project().unwrap();
+        for name in [
+            "ana%40loja.exemplo",
+            "529%2E982%2E247-25",
+            "12%3345678",
+            "ana@loja.exemplo%",
+        ] {
+            assert!(rules.take_for_data(name), "{name}");
+        }
+        for name in [
+            "ana%2540loja.exemplo",
+            "100%",
+            "desconto_%",
+            "Pedidos%20%2810%29",
+            "Loja%20%E2%80%94%20Pedidos",
+        ] {
+            assert!(!rules.take_for_data(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_a_rule_with_a_key_looks_for_is_not_data() {
+        let rules = Rules::of_the_project().unwrap();
+        for name in [
+            "password",
+            "cpf",
+            "access_token",
+            "is_admin",
+            "user.email",
+            "true",
+            "1",
+        ] {
+            assert!(!rules.take_for_data(name), "{name}");
         }
     }
 
