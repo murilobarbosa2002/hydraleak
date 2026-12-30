@@ -250,3 +250,54 @@ conhecer a forma dele.
 `what_a_login_provider_supports_is_not_a_finding_and_the_token_is`, em `crates/hydraleak/src/findings.rs`, falha sem o
 conserto. Os exemplos de `rules/rules.yaml` recusam o arquivo inteiro se uma das duas palavras sair, ou se elas virarem
 `supported`. O documento de exemplo da especificação foi passado à mão, e saiu sem achado: nenhum teste o guarda.
+
+## Uma marca posta no lugar da senha saía como a senha
+
+- **Data:** 2026-12-30
+- **Severidade:** média
+- **Commit:** `eabef9f1`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Um payload em que o servidor já tinha trocado o hash da senha por uma marca saía com um achado `high` e o código 1:
+
+```text
+$ hydraleak --html a.html
+high    password             Inertia  a.html  props.users[0].passwordHash
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+O valor é `UkVEQUNURUQ=`, que é `REDACTED` em base64. O mesmo acontecia com `REDACTED` e `[REDACTED]`.
+
+### Causa raiz
+
+A mesma da [senha que a aplicação escondeu](#uma-senha-que-a-aplicação-escondeu-saía-como-achado): a lista do que não
+conta numa regra de nome não tinha as marcas que um servidor põe no lugar do segredo. O `[REDACTED]` já era conhecido: o
+ADR-0020 o citava entre os acusados à toa, sem dizer que servidor o manda.
+
+### Como foi encontrado
+
+Ao passar pelas regras respostas inventadas no formato de APIs públicas, para planejar a leitura de um arquivo HAR (#79).
+A resposta que o Firebase dá ao restaurar a sessão era uma delas. Virou a issue #82.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, a página que protegeu a senha ficaria vermelha.
+
+### Correção
+
+`says_nothing`, em `findings.rs`, ganhou as três marcas, comparadas com o texto inteiro. O motivo de cada uma está no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome):
+duas vêm do código de um produto, e `REDACTED`, sem colchetes, de uma contagem em arquivos públicos.
+
+**O que não foi feito:** calar `<redacted>`, `[FILTERED]` e as marcas do Metabase e do Superset, nem `xxxxx`, `hidden` e
+`masked`, que podem ser a senha de verdade.
+
+**O que se perde:** uma senha igual a uma das três marcas.
+
+### Verificação
+
+`a_secret_the_server_replaced_by_a_mark_is_not_a_finding_and_the_secret_is`, em `crates/hydraleak/src/findings.rs`,
+falha sem o conserto, e também se a comparação passar a valer para um pedaço do texto. O que nada confere: a resposta de
+um Firebase ou de um Grafana de verdade, porque as duas foram lidas no código deles.

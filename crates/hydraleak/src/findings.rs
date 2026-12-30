@@ -7,6 +7,7 @@ use crate::rules::{KeyNames, Rule, Rules, Target, ValueShape};
 
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
 const MOST_BYTES_OF_PATHS_IN_A_PAGE: usize = 10 * 1024 * 1024;
+const REDACTED_IN_BASE64: &str = "UkVEQUNURUQ=";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Surroundings {
@@ -116,9 +117,18 @@ fn gives_something_away(value: &Value, around: Surroundings) -> bool {
 }
 
 fn says_nothing(text: &str) -> bool {
-    ["1", "true", "false", "null", "undefined"]
-        .iter()
-        .any(|word| text.trim().eq_ignore_ascii_case(word))
+    [
+        "1",
+        "true",
+        "false",
+        "null",
+        "undefined",
+        "REDACTED",
+        "[REDACTED]",
+        REDACTED_IN_BASE64,
+    ]
+    .iter()
+    .any(|word| text.trim().eq_ignore_ascii_case(word))
 }
 
 fn is_masked(text: &str) -> bool {
@@ -227,6 +237,40 @@ mod tests {
             json!({"value": "a1"}),
         ] {
             assert!(!is_found(&json!({"password": value})), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_secret_the_server_replaced_by_a_mark_is_not_a_finding_and_the_secret_is() {
+        for mark in [
+            "REDACTED",
+            "[REDACTED]",
+            "[Redacted]",
+            " redacted\n",
+            "UkVEQUNURUQ=",
+        ] {
+            for key in ["passwordHash", "access_token", "client_secret", "cpf"] {
+                let alone = object(key.to_owned(), json!(mark));
+                let in_a_list = object(key.to_owned(), json!([mark, null]));
+                assert!(!is_found(&alone), "{key}: {mark:?}");
+                assert!(!is_found(&in_a_list), "{key}: {mark:?} in a list");
+            }
+        }
+        for given_away in [
+            json!("REDACTED1"),
+            json!("[REDACTED] a1"),
+            json!("[FILTERED]"),
+            json!("<redacted>"),
+            json!("hidden"),
+            json!("xxxxx"),
+            json!("UkVEQUNURUQ"),
+            json!("fakeHash:salt=a1:password=REDACTED"),
+            json!(["REDACTED", "a1"]),
+        ] {
+            assert!(
+                is_found(&json!({ "passwordHash": given_away })),
+                "{given_away}"
+            );
         }
     }
 

@@ -148,8 +148,10 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | Valor com forma de chave privada | O começo do PEM e 40 letras de base64 | Um certificado, uma chave pública e um molde, como `YOUR_PRIVATE_KEY` |
    | Os dois, na flag de administrador | `is_admin: true` | `is_admin: false`, e `isAdminRoute: true`, que é de uma tela |
 
-   O valor nulo, vazio ou booleano e o rótulo de tradução são tratados igual para todas as regras que só olham o nome,
-   em `findings.rs`. Numa regra com os dois, quem diz que valor conta é a expressão regular, mas nulo, objeto e um texto
+   O valor que não entrega nada, como nulo, vazio, booleano, mascarado ou uma marca como `[REDACTED]`, e o rótulo de
+   tradução são tratados igual para todas as regras que só olham o nome, em `findings.rs`. A [lista
+   inteira](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome) não
+   está no `rules.yaml`: outro programa que o leia precisa repeti-la. Numa regra com os dois, quem diz que valor conta é a expressão regular, mas nulo, objeto e um texto
    sem algarismo debaixo de uma chave como `errors` nunca contam.
 
    Se a regra ainda acha um nome parecido, como `api_token_id`, acrescente a `unless_words` a palavra que o explica. Ela
