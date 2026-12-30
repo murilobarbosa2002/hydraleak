@@ -14,7 +14,7 @@ um nome com `token_pointer`, que diz onde um token está numa resposta, é calad
 de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
 Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia:
 as regras que só olham o valor passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara
-de e-mail não faz texto de tela.
+de e-mail não faz texto de tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado.
 
 ## Contexto
 
@@ -207,6 +207,11 @@ outro ataque.
 - **Duas regras no mesmo lugar dão dois achados,** como `password` e `password-hash-value` num hash, ou `access-token` e
   `secret` em `access_token_secret`.
 - **Uma lista dá um achado por regra,** na chave dela.
+- **Um dado na raiz de um JSON, sem nenhuma chave, também é achado,** como num JSON que é só um JWT entre aspas ou uma
+  lista de e-mails. Nenhum payload que o programa lê hoje tem essa forma. Só as regras que não pedem o nome da chave
+  valem ali. Os textos soltos numa lista na raiz dão um achado por regra, com o [caminho
+  vazio](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o que está num objeto dentro dela
+  tem o achado dele, como em `[2].email`. O `rules.yaml` não diz isso: outro programa que o leia precisa fazer o mesmo.
 - **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
   caminhos da página, somando os payloads, já chegaram a 10 MiB. O achado sai com a regra, e com o caminho ausente.
 

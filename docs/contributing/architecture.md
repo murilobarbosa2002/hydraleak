@@ -52,7 +52,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como a lista do Nuxt vira o dado, ou os limites da montagem | `src/devalue.rs`: `Unfolder` |
 | O que é um literal JavaScript simples | `src/javascript_literal.rs`: `write_as_json` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
-| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
+| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam. O que está na raiz, sem nenhuma chave, é olhado por `PageSearch`, em `src/findings.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of` |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |

@@ -5,7 +5,7 @@
 Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos. Emendado
 (2026-12-29): no Livewire, o caminho é o do dado. No mesmo dia: no Nuxt também. Emendado (2026-12-30): um nome que é,
 ele mesmo, um dado sai como a posição da chave. No mesmo dia: as regras que olham o valor comparam o nome também como
-veio, antes de desfeita a codificação de URL.
+veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem um caminho vazio.
 
 ## Contexto
 
@@ -31,6 +31,10 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **Um nome só fica solto se tem o que o Unicode chama de letra ou número, e `_`, e não começa por número.** Uma letra
   com acento conta, se for um caractere só. Os outros vão entre colchetes e aspas: `props.textos["pedidos.index"]`,
   `props["0"]`, `props[""]`.
+- **O que não está debaixo de nenhuma chave fica na raiz, e o caminho dela é vazio:** `""` no `jsonl` e `(raiz)` no
+  `text`. No `jsonl`, `null` já quer dizer que o caminho foi omitido. Só um JSON que é um texto ou uma lista com um texto
+  tem um dado assim, e nenhum payload que o programa lê hoje tem essa forma. Uma chave de nome vazio continua a sair como
+  `[""]`.
 - **No Livewire, o caminho é o do dado, e não o do JSON cru:** `data.user.password`, e não `data.user[0].password`. Ele
   escreve cada array como um par, e o `[0]` de cada nível não diz nada a quem lê o código do componente. O que se perde:
   quem abre o JSON com o `jq` precisa pôr o `[0]` de volta, ou o `[1]` na chave de um model.

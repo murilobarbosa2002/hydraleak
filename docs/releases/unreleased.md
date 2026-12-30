@@ -340,12 +340,13 @@ debaixo do e-mail do cliente saía como limpa, com o código 0.
 dígitos do CPF. O valor inteiro tem de casar. A chave privada é achada pelo começo do formato PEM e por 40 letras de
 base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em base64. O segredo do segundo fator é
 achado no endereço `otpauth://`, também dentro do link de um QR code. Um nome de chave passa pelas mesmas regras, como
-veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da chave, e não o nome. As
-expressões usam só o que Rust, Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência,
-a `regex-lite`.
+veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da chave, e não o nome. Um JSON que
+é só um texto, ou uma lista com um texto, também passa por elas, com o caminho vazio no `jsonl` e `(raiz)` no `text`:
+nenhuma página lida hoje traz um. As expressões usam só o que Rust, Go e Java leem igual, e o resto é recusado na
+leitura do arquivo. Entra uma dependência, a `regex-lite`.
 
 **Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
-`crates/hydraleak/src`.
+`crates/hydraleak/src`, e `report.rs`, no programa.
 
 **Limites.** O CPF só com dígitos, o valor no meio de um texto, um hash com prefixo, como o do Django, as chaves da
 Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Passa
@@ -357,10 +358,11 @@ com login de um app feito com o kit do Laravel sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
 expressão regular aceita e recusada, os achados das páginas do lab que vazam e cada exemplo `found` usado como nome de
-chave. Fora do repositório, 8.000 expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e
-504, em Go.
+chave. Também um dado na raiz, sozinho e numa lista, e como ele sai nos dois formatos. Fora do repositório, 8.000
+expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript, e 504, em Go.
 
-**Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+**Referências.** As emendas nos ADRs [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
+[0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
 **Para quem usa:** hash de senha, chave privada, endereço do segundo fator, JWT, CPF pontuado e e-mail são achados com
 qualquer nome de chave, e também quando são o nome dela. A coluna da regra ficou mais larga.

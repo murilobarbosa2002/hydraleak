@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use hydraleak::examination::{Examination, FrameworkInPage};
 use hydraleak::extraction::{HIDDEN_NAME, Unreadable};
-use hydraleak::findings::Finding;
+use hydraleak::findings::{Finding, PATH_OF_THE_ROOT};
 use hydraleak::outcome::{Outcome, Reason, Status};
 use hydraleak::rules::{Rules, Severity};
 use hydraleak::unread_framework::UnreadFramework;
@@ -208,7 +208,7 @@ impl<W: Write> Report<W> {
             "{:<LONGEST_SEVERITY$}  {:<rule_width$}  {framework}  {page}  {}",
             finding.rule.severity.name(),
             finding.rule.id,
-            finding.path.as_deref().unwrap_or("(caminho omitido)"),
+            show_path(finding),
             rule_width = self.longest_rule,
         )
     }
@@ -227,6 +227,14 @@ fn say_what_happened(source: &Source, status: Status, reasons: &[String]) {
         .chain((!reasons.is_empty()).then(|| reasons.join("; ")))
         .collect();
     say_if_someone_listens(&parts.join(": "));
+}
+
+fn show_path<'f>(finding: &'f Finding) -> &'f str {
+    match finding.path.as_deref() {
+        None => "(caminho omitido)",
+        Some(PATH_OF_THE_ROOT) => "(raiz)",
+        Some(path) => path,
+    }
 }
 
 pub fn say_if_someone_listens(message: &str) {
@@ -337,5 +345,44 @@ fn describe(failure: Unreadable) -> &'static str {
         Unreadable::UnexpectedShape => "forma inesperada",
         Unreadable::TooLarge => "grande demais",
         Unreadable::TooDeep => "aninhado demais",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use hydraleak::examination::EndOfThePage;
+    use hydraleak::extraction::LeftOut;
+    use hydraleak::findings::PageSearch;
+    use hydraleak::framework::Framework;
+    use serde_json::json;
+
+    use super::*;
+
+    fn write_a_finding_at_the_root(format: OutputFormat) -> String {
+        let rules = Rules::of_the_project().unwrap();
+        let found = PageSearch::new(&rules).find_in(&json!("ana@loja.exemplo"), &[]);
+        let examination = Examination::Recognized {
+            read: vec![FrameworkInPage {
+                framework: Framework::Inertia,
+                payloads: vec![found],
+                left_out: LeftOut::default(),
+            }],
+            unread: Vec::new(),
+            end: EndOfThePage::Found,
+        };
+        let mut results = Vec::new();
+        Report::new(&mut results, format, &rules)
+            .add(&Source::from(Path::new("a.html")), &examination)
+            .unwrap();
+        String::from_utf8(results).unwrap()
+    }
+
+    #[test]
+    fn a_finding_without_any_key_says_that_it_is_at_the_root() {
+        assert_eq!(
+            write_a_finding_at_the_root(OutputFormat::Text),
+            "medium  email-value          Inertia  a.html  (raiz)\n"
+        );
+        assert!(write_a_finding_at_the_root(OutputFormat::Jsonl).contains(r#""key_path":"""#));
     }
 }
