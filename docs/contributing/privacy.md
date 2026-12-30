@@ -20,8 +20,10 @@ request, commit, captura de tela e gravação do terminal.
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **O HTML de uma página examinada é pior que o achado:** ele traz todos os valores, inclusive os que nenhuma regra
   apontou.
-- **Guarde os dois com os dados do teste,** fora do repositório. Dentro dele, só `data/` e `findings/` são ignoradas
-  pelo Git, e um hook recusa qualquer arquivo delas. O hook não vê um relatório gravado em outra pasta, como a raiz.
+- **Um arquivo HAR é pior que a página.** É a navegação que o navegador grava na aba de rede, e pode levar a senha
+  digitada no login, os cookies e o corpo de todas as respostas.
+- **Guarde os três com os dados do teste,** fora do repositório. Dentro dele, o Git só ignora `data/`, `findings/` e os
+  arquivos HAR, e um hook os recusa. O hook não vê um relatório gravado em outra pasta, como a raiz.
 - **`testdata/` só recebe** o HTML que os apps de `labs/` geram, com dados fictícios. O `just lab` só salva uma página
   de `127.0.0.1`, mas não impede alguém de pôr outro arquivo na pasta. Nenhuma ferramenta confere de onde um HTML veio:
   quem confere é a revisão.
@@ -32,6 +34,10 @@ request, commit, captura de tela e gravação do terminal.
 
 - **`data/` e `findings/` nunca vão para o Git.** São pastas para o que é só da sua máquina: estão no `.gitignore`, e um
   hook de pre-commit recusa qualquer arquivo dentro delas.
+- **Um arquivo HAR também não, em nenhuma pasta,** nem o de um app de `labs/`. O `.gitignore` e o mesmo hook o conhecem
+  pelo nome: `.har`, o `.harp` e o `.har.zip` do Firefox, o `.zhar` do mitmproxy e uma cópia deles, como
+  `sessao.har(1).zip`, em maiúsculas ou minúsculas. Um HAR salvo com outro nome, como `sessao.json` ou `sessao.zip`,
+  passa pelos dois. Um teste que precise de um HAR o monta no próprio código.
 - **Nada confere sozinho se um arquivo tem CPF, e-mail, telefone ou nome de pessoa.** O `gitleaks` procura segredo, como
   token e chave, e o hook de nomes só conhece a lista local. O resto depende da revisão.
 - **Os dados de exemplo são inventados,** e a página de extratores e regras diz
@@ -197,7 +203,7 @@ público.
 
 - [ ] Nenhum nome, domínio, IP ou rota de um sistema real
 - [ ] Nenhum dado pessoal, nem em exemplo ou teste
-- [ ] Nenhuma saída do `hydraleak` nem HTML de um site real, inteiro ou em parte, também em captura de tela
+- [ ] Nenhuma saída do `hydraleak`, HTML nem arquivo HAR de um site real, inteiro ou em parte, também em captura de tela
 - [ ] Nenhum nome de chave, regra ou caso de teste cuja única origem seja um teste real
 - [ ] Todo HTML novo em `testdata/` saiu de um app de `labs/` que está no repositório
 - [ ] Fonte nova registrada em [`framework-sources.md`](../framework-sources.md)

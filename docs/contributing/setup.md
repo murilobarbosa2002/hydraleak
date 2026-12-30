@@ -126,8 +126,8 @@ Os hooks do `pre-commit` valem em toda worktree, e a lista local de nomes de cli
 
 ## O que não rodar
 
-- **`git add -f` em algo de `data/` ou de `findings/`:** essas pastas são só da sua máquina, e o Git as ignora de
-  propósito. Elas podem ter a saída da ferramenta e HTML de um site real ([privacidade](privacy.md)).
+- **`git add -f` em algo de `data/`, de `findings/` ou num arquivo HAR:** eles são só da sua máquina, e o Git os ignora
+  de propósito. Podem ter a saída da ferramenta, HTML de um site real e senhas ([privacidade](privacy.md)).
 - **`--no-verify`:** os hooks existem para barrar o que o CI barraria depois.
 - **`git stash`, `git gc` e `git worktree prune`:** as worktrees dividem o mesmo `.git`, e esses comandos mexem no que é
   de todas. Na própria pasta, um `git stash -u` guarda também a mudança que liga um hook, e no `wordlists-pt-br` [ele

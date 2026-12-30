@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-27): a pasta `testdata/` passou a existir. A decisão é a mesma.
+Aceito (2026-12-27). Emendado (2026-12-27): a pasta `testdata/` passou a existir. A decisão é a mesma. Emendado
+(2026-12-30): um arquivo HAR não entra em nenhuma pasta.
 
 ## Contexto
 
@@ -27,6 +28,9 @@ Anonimizar a página não resolve. Um payload pode ter centenas de chaves aninha
   framework, de código público ou de conhecimento geral.
 - `data/` e `findings/` são para o que é só da máquina de quem testa. O `.gitignore` as ignora, e um hook recusa um
   commit com um arquivo delas.
+- **Um arquivo HAR não entra em nenhuma pasta,** nem o de um lab. Ele pode levar a senha digitada no login, os cookies e
+  as respostas de todos os sites que a aba abriu. O `.gitignore` e o mesmo hook só olham o nome, e não separam o de um
+  lab do de um site real.
 - O hook `scripts/hooks/block_client_terms.py` recusa um commit que cite um nome da lista local
   `.git/blocked-clients.txt`, que nunca é versionada.
 - Se um dado desses aparecer, o trabalho para e quem mantém o repositório é avisado.
@@ -39,6 +43,7 @@ O que fazer em cada caso está em [privacidade](../contributing/privacy.md).
 - Reproduzir um defeito num lab demora mais que salvar a página.
 - **Nenhuma ferramenta reconhece uma página real.** Um arquivo em `testdata/` que não saiu de um lab passa por todos os
   hooks, se não cita um nome da lista nem traz um segredo que o gitleaks conhece. Só a revisão pega.
+- **O HAR é reconhecido só pelo nome.** Um salvo como `sessao.json` passa.
 - O hook só conhece os nomes que alguém escreveu na lista, e ela só existe na máquina de quem a criou.
 - O teste da regra de CPF, planejada, precisa de um número com dígito verificador válido, e nada confere se um número
   assim é o de alguém. Os que se usam estão em

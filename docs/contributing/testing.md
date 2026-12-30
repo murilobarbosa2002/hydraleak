@@ -202,7 +202,7 @@ just check                               # o job quality do CI: lint, testes e c
 ```
 
 O `just check` **não** roda os testes dos scripts. Quem os roda é o `just hooks`, o hook de commit, se a mudança toca
-`scripts/`, `labs/`, o `.pre-commit-config.yaml` ou o `ci.yml`, e o job `hooks` do CI.
+`scripts/`, `labs/`, o `.pre-commit-config.yaml`, o `.gitignore` ou o `ci.yml`, e o job `hooks` do CI.
 
 Rode o que a mudança toca e depois `just check` e `just hooks` até o fim. Diga o que você rodou, em que sistema, e o que
 não rodou.

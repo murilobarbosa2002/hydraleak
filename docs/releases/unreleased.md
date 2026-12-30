@@ -424,9 +424,10 @@ com `rescue` falhar no servidor, ela continua em 2.
 ### Os hooks, o CI e a publicação de versões
 
 Os hooks locais conferem formatação, `clippy`, testes, segredos, nomes de clientes, a escrita dos textos, o modelo e o
-índice do registro de bugs, a mensagem do commit e o nome da branch. O CI repete essas conferências, menos a dos nomes
-de clientes, e acrescenta a auditoria das dependências, o CodeQL, as regras do pull request e os testes no Rust mais
-antigo que o `Cargo.toml` promete. Uma tag assinada publica a versão, com hashes e atestado.
+índice do registro de bugs, a mensagem do commit e o nome da branch, e recusam o que é só da máquina de quem testa:
+`data/`, `findings/` e os arquivos HAR. O CI repete essas conferências, menos a dos nomes de clientes, e acrescenta a
+auditoria das dependências, o CodeQL, as regras do pull request e os testes no Rust mais antigo que o `Cargo.toml`
+promete. Uma tag assinada publica a versão, com hashes e atestado.
 
 **Por quê.** Um dado de cliente ou um segredo que chega a um repositório público não se desfaz, e o `hydraleak` lida com
 os dois. As conferências precisam existir antes do primeiro envio.
@@ -441,7 +442,8 @@ fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as 
 
 **Limites.** A publicação de versões ainda não rodou neste repositório. A release imutável está desligada, e será ligada
 antes da primeira versão. O job do Rust mais antigo não é obrigatório para o merge. O bloqueio de nomes de clientes só
-protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI, o hook passa com um aviso.
+protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI, o hook passa com um aviso. Um HAR é
+reconhecido só pelo nome, e um salvo como `.json` passa por esse hook.
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),

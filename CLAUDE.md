@@ -67,8 +67,8 @@ O formato da linha ainda não foi decidido: pergunte.
   de fonte pública, dos apps de `labs/` ou do que o mantenedor escrever aqui. Se um dado desses aparecer, pare, não faça
   commit e avise.
 - **Nada do que a ferramenta acha entra no repositório,** e `testdata/` só recebe o HTML gerado pelos apps de `labs/`,
-  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` são só da sua
-  máquina: o Git as ignora, e um hook recusa o que estiver nelas.
+  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` e os arquivos
+  HAR são só da sua máquina: o Git os ignora, e um hook os recusa.
 - **O `hydraleak` só requisita as URLs que recebe,** sem crawling e sem varredura em massa, e os testes não usam a rede
   externa ([ADR-0016](./docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma mudança que peça outro
   endereço exige um ADR novo, e o que fazer com um redirecionamento para outro host ainda não foi decidido: pergunte.

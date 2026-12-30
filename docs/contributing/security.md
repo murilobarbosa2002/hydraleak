@@ -39,7 +39,8 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 - Um dado de fora não compõe um caminho: nem o host, nem a URL, nem uma chave do payload. Se um deles precisar virar
   nome de arquivo, valide antes: letras sem acento, números e hífen, sem ponto nem barra. Isso [já deu errado no
   `wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/collection.md#o-nome-de-um-setor-podia-levar-a-coleta-a-escrever-fora-da-pasta-dela).
-- `data/` e `findings/` são as pastas para o que é só da sua máquina, e o Git as ignora.
+- `data/` e `findings/` são as pastas para o que é só da sua máquina, e o Git as ignora. Ignora também um arquivo HAR,
+  em qualquer pasta.
 
 ## Rede
 

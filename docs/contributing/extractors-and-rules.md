@@ -202,6 +202,7 @@ Nem em `testdata/`, nem em `labs/`, nem em `rules/`, nem num teste, numa issue o
 
 - **O HTML de um site real,** inteiro ou em parte, **nem anonimizado.** O dado que ninguém viu está no payload, e uma
   chave esquecida basta.
+- **Um arquivo HAR,** nem o de um app de `labs/` ([privacidade](privacy.md#dado-pessoal)).
 - **A saída do `hydraleak` contra um site real:** a URL, o caminho da chave ou o valor.
 - Nome de cliente, de empresa ou de pessoa, domínio, IP ou rota de um sistema real, e um nome de chave que só se conhece
   por causa de um teste.

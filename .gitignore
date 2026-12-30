@@ -2,6 +2,14 @@
 data/
 findings/
 
+# Navegação gravada pelo navegador: pode levar senhas e cookies
+*.[hH][aA][rR]
+*.[hH][aA][rR][!a-zA-Z0-9]*
+*.[hH][aA][rR][pP]
+*.[hH][aA][rR][pP][!a-zA-Z0-9]*
+*.[zZ][hH][aA][rR]
+*.[zZ][hH][aA][rR][!a-zA-Z0-9]*
+
 # Permissões do Claude Code só desta máquina
 .claude/settings.local.json
 
