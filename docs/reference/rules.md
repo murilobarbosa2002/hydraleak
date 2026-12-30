@@ -54,6 +54,9 @@ As outras olham o nome.
   é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e `private_key_arn` são achados.
 - **O lugar de um token numa resposta também é calado,** quando o nome traz `token_pointer`, como
   `signInResponseRefreshTokenPointer`. Um token guardado numa chave assim só é achado se for um JWT.
+- **O que um provedor de login suporta também é calado,** quando o nome traz `values_supported` ou `types_supported`,
+  como `id_token_signing_alg_values_supported`, a lista de algoritmos com que ele pode assinar. Um segredo guardado numa
+  chave assim só é achado se uma regra que olha o valor conhecer a forma dele.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
   `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa

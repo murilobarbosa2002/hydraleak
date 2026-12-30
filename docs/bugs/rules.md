@@ -196,3 +196,57 @@ público](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 conserto. O exemplo `signInResponseRefreshTokenPointer`, em `rules/rules.yaml`, recusa o arquivo inteiro se a palavra
 sair, e `pointerAccessToken`, se ela virar `pointer`. Os padrões da 1.5.0 do módulo foram passados à mão, e saíram sem
 achado: nenhum teste os guarda.
+
+## O que um provedor de login suporta saía como um token
+
+- **Data:** 2026-12-29
+- **Severidade:** média
+- **Commit:** `9e142c84`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Um payload com os campos do documento público de um provedor de OpenID Connect saía com um a seis achados `high`,
+nos documentos lidos, e o código 1:
+
+```text
+$ hydraleak --html a.html
+high    access-token         Inertia  a.html  props.provedor.id_token_signing_alg_values_supported
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+O valor é uma lista de algoritmos, como `RS256`.
+
+### Causa raiz
+
+A mesma do [número de um token](#o-número-de-um-token-saía-como-o-próprio-token): a regra `access-token` acha `id_token`
+ou `access_token` dentro do nome, e nenhuma palavra de `unless_words` dizia que o resto do nome fala do que o provedor
+suporta.
+
+### Como foi encontrado
+
+Ao passar pelas regras respostas inventadas no formato de APIs públicas, para planejar a leitura de um arquivo HAR (#79).
+Virou a issue #81.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Numa leitura de 309 documentos de provedores, guardados em
+repositórios públicos, 306 tinham ao menos um achado falso.
+
+### Correção
+
+`unless_words` ganhou `values_supported` e `types_supported`, depois de uma [medida em documentos
+públicos](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências).
+
+**O que não foi feito:** calar `supported`, que esconderia também um nome em que a palavra vem antes do segredo, como
+`supportedLoginPassword`. Também não foram calados `id_token_signed_response_alg` e `id_token_signing_alg`, que deram 4
+achados falsos naqueles documentos.
+
+**O que se perde:** um segredo guardado numa chave com uma das duas palavras só é achado se uma regra que olha o valor
+conhecer a forma dele.
+
+### Verificação
+
+`what_a_login_provider_supports_is_not_a_finding_and_the_token_is`, em `crates/hydraleak/src/findings.rs`, falha sem o
+conserto. Os exemplos de `rules/rules.yaml` recusam o arquivo inteiro se uma das duas palavras sair, ou se elas virarem
+`supported`. O documento de exemplo da especificação foi passado à mão, e saiu sem achado: nenhum teste o guarda.

@@ -41,6 +41,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-29 | CI e GitHub | O gitleaks do commit e o do CI eram de versões diferentes | Baixa | `94ed5baf` | [ci-and-github](ci-and-github.md) |
 | 2026-12-29 | Hooks e testes | O teste da página de 50 MiB falhava com a máquina ocupada | Média | `a2ac8cbb` | [hooks-and-tests](hooks-and-tests.md) |
 | 2026-12-29 | Regras | O lugar de um token numa resposta saía como o próprio token | Média | `a3db6eec` | [rules](rules.md) |
+| 2026-12-29 | Regras | O que um provedor de login suporta saía como um token | Média | `9e142c84` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
