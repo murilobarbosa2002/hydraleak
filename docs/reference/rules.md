@@ -61,8 +61,10 @@ As outras olham o nome.
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
   `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa
   calado.
-- **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined` ou mascarado,
-  como `***.982.247-**`. Só a `admin-flag` conta `true` e 1.
+- **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined`, uma marca
+  posta no lugar do segredo (`REDACTED`, `[REDACTED]` e `UkVEQUNURUQ=`, que é a primeira em base64) ou um texto
+  mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a
+  ela passa calada, e outra marca, como `[FILTERED]`, é achada. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
   tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
   contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um

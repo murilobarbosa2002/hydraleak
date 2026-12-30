@@ -12,6 +12,7 @@ o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por
 de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela, e
 um nome com `token_pointer`, que diz onde um token está numa resposta, é calado. Depois, no mesmo dia: o que um provedor
 de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
+Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome.
 
 ## Contexto
 
@@ -129,14 +130,33 @@ CPF só com dígitos numa chave de documento.
 
 ### Que valor conta numa regra de nome
 
-- **Não contam:** nulo, `true`, `false`, 0 e 1, também escritos como texto; o texto `undefined`; um texto sem letra nem
-  algarismo diferente de zero; um texto com três `*` ou `•` seguidos; e um objeto, cujas chaves são olhadas uma a uma.
+- **Não contam:** nulo, `true`, `false`, 0 e 1, também escritos como texto; os textos `undefined`, `REDACTED`,
+  `[REDACTED]` e `UkVEQUNURUQ=`; um texto sem letra nem algarismo diferente de zero; um texto com três `*` ou `•`
+  seguidos; e um objeto, cujas chaves são olhadas uma a uma.
 - **Uma lista conta uma vez,** na chave dela, se um item, mesmo numa lista dentro dela, for um texto ou um número que
   conta.
 - **O `undefined` vem do superjson,** que guarda numa lista à parte o tipo do que o JSON não escreve. Um campo que a
   aplicação escondeu vai como `null`, e a lista diz `"user.password": ["undefined"]`. O outro caminho era pular a lista
   toda, em `_superjson` ou `meta.values`. Ele esconderia o vazamento de uma aplicação que use `meta.values` para os seus
   dados.
+- **As três marcas ficam no lugar de um segredo que foi retirado antes da resposta.** `UkVEQUNURUQ=` é `REDACTED` em
+  base64. O [código do emulador do
+  Firebase](https://github.com/firebase/firebase-tools/blob/74c6c2f6ec3787652c1d4be0a75ec6c5a28f8923/src/emulator/auth/operations.ts#L2461-L2467)
+  diz que o serviço de verdade manda isso em `passwordHash`. A API de provisionamento do Grafana devolve
+  [`[REDACTED]`](https://github.com/grafana/grafana/blob/3a81c7b15481a6e8818711a8c54be86358aa5bf3/pkg/services/ngalert/provisioning/contactpoints.go#L133-L137)
+  no lugar dos segredos dos pontos de contato, a não ser que o pedido seja pelo valor aberto. As duas foram lidas no
+  código, e não testadas contra um servidor.
+- **`REDACTED`, sem colchetes, entra pela contagem,** porque não foi achado um produto que o mande ao navegador. Em
+  1.688 arquivos JSON públicos, lidos em 2026-12-29, ele apareceu em chaves de senha ou token de 49 repositórios, contra
+  18 de `[REDACTED]`. `<redacted>` apareceu em 15, também sem um produto conhecido, e continua acusado. Um texto só de
+  `x` apareceu em 93, e continua acusado porque pode ser a senha de verdade, como `hidden` e `masked`. Os arquivos
+  vieram de buscas por essas marcas e por outras: os números comparam uma com a outra, e não dizem com que frequência
+  elas aparecem num site.
+- **A marca tem de ser o texto inteiro,** sem os espaços das pontas e sem diferenciar maiúsculas. O outro caminho era
+  calar todo texto com `redacted` dentro, que esconderia a senha aberta em `fakeHash:salt=a1:password=redacted-1`, a
+  forma que o emulador do Firebase devolve.
+- **A lista do que não conta fica no código, e não no `rules.yaml`.** Outro programa que leia o arquivo precisa
+  repeti-la.
 - **Um rótulo de tela é calado com duas condições.** A chave, ou uma acima dela, tem uma palavra de `interface_text`,
   sem um item de lista no meio. E o valor tem espaço ou não tem algarismo.
 - **Um nome do framework acima dos dados não conta como tela.** O `error` e o `_errors` do topo do Nuxt guardam o corpo
@@ -211,9 +231,10 @@ outro ataque.
   `supported`, que dá os mesmos 5 e calaria também um nome em que ela vem antes do segredo, como
   `supportedLoginPassword`. O que se perde: um segredo numa chave assim só é achado se uma regra conhecer a forma do
   valor.
-- **Passam calados nas regras de nome** as senhas `0000` e `undefined`, uma senha com `***` no meio,
-  `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com espaço. Também o
-  segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como `qrCodeSvg`.
+- **Passam calados nas regras de nome** as senhas `0000`, `undefined` e as iguais a uma das três marcas, uma senha com
+  `***` no meio, `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com
+  espaço. Também o segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como
+  `qrCodeSvg`.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
   regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
   278 arquivos `HandleInertiaRequests.php` públicos e diferentes, que citam `admin` e dizem o que vai em toda página do
@@ -247,8 +268,9 @@ outro ataque.
   tela que mostra o token recém-criado, a chave `anon` do Supabase, que é um JWT público, o e-mail de contato do site,
   um nome de arquivo como `logo@2x.png`, um molde de chave privada com 40 letras seguidas no lugar dela, contando a
   barra e o `n` de uma quebra escrita como `\n`, um endereço `otpauth://` de exemplo com 16 letras seguidas no lugar do
-  segredo, `"N/A"`, `"[REDACTED]"`, a tela de nova senha do Laravel Breeze, que manda `token`, e a de pagamento da
-  Stripe, que manda `client_secret`.
+  segredo, `"N/A"`, as marcas `<redacted>`, `[FILTERED]`, `**MetabasePass**`, do Metabase, e dez letras `X`, do
+  Superset, uma palavra que pode ser a senha, como `hidden`, a tela de nova senha do Laravel Breeze, que manda `token`,
+  e a de pagamento da Stripe, que manda `client_secret`.
 - `api_key` ainda não tem regra, e espera uma issue: ela pode ser pública, como a do Firebase.
 - A `yaml_serde` e a `libyaml-rs`, que ela usa, têm código `unsafe`. Elas só leem o arquivo de regras, nunca a página.
 - **Nada foi medido em páginas reais.** As regras de valor foram medidas em 2026-12-28 em 493 mil textos públicos: os
