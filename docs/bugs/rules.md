@@ -301,3 +301,108 @@ duas vêm do código de um produto, e `REDACTED`, sem colchetes, de uma contagem
 `a_secret_the_server_replaced_by_a_mark_is_not_a_finding_and_the_secret_is`, em `crates/hydraleak/src/findings.rs`,
 falha sem o conserto, e também se a comparação passar a valer para um pedaço do texto. O que nada confere: a resposta de
 um Firebase ou de um Grafana de verdade, porque as duas foram lidas no código deles.
+
+## Um dado que só existia como nome de chave saía como página limpa
+
+- **Data:** 2026-12-30
+- **Severidade:** média
+- **Commit:** `1929c020`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma página que entrega um e-mail e um CPF como nomes de chave saía sem achado, com o código 0:
+
+```html
+<script data-page="app" type="application/json">
+{"component": "Pedidos", "props": {"pedidos": {"ana@loja.exemplo": [1, 2], "529.982.247-25": [3]}}}
+</script></html>
+```
+
+```text
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+### Causa raiz
+
+A busca separava o que uma regra olha em nome e valor. O nome só passava pelas regras de palavras, que procuram
+`password` ou `cpf`, e as de forma, como a de e-mail, só recebiam o valor. O ADR-0019 já dizia que o nome de uma chave
+pode ser um dado, mas só por causa do caminho que sai no achado. Nenhuma página dizia que as regras de forma não olham
+esse nome, fora os de `deferredProps` e do `memo` do Livewire.
+
+### Como foi encontrado
+
+Ao escrever a issue #83, que trata do mesmo nome no caminho do achado. Uma página inventada, só com um e-mail e um CPF
+como nomes de chave, saiu com o código 0. Virou a issue #84.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Num CI, a página que vaza ficaria verde.
+
+### Correção
+
+`find_in`, em `findings.rs`, passa o nome de cada chave pelas regras que só olham o valor, como veio e depois de desfeita
+uma vez a codificação de URL. O caminho já trocava esse nome pela posição da chave. As escolhas estão no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave).
+
+**O que não foi feito:** apontar um nome que só tem o dado no meio, como `pedidos de ana@loja.exemplo`, e um CPF só com
+dígitos. Um valor assim também não é achado.
+
+**O que se perde:** se o nome e o valor da mesma chave casam com a mesma regra, o achado é um só, e não diz em qual dos
+dois o dado está.
+
+### Verificação
+
+`a_page_with_data_only_in_the_names_of_the_keys_is_never_a_clean_page`, em `crates/hydraleak/tests/saved_pages.rs`, roda
+o programa com a página acima e falha sem o conserto. `a_name_that_a_rule_of_value_finds_is_data`, em
+`crates/hydraleak/src/rules.rs`, usa como nome cada exemplo `found` das regras de valor. O que nada confere: com que
+frequência um site usa um dado como nome de chave.
+
+## O segredo do segundo fator saía no caminho quando o nome tinha um acento codificado
+
+- **Data:** 2026-12-30
+- **Severidade:** média
+- **Commit:** `1929c020`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Um endereço `otpauth://` usado como nome de chave saía inteiro no caminho do achado, se o nome da conta tinha um acento
+escrito como `%C3%A9`:
+
+```text
+high    password             Inertia  a.html  props.qr["otpauth://totp/Caf%C3%A9?secret=SEGREDODEEXEMPLO"].password
+```
+
+Sem o acento, saía a posição da chave, como devia.
+
+### Causa raiz
+
+`take_for_data`, em `rules.rs`, só comparava o nome depois de desfeita a codificação de URL. A `two-factor-value` é a
+única regra de valor que aceita `%`, e só aceita ASCII: com o `%C3%A9` ela casa, e com o `é` não. Os exemplos `found`
+que o teste usava como nome não tinham acento.
+
+### Como foi encontrado
+
+Na revisão do conserto anterior, que passou a usar a mesma comparação para procurar achados: três revisores deram ao
+programa o mesmo endereço como valor e como nome, e só o valor era achado. O defeito já estava na `main`, desde a #83.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Dos 53.870 nomes de chave públicos medidos na #84, nenhum era um
+endereço desses. Não se sabe com que frequência isso acontece num site.
+
+### Correção
+
+O nome é comparado das duas formas, como veio e decodificado, no caminho e na busca. Os outros sinais de que um nome é um
+dado continuam só na forma decodificada, porque os algarismos da codificação contam como um número: `Pedidos%20%2810%29`
+tem oito sem letra entre eles, e sairia como a posição.
+
+**O que não foi feito:** reconhecer o endereço com um acento sem codificar, como `otpauth://totp/Café?secret=...`, ou com
+um texto antes. As expressões só aceitam ASCII, e esse nome ainda sai inteiro no caminho.
+
+### Verificação
+
+`a_name_that_loses_its_shape_when_decoded_is_found_as_it_came_and_never_shown`, em `crates/hydraleak/src/findings.rs`,
+falha se a busca ou o caminho deixar de olhar o nome como veio. `a_name_that_a_rule_of_value_finds_is_data`, em
+`crates/hydraleak/src/rules.rs`, falha se um dos dois deixar de olhar o nome decodificado.
