@@ -7,7 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `7b0d322b`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -55,7 +55,7 @@ achado falso. O que nada confere: um campo novo que o Inertia crie, ou o de outr
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e621f52b`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -110,7 +110,7 @@ inventadas e em 10.157 ícones públicos. O que nada confere: essa comparação 
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `ff017fb4`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -158,7 +158,7 @@ de componente. O que nada confere: uma forma nova que uma versão futura crie, e
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `41959b6c`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 

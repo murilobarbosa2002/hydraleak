@@ -13,7 +13,7 @@ Obrigado por querer ajudar. Este guia explica o que aceitamos e como enviar.
 
 Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/`, com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página ou uma resposta em JSON, inventada, que repita o erro.
 
-**Um arquivo HAR de um site real não se anexa a uma issue nem a um pull request.** Ele leva a senha digitada no login, os cookies e os tokens das respostas, e quem o recebe pode entrar na conta de quem gravou. No repositório não entra nenhum, nem o gravado num app de `labs/`: um hook recusa todo `*.har`, e os testes montam o deles no próprio código.
+**Um arquivo HAR de um site real não se anexa a uma issue nem a um pull request.** Ele leva a senha digitada no login e os tokens das respostas, pode levar os cookies, e quem o recebe pode entrar na conta de quem gravou. No repositório não entra nenhum, nem o gravado num app de `labs/`: um hook recusa todo `*.har`, e os testes montam o deles no próprio código.
 
 Quem mantém o repositório usa um hook local (`scripts/hooks/block_client_terms.py`) que lê uma lista de nomes bloqueados em `.git/blocked-clients.txt`, fora do versionamento, e recusa commits que os citem. Se você contribui em um projeto com clientes, crie esse arquivo com os nomes que não podem aparecer: veja [privacidade](docs/contributing/privacy.md).
 

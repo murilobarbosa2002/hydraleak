@@ -7,7 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-27
 - **Severidade:** média
 - **Commit:** `4c11efd5`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -54,7 +54,7 @@ confere: a mensagem de outra biblioteca que entrar no projeto. Quem revisa olha.
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `a5a0418e`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -104,7 +104,7 @@ desse corte](#uma-página-cortada-entre-dois-componentes-passava-por-limpa).
 - **Data:** 2026-12-28
 - **Severidade:** baixa
 - **Commit:** `ebb34e8a`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -153,7 +153,7 @@ dois, três e quatro bytes em toda posição, e falha sem o conserto. O teste da
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `141a6d47`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 

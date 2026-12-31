@@ -127,9 +127,11 @@ ficou sem resposta é marcado como "em aberto", e uma opção descartada sai da 
 | --- | --- | --- | --- |
 | Em todo pull request | As páginas que a tabela liga à mudança | Quem abre, e quem revisa confere | O item do modelo de pull request |
 | Uma vez por mês | O que fala do programa: `README.md`, `SECURITY.md`, `docs/reference`, `docs/legal.md`, `docs/framework-sources.md`, `.github/profile-card.md` e a descrição e os tópicos no GitHub | Quem mantém | Uma issue |
-| Antes de [fechar uma versão](../releases/README.md#fechar-uma-versão) | A documentação inteira, menos o corpo dos ADRs | Quem mantém | Uma issue |
+| Antes de [fechar um pré-lançamento](../releases/README.md#fechar-uma-versão), como a `0.1.0-rc.1` | O mesmo da leitura do mês | Quem mantém | A issue da versão |
+| Antes de fechar uma versão final, como a `0.1.0` | A documentação inteira, menos o corpo dos ADRs | Quem mantém | Uma issue |
 
-A leitura feita antes de uma versão conta como a do mês. Para saber quando foi a última das duas:
+A leitura feita antes de uma versão conta como a do mês. A de um pré-lançamento tem a data da página dele, no
+[`CHANGELOG.md`](../../CHANGELOG.md). Para saber quando foi a última das outras duas:
 
 ```bash
 gh issue list --state all --search "confere a documentação in:title sort:created-desc" --limit 1
@@ -169,7 +171,8 @@ No Claude Code, o agente `writing-reviewer` faz a segunda leitura, uma página p
 
 ### A leitura do mês
 
-Os passos são os mesmos, com outro título, `docs: confere a documentação do programa de AAAA-MM`, e esta lista:
+Os passos são os mesmos, com outro título, `docs: confere a documentação do programa de AAAA-MM`, e a lista abaixo.
+Antes de um pré-lançamento, ela vai na issue da versão, sem uma issue própria.
 
 ```bash
 git ls-files README.md SECURITY.md docs/reference docs/legal.md docs/framework-sources.md .github/profile-card.md

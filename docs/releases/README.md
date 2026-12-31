@@ -79,7 +79,14 @@ um `unreleased.md` vazio, e impede fechar a versão, menos a final de um pré-la
 
 ## Fechar uma versão
 
-Antes, faça a [leitura inteira da documentação](../contributing/documentation.md#a-leitura-inteira). Depois:
+Antes de um pré-lançamento, faça a [leitura do mês](../contributing/documentation.md#a-leitura-do-mês), e antes de uma
+versão final, a [leitura inteira](../contributing/documentation.md#a-leitura-inteira).
+
+Antes da versão final de um pré-lançamento, escreva o `Resumo` dela no `unreleased.md`, mesmo sem mudança nova: sem ele,
+sai o do pré-lançamento. As linhas `**Para quem usa:**` do pré-lançamento saem de novo na final, então não escreva nelas
+o que só vale até lá.
+
+Depois:
 
 ```bash
 just release 0.1.0
@@ -90,18 +97,28 @@ O comando:
 1. roda a conferência e se recusa a continuar se ela reprovar;
 2. recusa se não houver mudanças, se o `Resumo` ainda for `Nenhuma mudança ainda.`, se a versão já existir ou se ela não
    for maior que a última. Depois de um pré-lançamento, como `0.1.0-rc.0`, a versão final `0.1.0` pode sair sem mudança
-   nova, e leva o resumo dele;
+   nova, e leva o resumo dele se o `unreleased.md` não tiver um;
 3. cria `docs/releases/0.1.0.md` com data, situação (`Lançada`, ou `Pré-lançamento` se a versão tem sufixo), resumo, a
    base (a versão anterior) e todas as seções do `unreleased.md`;
 4. zera o `unreleased.md`;
 5. muda a versão do workspace em `Cargo.toml` e a do `hydraleak` em `Cargo.lock`;
 6. refaz o `CHANGELOG.md`.
 
-Até a primeira versão ser fechada, o `Cargo.toml` diz `0.0.0`. O `just release`, o `just tag` e o workflow que publica
-ainda não rodaram neste repositório.
+O `just release` rodou aqui pela primeira vez na `0.1.0-rc.1`.
 
-No [registro de bugs](../bugs/README.md), troque "ainda não lançada" pelo número da versão nas entradas que
-`git grep -n 'Versão:.* ainda não lançada' -- docs/bugs` mostra. Nada confere isso.
+No [registro de bugs](../bugs/README.md), troque "ainda não lançada" pelo número da versão. Nos exemplos do `jsonl`,
+troque também o número. Nada confere os dois, e estes comandos mostram onde estão:
+
+```bash
+git grep -n 'Versão:.* ainda não lançada' -- docs/bugs
+git grep -n '"version":"' -- docs/reference
+```
+
+Troque também a versão atual nas páginas que a dizem. O comando as acha, com o número da versão anterior:
+
+```bash
+git grep -n -F '0.1.0-rc.1' -- README.md CLAUDE.md docs/reference
+```
 
 Revise o resultado, faça o commit **numa branch de uma issue** (`chore(release): fecha a versão 0.1.0`) e abra o pull
 request. Nada escreve direto na `main`.
@@ -134,6 +151,19 @@ enviada. O comando recusa a tag se:
 Se o `unreleased.md` já tem mudanças, passe o commit que fechou a versão, ou outro entre ele e elas:
 `just tag 0.1.0 <commit>`. Para conferir uma tag que já existe, rode
 `python scripts/changelog/release_tag.py check v0.1.0`.
+
+### Conferir o que saiu
+
+Acompanhe o workflow e veja a release:
+
+```bash
+gh run list --workflow release.yml --limit 1
+gh release view v0.1.0
+```
+
+Baixe os dois pacotes e siga [instalar](../reference/install.md) no Windows e no Linux: o hash, o atestado e o
+`hydraleak --version`. Rode o programa com uma página de `testdata/`. Um erro sai em outra versão. Depois, atualize na
+`main` a tabela "Onde foi testado" e, na primeira publicação, a página de [CI](../contributing/ci.md).
 
 ## O texto da GitHub Release
 

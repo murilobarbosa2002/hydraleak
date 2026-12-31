@@ -4,8 +4,8 @@ Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o qu
 [convenções](../contributing/README.md).
 
 **Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
-com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`, e aplica as regras. Ele não baixa
-páginas, e nenhuma versão foi publicada. Cada seção diz em que situação está.
+com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`, e aplica as regras. Ele ainda não
+baixa páginas. Cada seção diz em que situação está.
 
 ## As páginas
 
@@ -26,7 +26,8 @@ Outros assuntos têm a página deles:
 
 ## O que cada situação quer dizer
 
-A linha "Situação" abre cada seção das outras páginas. Uma tabela que mistura situações tem uma coluna para ela.
+A linha "Situação" abre cada seção que descreve o programa. Uma tabela que mistura situações tem uma coluna no lugar
+dela.
 
 | Situação | O que quer dizer | O que dá para fazer |
 | --- | --- | --- |
@@ -37,6 +38,6 @@ A linha "Situação" abre cada seção das outras páginas. Uma tabela que mistu
 - **"Em aberto"** marca um ponto sem resposta, numa seção decidida ou planejada. Não conte com nenhuma resposta para
   ele.
 - **"Proposta"** marca um exemplo que mostra uma ideia, e não um formato definido.
-- **Estas páginas falam da `main`.** Quando houver versões publicadas, leia as páginas na tag da versão que você usa.
+- **Estas páginas falam da `main`.** Se você usa uma versão publicada, leia as páginas na tag dela.
 
 Como uma seção muda de situação está em [documentação em dia](../contributing/documentation.md#a-situação-de-uma-seção).

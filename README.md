@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível no que o servidor de uma aplicação web manda ao navegador: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador. Ele examina os dados que vão no HTML da página e as respostas de uma navegação gravada.
 
-> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. A versão atual é a [`0.1.0-rc.1`](https://github.com/murilobarbosa2002/hydraleak/releases), um pré-lançamento. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
@@ -62,11 +62,11 @@ não examinadas: 1 de JavaScript
 
 As 150 senhas da lista de clientes saem numa linha só. A `resposta 4` é a primeira das três que as trazem: o número é a posição no arquivo, a contar de 1. O token na resposta do login também é apontado, e ali ele é esperado.
 
-**Do endereço, só saem o host e o que parece rota.** O resto vira `…`. Um nome que parece palavra, como `ana.exemplo`, ainda aparece. O programa não usa a rede: nenhum endereço do arquivo vira requisição.
+**Do endereço, só saem o host e o que parece rota.** Um pedaço do caminho que não parece rota vira `…`, e o que vem depois do `?` ou do `#` some sem deixar sinal. Um nome que parece palavra, como `ana.exemplo`, ainda aparece. O programa não usa a rede: nenhum endereço do arquivo vira requisição.
 
-**São examinados o JSON e as páginas dos frameworks que o programa lê.** CSV, PDF, JavaScript e outros tipos são só contados, e imagem, fonte, áudio, vídeo e CSS, nem isso. Uma resposta num formato próprio que ele ainda não lê, como a do `update` do Livewire, sai como não lida. No código de saída, cada resposta examinada vale como uma página.
+**São examinados o JSON, as páginas dos frameworks que o programa lê e um texto que é, inteiro, um dado, como um JWT.** CSV, PDF, JavaScript e outros tipos são só contados, e imagem, fonte, áudio, vídeo e CSS, nem isso. Uma resposta num formato próprio que ele ainda não lê, como a do `update` do Livewire, sai como não lida. No código de saída, cada resposta examinada vale como uma página.
 
-**O arquivo HAR leva a senha digitada no login,** os cookies e os tokens das respostas. Quem o recebe pode entrar na conta. Grave com um perfil novo do navegador e uma conta de teste, guarde o arquivo fora de qualquer repositório, não o envie a ninguém e apague-o no prazo combinado com o dono do sistema.
+**O arquivo HAR leva a senha digitada no login** e os tokens das respostas, e pode levar os cookies. Quem o recebe pode entrar na conta. Grave com um perfil novo do navegador e uma conta de teste, guarde o arquivo fora de qualquer repositório, não o envie a ninguém e apague-o no prazo combinado com o dono do sistema.
 
 Os testes com arquivos de navegador usaram o Chrome 159 e o Firefox 162, com e sem janela, no Windows e com dados inventados. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
 
@@ -109,7 +109,7 @@ O que fica de fora:
 
 ## Instalar
 
-Não há versão publicada. Para compilar o que existe hoje, use o [Rust](https://rustup.rs) 1.85 ou mais novo:
+O programa pronto, para Windows e Linux, está na [página de versões](https://github.com/murilobarbosa2002/hydraleak/releases): [Instalar](docs/reference/install.md) diz como baixar, conferir e pôr no `PATH`. Para compilar o código de agora, use o [Rust](https://rustup.rs) 1.85 ou mais novo:
 
 ```bash
 git clone https://github.com/murilobarbosa2002/hydraleak.git
@@ -118,7 +118,7 @@ cargo install --locked --path crates/hydraleak
 hydraleak --version
 ```
 
-A página [Instalar](docs/reference/install.md) diz o que a compilação pede, como baixar e conferir uma versão, quando houver uma, e em que sistemas o programa foi testado.
+A mesma página diz o que a compilação pede e em que sistemas o programa foi testado.
 
 ## Aviso legal
 

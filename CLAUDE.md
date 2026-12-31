@@ -16,8 +16,8 @@ de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou 
 com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome
 da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a
 página deles sai como não lida. O resultado sai em texto ou, com `--format jsonl`, para outro programa. Baixar páginas,
-o formato `wlbr` e os outros extratores são planejados, e nenhuma versão foi publicada. Uma página que descreve essas
-partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
+o formato `wlbr` e os outros extratores são planejados. A versão atual é a `0.1.0-rc.1`, um pré-lançamento. Uma página
+que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com
 o mesmo fluxo e os mesmos hooks. Os dois só se ligam por texto: com `--format wlbr`, o `hydraleak` vai escrever rotas e
@@ -104,7 +104,7 @@ Este arquivo carrega sozinho. O resto, você lê **antes** de mexer, conforme a 
 | O que alguém de fora percebe: uma opção, uma saída, uma mensagem, um código de saída ou uma regra | [Documentação em dia](./docs/contributing/documentation.md) e a página do assunto em [`docs/reference`](./docs/reference/README.md) |
 | O que faz uma requisição, ou o que a ferramenta mostra de uma página | [segurança](./docs/contributing/security.md), [privacidade](./docs/contributing/privacy.md) e o [ADR-0016](./docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md) |
 | CI, hooks, `justfile` ou dependências | [CI](./docs/contributing/ci.md), [montar a máquina](./docs/contributing/setup.md) e, para dependências, [segurança](./docs/contributing/security.md) |
-| Fechar ou publicar uma versão. Enviar a tag publica, sem volta | [`docs/releases/README.md`](./docs/releases/README.md), [a leitura inteira da documentação](./docs/contributing/documentation.md#a-leitura-inteira) e o [ADR-0015](./docs/adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md) |
+| Fechar ou publicar uma versão. Enviar a tag publica, sem volta | [`docs/releases/README.md`](./docs/releases/README.md), [a leitura da documentação que a versão pede](./docs/contributing/documentation.md#quando-conferir) e o [ADR-0015](./docs/adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md) |
 | Um conserto de bug, um hook, um teste que roda `git` ou qualquer trabalho que não seja trivial | O [registro de bugs](./docs/bugs/README.md) e a entrada do assunto |
 | Qualquer texto: uma página, um ADR, uma issue, um commit ou um pull request | [Escrita](./docs/contributing/writing.md) |
 | Uma regra, o fluxo, uma licença ou uma escolha que parece estranha | O [índice das decisões](./docs/adr/README.md) e o ADR do assunto |

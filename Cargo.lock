@@ -186,7 +186,7 @@ checksum = "2ab2ccf7fd3df0a813616f38ff8f557cdae34f06664ceb81a67241cc54bc2626"
 
 [[package]]
 name = "hydraleak"
-version = "0.0.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "assert_cmd",
  "base64",

@@ -151,7 +151,9 @@ preciso [avisar alguém](#avisar-a-pessoa-a-autoridade-ou-o-cliente). Não tente
 
 O zip do código de cada versão leva tudo o que está no repositório, e uma versão publicada não se troca. Se ela traz um
 dado que identifica uma pessoa ou um cliente (documento, contato, nome, domínio, rota), ou uma credencial, ela é
-apagada, com a tag. Na dúvida, apague. Os passos são de quem mantém o projeto:
+apagada, com a tag. Na dúvida, apague. A exceção são os nomes e e-mails de autores nos arquivos que travam as
+dependências dos `labs/` ([`SECURITY.md`](../../SECURITY.md#dado-real-no-repositório)). Os passos são de quem mantém o
+projeto:
 
 1. **Uma credencial se troca antes de tudo.** Quem troca é o dono dela: avise-o.
 2. **Trate o caso em particular.** Se ninguém fez um relato privado, abra um rascunho na aba **Security** do GitHub, com

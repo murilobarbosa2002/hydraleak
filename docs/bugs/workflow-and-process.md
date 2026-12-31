@@ -8,7 +8,7 @@ está no [registro dele](https://github.com/murilobarbosa2002/wordlists-pt-br/bl
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e208d629`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -46,7 +46,7 @@ hooks, a conferência do changelog passou e os 330 testes dos scripts também. O
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `e208d629`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -82,7 +82,7 @@ Nenhum teste. O que nada confere: um workflow novo que ponha o título em `env`.
 - **Data:** 2026-12-27
 - **Severidade:** média
 - **Commit:** `9db997f3`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -120,7 +120,7 @@ dia seguinte, no `e208d629`.
 - **Data:** 2026-12-28
 - **Severidade:** baixa
 - **Commit:** `c345e345`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -190,7 +190,7 @@ programa antigo é passar uma quebra que se sabe ser pega.
 - **Data:** 2026-12-28
 - **Severidade:** baixa
 - **Commit:** `4fdedda3`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 

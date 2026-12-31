@@ -34,7 +34,7 @@ funciona](how-it-works.md#um-exemplo):
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
 | `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
-| `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também o base64 desse texto | Nunca |
+| `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também em base64, com ao menos 100 letras depois do nome `PRIVATE KEY`, perto de 70 letras da chave | Nunca |
 | `two-factor-value` | `high` | Um endereço `otpauth://` com o segredo do segundo fator, de ao menos 16 letras. Também dentro do link de uma imagem de QR code | Na tela em que a pessoa ativa o segundo fator |
 | `jwt-value` | `medium` | Um valor que é um JWT | Na resposta do login, quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
@@ -60,8 +60,8 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   chave assim só é achado se uma regra que olha o valor conhecer a forma dele.
 - **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
   uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
-  `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa
-  calado.
+  `otpauth://`, um texto na mesma linha e sem acento também não. Com acento, quebra de linha, tabulação ou um sinal como
+  `<`, `[` ou `{`, o endereço passa calado.
 - **Um dado que é o nome da chave também é achado.** Em `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`, a `email-value`
   aponta `pedidos["…0"]`, e o e-mail só sai com `--show-values`. O nome inteiro tem de ter a forma, como está na página
   ou depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. `pedidos de ana@loja.exemplo` não é achado,
@@ -73,9 +73,10 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a
   ela passa calada, e outra marca, como `[FILTERED]`, é achada. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
-  tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
-  contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um
-  algarismo para ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro.
+  tela. Uma senha só de letras ali dentro também passa calada. Se há uma lista entre os dois, como em `{"errors":
+  [{"password": "Senha"}]}`, o rótulo é achado. O `error` e o `_errors` do topo do payload do Nuxt não contam: eles
+  guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um algarismo para
+  ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro.
 - **Num arquivo HAR, uma tradução e um formulário recusado também são texto de tela.** Uma tradução é um JSON só com
   textos, num endereço com uma palavra como `locales` ou `i18n`. Um formulário recusado é uma resposta 400 ou 422, e
   nela contam os textos das chaves da raiz e os das listas só de textos, como em
@@ -177,8 +178,8 @@ arquivo HAR.
 | `low` | Só ajuda outro ataque, como a lista de quem é administrador |
 
 **A severidade não muda o código de saída.** Um achado de qualquer severidade sai com
-[1](command-line.md#códigos-de-saída), menos com `--format wlbr`. O código 1 vale para todo achado, sem falar em
-severidade
+[1](command-line.md#códigos-de-saída). O `--format wlbr`, que ainda não tem código, vai ser a exceção. O código 1 vale
+para todo achado, sem falar em severidade
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
 
 ## O arquivo de regras

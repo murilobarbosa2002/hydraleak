@@ -3,16 +3,17 @@
 Como baixar o `hydraleak`, conferir se ele é o verdadeiro e chamá-lo de qualquer pasta. O que cada situação quer dizer
 está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
-**Nenhuma versão foi publicada.** Até lá, o caminho é [compilar](#compilar).
+**A versão atual é a `0.1.0-rc.1`,** um pré-lançamento: até a `0.1.0`, o formato `jsonl` ainda pode mudar ([o que pode
+mudar](output.md#o-que-pode-mudar)).
 
 ## Baixar uma versão
 
-**Situação:** Decidido, sem nenhuma versão publicada
+**Situação:** Existe
 ([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md#decisão)).
 
-Cada [versão publicada](https://github.com/murilobarbosa2002/hydraleak/releases) vai trazer o programa pronto para
-Windows 10 ou mais novo e para Linux, os dois de 64 bits (x86_64). Nenhum pede que você instale algo antes. O pacote tem
-o programa, com as regras dentro dele, e as licenças.
+Cada [versão publicada](https://github.com/murilobarbosa2002/hydraleak/releases) traz o programa pronto para Windows 10
+ou mais novo e para Linux, os dois de 64 bits (x86_64). Nenhum pede que você instale algo antes. O pacote tem o
+programa, com as regras dentro dele, e as licenças.
 
 Baixe o `SHA256SUMS` e o pacote do seu sistema, que termina em `-windows-x86_64.zip` ou em `-linux-x86_64.tar.gz`. O
 "Source code" que o GitHub mostra ao lado é o código, e não o programa.
@@ -22,7 +23,7 @@ versão. Com duas na mesma pasta, alguns falham, e o do hash pode conferir só u
 
 ## Conferir o que veio
 
-**Situação:** Decidido, sem nenhuma versão publicada
+**Situação:** Existe
 ([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md#decisão)).
 
 O hash diz se o arquivo chegou inteiro. O `gh attestation verify` diz se ele saiu deste repositório. Ele pede o
@@ -55,7 +56,7 @@ navegador pode ter mudado o nome dele, como em `… (1).zip`. Volte ao nome orig
 
 ## Descompactar e rodar
 
-**Situação:** Decidido, sem nenhuma versão publicada
+**Situação:** Existe
 ([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md#decisão)).
 
 O programa fica numa pasta com o nome da versão. Com ela no `PATH`, o `hydraleak` roda de qualquer pasta, mas só nessa
@@ -147,7 +148,7 @@ hydraleak).Source`.
 ## Onde foi testado
 
 O CI roda os testes em Linux e Windows. A tabela diz que comandos desta página rodaram, em 2026-12-31. Os de conferir o
-hash, descompactar e copiar usaram os pacotes que o CI montou em 2026-12-29, que nunca foram publicados. O `SHA256SUMS`
+hash, descompactar e copiar usaram os pacotes que o CI montou em 2026-12-29, antes da primeira versão. O `SHA256SUMS`
 foi feito à mão, porque o CI só o cria ao publicar.
 
 | O quê | Windows 11, com o PowerShell 5.1 | Ubuntu 26.04, no WSL |

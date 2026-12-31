@@ -8,7 +8,7 @@ no [registro dele](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/mai
 - **Data:** 2026-12-29
 - **Severidade:** baixa
 - **Commit:** `94ed5baf`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
