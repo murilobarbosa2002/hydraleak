@@ -1,7 +1,7 @@
 # Linha de comando
 
 Como chamar o `hydraleak` e o que ele responde. O que cada situação quer dizer está no
-[índice](README.md#o-que-cada-situação-quer-dizer), e como instalar, no [`README.md`](../../README.md#instalar).
+[índice](README.md#o-que-cada-situação-quer-dizer), e como baixar ou compilar o programa, em [instalar](install.md).
 
 ## O que funciona hoje
 
@@ -319,7 +319,7 @@ hydraleak --format wlbr --html conta.html | wlbr target --output alvo.txt
 
 **Situação:** Os códigos existem
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-Não há versão publicada para instalar no CI.
+Não há versão publicada para [instalar](install.md) no CI.
 
 Antes deste script, o job sobe a sua aplicação com dados de teste. O script salva a página, a examina, mostra o motivo e
 devolve o código do `hydraleak`:

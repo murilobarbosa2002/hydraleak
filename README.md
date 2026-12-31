@@ -109,7 +109,7 @@ O que fica de fora:
 
 ## Instalar
 
-Não há versão publicada. Para compilar o que existe hoje, use o [Rust](https://rustup.rs):
+Não há versão publicada. Para compilar o que existe hoje, use o [Rust](https://rustup.rs) 1.85 ou mais novo:
 
 ```bash
 git clone https://github.com/murilobarbosa2002/hydraleak.git
@@ -118,9 +118,7 @@ cargo install --locked --path crates/hydraleak
 hydraleak --version
 ```
 
-O repositório usa o formato SHA-256 do Git, que um Git anterior ao 2.29 não lê.
-
-O CI está configurado para testar em Linux e Windows. O macOS não é testado.
+A página [Instalar](docs/reference/install.md) diz o que a compilação pede, como baixar e conferir uma versão, quando houver uma, e em que sistemas o programa foi testado.
 
 ## Aviso legal
 
