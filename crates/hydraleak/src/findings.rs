@@ -6,9 +6,8 @@ use serde_json::Value;
 use crate::data_in_names::decode_percents;
 use crate::extraction::Unreadable;
 use crate::json_in_text::{ClosedTexts, TextInside, TextOpener};
-use crate::key_words::KeyWords;
 use crate::places::{Place, pick_from_places};
-use crate::rules::{KeyNames, Rule, Rules, Target, ValueShape};
+use crate::rules::{KeyNames, KeyReadings, Rule, Rules, Target, ValueShape};
 
 pub const PATH_OF_THE_ROOT: &str = "";
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
@@ -196,8 +195,7 @@ fn look_inside(
     match place.key() {
         None => Surroundings::Data,
         Some(key)
-            if rules.hold_text_of_the_screen(key, &KeyWords::of(key))
-                && !place.is_on_the_way_to(data_starts_at) =>
+            if rules.hold_text_of_the_screen(key) && !place.is_on_the_way_to(data_starts_at) =>
         {
             Surroundings::TextOfTheScreen
         }
@@ -218,10 +216,10 @@ fn find_rules<'r>(rules: &'r Rules, place: &Place, around: Around) -> Vec<&'r Ru
             })
             .collect();
     };
-    let words = KeyWords::of(key);
+    let readings = KeyReadings::of(key);
     let decoded_key = decode_percents(key);
     let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
-    let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
+    let is_named_in = |names: &KeyNames| rules.match_the_key(names, &readings);
     let gives_away = |value: &Value| gives_something_away(value, around.the_value);
     rules
         .each()
@@ -1085,6 +1083,69 @@ rules:
                 [""; 0],
                 "{name}"
             );
+        }
+    }
+
+    #[test]
+    fn the_parameters_in_a_name_do_not_make_text_of_the_screen() {
+        let under = |name: &str| {
+            let customer = json!({"password": "flamengo", "contato": "bia@loja.exemplo"});
+            rules_that_find(&object(name.to_owned(), customer))
+        };
+        for name in [
+            r#"clientes({"lang":"pt"})"#,
+            r#"clientes({"messages":true})"#,
+            r#"clientes({"tipo":"i18n"})"#,
+            r#"clientes:{"locale":"pt"}"#,
+            r#"clientes(lang:"pt")"#,
+            "clientes(messages:true)",
+            r#"getClientes("lang")"#,
+            r#"["clientes",{"lang":"pt"}]"#,
+            r#"@"/api/clientes",#lang:"pt",,"#,
+            r#"#url:"/api/clientes",lang:"pt","#,
+            "/api/clientes?locale=pt",
+            "api/clientes?locale=pt",
+            "$inf$/api/clientes?locale=pt&page=1",
+            "#messages:true,page:1,",
+            "@7,#lang:null,,",
+            r#"messages({"autor":"Ana Exemplo"})"#,
+        ] {
+            assert_eq!(under(name), ["email-value", "password"], "{name}");
+        }
+        for name in [
+            r#"messages({"lang":"pt"})"#,
+            r#"getLabels("clientes")"#,
+            r#"labels(tela:"clientes")"#,
+            r#"errors:{"tela":"clientes"}"#,
+            "translations?lang=pt",
+            "/api/translations?page=1",
+        ] {
+            assert_eq!(under(name), [""; 0], "{name}");
+        }
+    }
+
+    #[test]
+    fn the_parameters_in_a_name_do_not_turn_a_rule_off() {
+        for (name, value, rule) in [
+            (r#"password({"type":"hash"})"#, json!("a1"), "password"),
+            ("password?name=a", json!("a1"), "password"),
+            (r#"accessToken(name:"app")"#, json!("a1"), "access-token"),
+            (r#"token({"app":"a"})"#, json!("a1"), "token"),
+            (r#"token:{"app":"a"}"#, json!("a1"), "token"),
+            (r#"isAdmin({"name":"a"})"#, json!(true), "admin-flag"),
+            ("token({})", json!("a1"), "token"),
+            (r#"nome({"senha":"a1"})"#, json!("Ana"), "password"),
+        ] {
+            let found = rules_that_find(&object(name.to_owned(), value));
+            assert_eq!(found, [rule], "{name}");
+        }
+        for name in [
+            r#"password_type({"app":"a"})"#,
+            r#"total({"campo":"password_changed"})"#,
+            "/forgot-password?name=a",
+        ] {
+            let found = rules_that_find(&object(name.to_owned(), json!("a1")));
+            assert_eq!(found, [""; 0], "{name}");
         }
     }
 

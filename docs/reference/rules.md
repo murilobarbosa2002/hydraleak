@@ -86,6 +86,12 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   `{"Ana Lang": {"password": "flamengo"}}`, a senha é achada. Debaixo de `ana_lang`, sem espaço, ela ainda passa calada.
   O outro lado: em `{"Error messages": {"password": "Senha"}}`, o rótulo é achado à toa, se não há um `translations`
   acima ou se há uma lista entre os dois.
+- **O parâmetro de uma busca no nome da chave não conta como nome para calar um achado.** O Apollo, o Relay e o SWR
+  guardam cada busca num nome como `clientes({"lang":"pt"})` ou `/api/clientes?locale=pt`. Debaixo deles, a senha é
+  achada, e também em `password({"type":"hash"})`. Um rótulo debaixo de `messages({"lang":"pt"})` continua calado, pelo
+  nome da consulta. Um parâmetro que o programa não reconhece, como o de `clientes('lang')`, ainda cala. O outro lado:
+  um rótulo debaixo de `conteudo({"tipo":"labels"})` ou de `["messages",{"lang":"pt"}]`, do Pinia Colada, é achado à
+  toa.
 - **O que está num texto que é um JSON também é olhado** ([como](how-it-works.md#um-json-guardado-num-texto)). O lado
   ruim: um exemplo de código numa página de documentação, com `"password": "123"`, é achado, e o e-mail de contato num
   JSON-LD guardado num texto também.
