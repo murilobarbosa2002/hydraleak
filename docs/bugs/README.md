@@ -48,6 +48,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-30 | Regras | O sobrenome Lang escondia a senha da pessoa | Média | `b25b262d` | [rules](rules.md) |
 | 2026-12-31 | Regras | Uma senha num JSON guardado como texto saía como página limpa | Média | `813500d4` e `33bebdb7` | [rules](rules.md) |
 | 2026-12-31 | Regras | O argumento de uma consulta calava a senha debaixo dela | Média | `4044cb17` | [rules](rules.md) |
+| 2026-12-31 | Regras | O nome de uma pessoa saía no caminho, dentro dos parâmetros de uma busca | Média | `e2045d1e` | [rules](rules.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 
