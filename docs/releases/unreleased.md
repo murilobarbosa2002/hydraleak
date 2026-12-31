@@ -103,8 +103,9 @@ da senha, vem numa resposta em JSON, que nenhuma página salva traz.
 **Como funciona.** O arquivo é lido uma resposta por vez, até 512 MiB. O começo do corpo decide antes do tipo declarado:
 um JSON que o servidor chama de `text/html` é examinado. O HTML e o JSON que o Inertia e o Nuxt buscam depois passam
 pelos extratores, e o resto do JSON, só pelas regras. A resposta que se perdeu, a que veio cortada e a de um formato sem
-leitor, como o `update` do Livewire, saem como não lidas, com o motivo. Um arquivo cortado ou com um erro é examinado
-até ali, e conta como não lido. Um arquivo de tradução e um formulário recusado contam como texto de tela.
+leitor, como o `update` do Livewire e a resposta de um formulário ou de uma função remota do SvelteKit, saem como não
+lidas, com o motivo. Um arquivo cortado ou com um erro é examinado até ali, e conta como não lido. Um arquivo de
+tradução e um formulário recusado contam como texto de tela.
 
 De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
 linha os lugares em que só muda a posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar
@@ -115,16 +116,15 @@ como não lido, e a mensagem manda usar o `--har`.
 
 **Onde está.** `navigation.rs`, `source.rs`, `joined_lines.rs`, `report.rs` e `json_lines.rs`, no programa, e `har.rs`,
 `response.rs`, `media_type.rs`, `lost_bodies.rs`, `later_data.rs`, `text_of_the_screen.rs`, `whole_field.rs`,
-`outcome.rs` e `address.rs`, na biblioteca.
+`sveltekit.rs`, `outcome.rs` e `address.rs`, na biblioteca.
 
 **Limites.** O host e um dado que parece palavra, como o `ana90` de `/usuarios/ana90`, ainda aparecem no endereço. O
 corpo de um redirecionamento e o de algumas respostas que a página não leu faltam no arquivo sem deixar sinal, e o
 programa não avisa. Uma página de espera do Next.js e um componente do Livewire que carrega depois continuam em parte,
 mesmo que a resposta com os dados esteja no mesmo arquivo. Se uma página foi aberta duas vezes e o dado só veio na
-segunda, as duas contam como lidas. Um JSON guardado dentro de um texto não é aberto, e a resposta passa por limpa. Numa
-tradução e num formulário recusado, uma senha só de letras pode passar calada. O token na resposta do login é apontado,
-e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um arquivo pode
-trazer muitos.
+segunda, as duas contam como lidas. Numa tradução e num formulário recusado, uma senha só de letras pode passar calada.
+O token na resposta do login é apontado, e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva
+cerca de 2 segundos, e um arquivo pode trazer muitos.
 
 Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 506 MiB levou 21 segundos,
 com 9 MiB de memória, e 506 MiB só de listas de clientes, 106 segundos, com 7 MiB. Um arquivo de 512 MiB com um texto só
@@ -249,10 +249,11 @@ puseram na página, os erros das buscas e a configuração pública.
 **Como funciona.** O Nuxt grava uma lista em que cada valor cita a posição de outro. O extrator a desfaz, e o achado sai
 como `data.conta.user.password`. Um objeto citado em vários lugares sai uma vez, no caminho mais curto. O `$s` que o
 `useState` cola no nome sai, porque com ele `$saccessToken` não casava com nenhuma regra. As propriedades de um
-componente de servidor e o erro da página de erro do Nuxt 3, que vão como JSON dentro de um texto, são abertos. O que
-está em `error` e `_errors` é dado, e não texto de tela. Uma página que só traz o endereço dos dados sai como examinada
-em parte, com o endereço sem a parte depois do `?`. O nome mostrado nessa mensagem pode ter até 500 bytes, e não mais
-100. Um limite que corta uma parte não esconde os achados do resto, e a página conta como não lida.
+componente de servidor e o erro da página de erro do Nuxt 3 vão como JSON dentro de um texto, e quem os abre é a [regra
+geral](#um-json-guardado-num-texto-é-aberto). O que está em `error` e `_errors` é dado, e não texto de tela. Uma página
+que só traz o endereço dos dados sai como examinada em parte, com o endereço sem a parte depois do `?`. O nome mostrado
+nessa mensagem pode ter até 500 bytes, e não mais 100. Um limite que corta uma parte não esconde os achados do resto, e
+a página conta como não lida.
 
 **Onde está.** `nuxt.rs`, `devalue.rs`, `javascript_literal.rs`, `framework.rs`, `unread_framework.rs`, `places.rs` e
 `findings.rs`, em `crates/hydraleak/src`, e `report.rs`, no programa.
@@ -449,6 +450,44 @@ debaixo de um rótulo, `true` e 1 nas outras regras, e as páginas do lab, em qu
 **Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
 **Para quem usa:** entra o primeiro achado `low`. Uma página vista com conta de administrador pode passar a sair com 1.
+
+### Um JSON guardado num texto é aberto
+
+As regras passam também por um JSON guardado como texto dentro de outro, na página e na resposta:
+`data[0].meta.password`, em que `meta` é um texto. Antes, ele era um texto só, e a página saía como limpa com a senha
+dentro.
+
+**Por quê.** O cache do urql, um método do ASP.NET que devolve um texto já em JSON e os metafields da Shopify chegam ao
+navegador assim. Uma coluna JSON do Laravel sem `cast` também deve chegar, e isso não foi conferido num app.
+
+**Como funciona.** O texto tem de ser, inteiro, um objeto ou uma lista em JSON. Um dentro do outro e um codificado duas
+vezes também são abertos, até 10 MiB por página ou por resposta. Um texto cortado, com um erro depois de um campo
+inteiro ou acima do limite deixa a página ou a resposta examinada em parte, com o caminho dele e o motivo. No `jsonl`, o
+motivo é `json-in-text-not-read`.
+
+As propriedades de um componente de servidor do Nuxt e o `error.data` da página de erro do Nuxt 3 são abertos por esta
+mesma regra.
+
+**Onde está.** `json_in_text.rs`, `places.rs`, `findings.rs` e `outcome.rs`, na biblioteca, e `report.rs` e
+`json_lines.rs`, no programa.
+
+**Limites.** O caminho não diz que passou por um texto. Um exemplo de código numa documentação e o e-mail de contato num
+JSON-LD são achados. Um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um JSON no nome de uma chave
+continuam fechados. Um JSON com um erro logo no começo passa sem aviso, e uma lista do `devalue` fora do SvelteKit é
+lida errado.
+
+**Testes.** Uma página de cada framework, as formas de uma resposta, cada motivo de um texto não ser lido, os textos que
+só parecem um JSON e o limite. Em 8.687 exemplos públicos de contratos de API, fora do repositório, saíram 5 achados
+novos sobre 1.294, e nenhum sumiu.
+
+**Referências.** As emendas nos ADRs
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md),
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto),
+[0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md),
+[0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) e
+[0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md).
+
+**Para quem usa:** uma página ou uma resposta que saía com o código 0 pode passar a sair com 1 ou 2.
 
 ### A página examinada em parte
 

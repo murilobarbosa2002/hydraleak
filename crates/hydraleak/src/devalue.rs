@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
 
+use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
 
 use crate::extraction::Unreadable;
@@ -15,21 +16,45 @@ const MARK_OF_A_SPARSE_LIST: i64 = -7;
 const MARK_OF_A_SET: &str = "Set";
 const MARK_OF_A_MAP: &str = "Map";
 const MARK_OF_AN_OBJECT_WITHOUT_PROTOTYPE: &str = "null";
-const STARTS_OF_JSON: [&str; 2] = ["{\"", "[{\""];
 const NAME_OF_THE_PAIRS_WITHOUT_ONE: &str = "entries";
 
-type PathInside = &'static [&'static str];
-
-pub struct TextWithJson {
-    pub start: Start<'static>,
-    pub path: PathInside,
+pub fn is_a_list_of_positions(text: &str) -> bool {
+    let Ok(items) = serde_json::from_str::<Vec<Value>>(text) else {
+        return is_a_whole_list(text);
+    };
+    let mut is_cited = vec![false; items.len()];
+    let mut cites_something = false;
+    let mut cite = |cited: &Value| {
+        cites_something = true;
+        match read_position(cited) {
+            Ok(Some(position)) => is_cited
+                .get_mut(position)
+                .map(|is_cited| *is_cited = true)
+                .is_some(),
+            Ok(None) => true,
+            Err(_) => false,
+        }
+    };
+    let has_only_positions = items.iter().all(|item| match read_item(item) {
+        Some(Item::Simple(_)) => true,
+        Some(Item::Typed(cited)) => cite(cited),
+        Some(Item::Container(container)) => match container {
+            Container::Object(fields) => fields.values().all(&mut cite),
+            Container::List(cited) | Container::Pairs(Names::Cited, cited) => {
+                cited.iter().all(&mut cite)
+            }
+            Container::SparseList(pairs) | Container::Pairs(Names::Written, pairs) => {
+                values_of(pairs).all(&mut cite)
+            }
+            Container::PairsWithoutAName(cited) => cited.into_iter().all(&mut cite),
+        },
+        None => false,
+    });
+    has_only_positions && cites_something && is_cited.into_iter().skip(1).all(|is_cited| is_cited)
 }
 
-#[derive(PartialEq, Eq)]
-pub enum Start<'a> {
-    Root,
-    Type(&'a str),
-    Field(&'a str),
+fn is_a_whole_list(text: &str) -> bool {
+    serde_json::from_str::<Vec<IgnoredAny>>(text).is_ok()
 }
 
 pub struct Unfolded {
@@ -39,15 +64,13 @@ pub struct Unfolded {
 
 pub struct Unfolder {
     bytes_left: usize,
-    texts_with_json: &'static [TextWithJson],
 }
 
 impl Unfolder {
     #[must_use]
-    pub fn new(texts_with_json: &'static [TextWithJson]) -> Self {
+    pub fn new() -> Self {
         Self {
             bytes_left: MOST_BYTES_UNFOLDED_IN_A_PAGE,
-            texts_with_json,
         }
     }
 
@@ -56,7 +79,6 @@ impl Unfolder {
             .as_array()
             .filter(|items| !items.is_empty())
             .ok_or(Unreadable::UnexpectedShape)?;
-        let path_to_json = self.path_to_json(&Start::Root);
         let mut walk = Walk {
             unfolder: self,
             items,
@@ -65,7 +87,7 @@ impl Unfolder {
             parts_to_come: 0,
             cut: None,
         };
-        let root = walk.place(&Value::from(0), 0, path_to_json);
+        let root = walk.place(&Value::from(0), 0);
         let mut parts = Vec::new();
         while let Some(next) = walk.waiting.pop_front() {
             parts.push(walk.expand(next));
@@ -90,18 +112,11 @@ impl Unfolder {
         self.spend(value.as_str().map_or(0, str::len))?;
         Ok(value.clone())
     }
-
-    fn path_to_json(&self, start: &Start) -> Option<PathInside> {
-        self.texts_with_json
-            .iter()
-            .find(|text| text.start == *start)
-            .map(|text| text.path)
-    }
 }
 
 enum Item<'a> {
     Simple(&'a Value),
-    Typed(&'a str, &'a Value),
+    Typed(&'a Value),
     Container(Container<'a>),
 }
 
@@ -135,7 +150,7 @@ fn read_item(item: &Value) -> Option<Item<'_>> {
             _ => {
                 let inside = rest.first()?;
                 return match inside {
-                    Value::Number(_) => Some(Item::Typed(kind, inside)),
+                    Value::Number(_) => Some(Item::Typed(inside)),
                     Value::Null | Value::Bool(_) | Value::String(_) => Some(Item::Simple(inside)),
                     Value::Array(_) | Value::Object(_) => None,
                 };
@@ -164,8 +179,8 @@ fn values_of(pairs: &[Value]) -> impl Iterator<Item = &Value> {
 }
 
 enum Reached<'a> {
-    Simple(&'a Value, Option<usize>),
-    Container(Container<'a>, usize, Option<PathInside>),
+    Simple(&'a Value),
+    Container(Container<'a>, usize),
 }
 
 enum Child {
@@ -181,7 +196,6 @@ enum Part {
 struct Waiting<'a> {
     container: Container<'a>,
     depth: usize,
-    path_to_json: Option<PathInside>,
 }
 
 struct Walk<'a, 'u> {
@@ -195,25 +209,16 @@ struct Walk<'a, 'u> {
 
 impl<'a> Walk<'a, '_> {
     fn reach(&mut self, cited: &Value) -> Result<Reached<'a>, Unreadable> {
-        let mut path_to_json = None;
         let mut position = self.read_paid_position(cited)?;
         for _ in 0..=MOST_TYPES_AROUND_A_VALUE {
             let Some(at) = position else {
-                return Ok(Reached::Simple(&Value::Null, None));
+                return Ok(Reached::Simple(&Value::Null));
             };
             let item = self.items.get(at).and_then(read_item);
             match item.ok_or(Unreadable::UnexpectedShape)? {
-                Item::Simple(value) => return Ok(Reached::Simple(value, position)),
-                Item::Typed(kind, inside) => {
-                    path_to_json = self
-                        .unfolder
-                        .path_to_json(&Start::Type(kind))
-                        .or(path_to_json);
-                    position = self.read_paid_position(inside)?;
-                }
-                Item::Container(container) => {
-                    return Ok(Reached::Container(container, at, path_to_json));
-                }
+                Item::Simple(value) => return Ok(Reached::Simple(value)),
+                Item::Typed(inside) => position = self.read_paid_position(inside)?,
+                Item::Container(container) => return Ok(Reached::Container(container, at)),
             }
         }
         Err(Unreadable::TooDeep)
@@ -229,61 +234,29 @@ impl<'a> Walk<'a, '_> {
         Value::Null
     }
 
-    fn place(&mut self, cited: &Value, depth: usize, path_to_json: Option<PathInside>) -> Child {
-        self.try_to_place(cited, depth, path_to_json)
+    fn place(&mut self, cited: &Value, depth: usize) -> Child {
+        self.try_to_place(cited, depth)
             .unwrap_or_else(|reason| Child::Ready(self.fail(reason)))
     }
 
-    fn try_to_place(
-        &mut self,
-        cited: &Value,
-        depth: usize,
-        path_from_above: Option<PathInside>,
-    ) -> Result<Child, Unreadable> {
+    fn try_to_place(&mut self, cited: &Value, depth: usize) -> Result<Child, Unreadable> {
         match self.reach(cited)? {
-            Reached::Simple(Value::String(text), Some(position))
-                if matches!(path_from_above, Some([]))
-                    && STARTS_OF_JSON.iter().any(|start| text.starts_with(start))
-                    && !self.is_placed[position] =>
-            {
-                self.is_placed[position] = true;
-                Ok(Child::Ready(self.open(text, depth)))
-            }
-            Reached::Simple(value, _) => self.unfolder.copy(value).map(Child::Ready),
+            Reached::Simple(value) => self.unfolder.copy(value).map(Child::Ready),
             Reached::Container(..) if depth == MOST_STEPS_IN_A_PATH => Err(Unreadable::TooDeep),
-            Reached::Container(container, position, _) if self.is_placed[position] => {
+            Reached::Container(container, position) if self.is_placed[position] => {
                 Ok(Child::Ready(self.repeat(&container)))
             }
-            Reached::Container(container, position, path) => {
+            Reached::Container(container, position) => {
                 self.is_placed[position] = true;
-                Ok(self.wait_for(container, depth, path.or(path_from_above)))
+                Ok(self.wait_for(container, depth))
             }
         }
     }
 
-    fn wait_for(
-        &mut self,
-        container: Container<'a>,
-        depth: usize,
-        path_to_json: Option<PathInside>,
-    ) -> Child {
-        self.waiting.push_back(Waiting {
-            container,
-            depth,
-            path_to_json,
-        });
+    fn wait_for(&mut self, container: Container<'a>, depth: usize) -> Child {
+        self.waiting.push_back(Waiting { container, depth });
         self.parts_to_come += 1;
         Child::ToCome(self.parts_to_come - 1)
-    }
-
-    fn open(&mut self, text: &str, depth: usize) -> Value {
-        let reason = match serde_json::from_str(text) {
-            Ok(value) if depth + count_levels(&value) <= MOST_STEPS_IN_A_PATH => return value,
-            Ok(_) => Unreadable::TooDeep,
-            Err(_) => Unreadable::InvalidJson,
-        };
-        self.fail(reason);
-        Value::from(text)
     }
 
     fn repeat(&mut self, container: &Container<'a>) -> Value {
@@ -301,7 +274,7 @@ impl<'a> Walk<'a, '_> {
             .map(|cited| {
                 self.reach(cited)
                     .and_then(|reached| match reached {
-                        Reached::Simple(value, _) => self.unfolder.copy(value),
+                        Reached::Simple(value) => self.unfolder.copy(value),
                         Reached::Container(..) => Ok(Value::Null),
                     })
                     .unwrap_or_else(|reason| self.fail(reason))
@@ -311,16 +284,15 @@ impl<'a> Walk<'a, '_> {
 
     fn expand(&mut self, waiting: Waiting<'a>) -> Part {
         let depth = waiting.depth + 1;
-        let path = waiting.path_to_json;
         match waiting.container {
             Container::Object(fields) => {
                 let fields = fields.iter().map(|(name, cited)| (name.clone(), cited));
-                Part::Object(self.place_fields(fields, depth, path))
+                Part::Object(self.place_fields(fields, depth))
             }
-            Container::List(cited) => self.expand_list(cited.iter(), depth, path),
-            Container::SparseList(pairs) => self.expand_list(values_of(pairs), depth, path),
-            Container::Pairs(names, parts) => self.expand_pairs(names, parts, depth, path),
-            Container::PairsWithoutAName(cited) => self.expand_list(cited.into_iter(), depth, path),
+            Container::List(cited) => self.expand_list(cited.iter(), depth),
+            Container::SparseList(pairs) => self.expand_list(values_of(pairs), depth),
+            Container::Pairs(names, parts) => self.expand_pairs(names, parts, depth),
+            Container::PairsWithoutAName(cited) => self.expand_list(cited.into_iter(), depth),
         }
     }
 
@@ -328,40 +300,17 @@ impl<'a> Walk<'a, '_> {
         &mut self,
         fields: impl Iterator<Item = (String, &'a Value)>,
         depth: usize,
-        path_to_json: Option<PathInside>,
     ) -> Vec<(String, Child)> {
         fields
-            .map(|(name, cited)| {
-                let path = match path_to_json {
-                    Some([first, rest @ ..]) if *first == name => Some(rest),
-                    _ => self.unfolder.path_to_json(&Start::Field(&name)),
-                };
-                let child = self.place(cited, depth, path);
-                (name, child)
-            })
+            .map(|(name, cited)| (name, self.place(cited, depth)))
             .collect()
     }
 
-    fn expand_list(
-        &mut self,
-        cited: impl Iterator<Item = &'a Value>,
-        depth: usize,
-        path_to_json: Option<PathInside>,
-    ) -> Part {
-        Part::List(
-            cited
-                .map(|cited| self.place(cited, depth, path_to_json))
-                .collect(),
-        )
+    fn expand_list(&mut self, cited: impl Iterator<Item = &'a Value>, depth: usize) -> Part {
+        Part::List(cited.map(|cited| self.place(cited, depth)).collect())
     }
 
-    fn expand_pairs(
-        &mut self,
-        names: Names,
-        parts: &'a [Value],
-        depth: usize,
-        path_to_json: Option<PathInside>,
-    ) -> Part {
+    fn expand_pairs(&mut self, names: Names, parts: &'a [Value], depth: usize) -> Part {
         let mut taken = match names {
             Names::Written => BTreeSet::new(),
             Names::Cited => BTreeSet::from([NAME_OF_THE_PAIRS_WITHOUT_ONE.to_owned()]),
@@ -376,7 +325,7 @@ impl<'a> Walk<'a, '_> {
                 _ => without_a_name.extend(pair),
             }
         }
-        let mut fields = self.place_fields(fields.into_iter(), depth, path_to_json);
+        let mut fields = self.place_fields(fields.into_iter(), depth);
         if !without_a_name.is_empty() {
             if matches!(names, Names::Written)
                 && !taken.insert(NAME_OF_THE_PAIRS_WITHOUT_ONE.to_owned())
@@ -386,7 +335,7 @@ impl<'a> Walk<'a, '_> {
             let pairs = if depth == MOST_STEPS_IN_A_PATH {
                 Child::Ready(self.fail(Unreadable::TooDeep))
             } else {
-                self.wait_for(Container::PairsWithoutAName(without_a_name), depth, None)
+                self.wait_for(Container::PairsWithoutAName(without_a_name), depth)
             };
             fields.push((NAME_OF_THE_PAIRS_WITHOUT_ONE.to_owned(), pairs));
         }
@@ -397,22 +346,14 @@ impl<'a> Walk<'a, '_> {
         match names {
             Names::Written => key.as_str().map(str::to_owned),
             Names::Cited => match self.reach(key) {
-                Ok(Reached::Simple(Value::String(name), _)) => {
+                Ok(Reached::Simple(Value::String(name))) => {
                     self.unfolder.spend(name.len()).ok()?;
                     Some(name.clone())
                 }
-                Ok(Reached::Simple(key, _)) => Some(key.to_string()),
+                Ok(Reached::Simple(key)) => Some(key.to_string()),
                 Ok(Reached::Container(..)) | Err(_) => None,
             },
         }
-    }
-}
-
-fn count_levels(value: &Value) -> usize {
-    match value {
-        Value::Array(items) => 1 + items.iter().map(count_levels).max().unwrap_or(0),
-        Value::Object(fields) => 1 + fields.values().map(count_levels).max().unwrap_or(0),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => 0,
     }
 }
 
@@ -442,25 +383,11 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::json_in_text::TextOpener;
     use crate::places::pick_from_places;
 
-    const TEXTS_WITH_JSON: &[TextWithJson] = &[
-        TextWithJson {
-            start: Start::Type("Island"),
-            path: &["params", "props"],
-        },
-        TextWithJson {
-            start: Start::Field("__nuxt_island"),
-            path: &["params", "props"],
-        },
-        TextWithJson {
-            start: Start::Root,
-            path: &["error", "data"],
-        },
-    ];
-
     fn unfold(list: &Value) -> Unfolded {
-        Unfolder::new(TEXTS_WITH_JSON).unfold(list.clone()).unwrap()
+        Unfolder::new().unfold(list.clone()).unwrap()
     }
 
     fn assert_unfolds(cases: impl IntoIterator<Item = (Value, Value)>) {
@@ -480,7 +407,10 @@ mod tests {
     }
 
     fn paths_in(content: &Value) -> Vec<String> {
-        pick_from_places(content, |place| Some(place.path())).unwrap()
+        pick_from_places(content, &mut TextOpener::default(), |place| {
+            Some(place.path())
+        })
+        .unwrap()
     }
 
     fn lists_in_a_row(size: usize) -> Value {
@@ -690,85 +620,6 @@ mod tests {
     }
 
     #[test]
-    fn a_text_with_json_is_opened_only_where_the_framework_writes_one() {
-        let user = r#"{"user":{"password":"a1"}}"#;
-        let opened = json!({"user": {"password": "a1"}});
-        assert_unfolds([
-            (
-                json!([["Island", 1], {"key": 2, "params": 3}, "Card", {"props": 4}, user]),
-                json!({"key": "Card", "params": {"props": opened}}),
-            ),
-            (
-                json!([["Island", 1], ["Reactive", 2], {"params": 3}, {"props": 4}, user]),
-                json!({"params": {"props": opened}}),
-            ),
-            (
-                json!([["ShallowReactive", 1], {"error": 2}, ["null", "message", 3, "data", 4], "x", user]),
-                json!({"error": {"message": "x", "data": opened}}),
-            ),
-            (
-                json!([{"error": 1}, {"data": 2}, [3, 4], user, "{}"]),
-                json!({"error": {"data": [opened, "{}"]}}),
-            ),
-            (
-                json!([{"error": 1, "data": 2}, {"message": 2, "data": 3}, user, {"data": 2}]),
-                json!({"error": {"message": user, "data": {"data": user}}, "data": user}),
-            ),
-            (
-                json!([{"data": 1}, {"__nuxt_island": 2, "html": 5}, {"key": 5, "params": 3}, {"props": 4}, user, "x"]),
-                json!({"data": {"__nuxt_island": {"key": "x", "params": {"props": opened}}, "html": "x"}}),
-            ),
-            (
-                json!([{"error": 1}, {"data": 2}, r#"[{"password":"a1"}]"#]),
-                json!({"error": {"data": [{"password": "a1"}]}}),
-            ),
-            (
-                json!([["Island", 1], {"params": 2}, user]),
-                json!({"params": user}),
-            ),
-        ]);
-    }
-
-    #[test]
-    fn a_text_with_json_is_opened_once() {
-        let user = r#"{"password":"a1"}"#;
-        assert_unfolds([(
-            json!([[1, 3], ["Island", 2], {"params": 5}, ["Island", 4], {"params": 6}, {"props": 7}, {"props": 7}, user]),
-            json!([{"params": {"props": {"password": "a1"}}}, {"params": {"props": user}}]),
-        )]);
-        assert_unfolds([(
-            json!([{"error": 1}, {"data": 2}, [3, 3], user]),
-            json!({"error": {"data": [{"password": "a1"}, user]}}),
-        )]);
-    }
-
-    #[test]
-    fn a_common_text_where_a_json_could_be_is_not_a_failure() {
-        for text in [
-            "Conta recusada",
-            "[object Object]",
-            "[GET] falhou",
-            "{erro} interno",
-            "",
-        ] {
-            assert_unfolds([(
-                json!([{"error": 1}, {"data": 2}, text]),
-                json!({"error": {"data": text}}),
-            )]);
-        }
-    }
-
-    #[test]
-    fn a_text_with_broken_json_is_a_failure_and_stays_as_a_text() {
-        let broken = r#"{"user":{"password":"a1""#;
-        assert_cuts([(
-            json!([{"error": 1}, {"data": 2, "message": 3}, broken, "Falhou"]),
-            json!({"error": {"data": broken, "message": "Falhou"}}),
-            Unreadable::InvalidJson,
-        )]);
-    }
-
-    #[test]
     fn what_does_not_make_sense_is_a_failure_that_does_not_hide_the_rest() {
         let read = json!({"bad": null, "password": "a1"});
         for bad in [
@@ -803,7 +654,7 @@ mod tests {
             json!("a"),
             json!(null),
         ] {
-            let reason = Unfolder::new(&[]).unfold(list.clone()).err();
+            let reason = Unfolder::new().unfold(list.clone()).err();
             assert_eq!(reason, Some(Unreadable::UnexpectedShape), "{list}");
         }
     }
@@ -869,23 +720,6 @@ mod tests {
         let unfolded = unfold(&Value::Array(list));
         assert_eq!(unfolded.cut, Some(Unreadable::TooDeep));
         assert_eq!(paths_in(&unfolded.content).len(), 127);
-    }
-
-    #[test]
-    fn json_inside_a_text_counts_for_the_depth() {
-        for (levels, reason) in [(125, None), (126, Some(Unreadable::TooDeep))] {
-            let lists = format!(
-                r#"{{"a":{}{}}}"#,
-                "[".repeat(levels - 1),
-                "]".repeat(levels - 1)
-            );
-            let objects = format!("{}1{}", r#"{"a":"#.repeat(levels), "}".repeat(levels));
-            for text in [lists, objects] {
-                let unfolded = unfold(&json!([{"error": 1}, {"data": 2}, text]));
-                assert_eq!(unfolded.cut, reason, "{levels}");
-                assert!(!paths_in(&unfolded.content).is_empty(), "{levels}");
-            }
-        }
     }
 
     #[test]
@@ -957,7 +791,7 @@ mod tests {
     #[test]
     fn the_limit_is_one_for_all_the_lists_of_a_page() {
         let list = json!([[1, 1, 1, 1, 1, 1], "x".repeat(1024 * 1024)]);
-        let mut unfolder = Unfolder::new(&[]);
+        let mut unfolder = Unfolder::new();
         let cuts: Vec<_> = (0..2)
             .map(|_| unfolder.unfold(list.clone()).unwrap().cut)
             .collect();
@@ -979,15 +813,63 @@ mod tests {
             ]),
             json!([[-7, 9, 1, 1, 2, 2], "a", ["null", "a", 3], "é"]),
             json!([["Map", 1, 2, 3, 4], "k".repeat(100), "x", {"id": 5}, "a", 7]),
-            json!([{"error": 1}, {"data": 2}, r#"{"a":[1,2,3]}"#]),
         ] {
             let mut just_enough = Unfolder {
                 bytes_left: list.to_string().len(),
-                texts_with_json: TEXTS_WITH_JSON,
             };
             let unfolded = just_enough.unfold(list.clone()).unwrap();
             assert!(!unfolded.content.is_null(), "{list}");
             assert_eq!(unfolded.cut, None, "{list}");
+        }
+    }
+
+    #[test]
+    fn a_list_in_which_the_positions_cite_every_value_is_known() {
+        for list in [
+            r#"[{"email":1,"password":2},"ana@loja.exemplo","inventada-1"]"#,
+            r#"[{"em":1,"n":2},["Date","1970-01-01T00:00:00.000Z"],["BigInt","1"]]"#,
+            r#"[{"s":1,"m":4},["Set",2,3],"a","b",["Map",5,6],"k",{"v":7},"x"]"#,
+            r#"[{"nome":1,"eu":0},"a"]"#,
+            r#"[{"l":1},[-2,-2,2],"x"]"#,
+            r#"[{"l":1},[-7,91,90,2],"x"]"#,
+            r#"[{"x":1,"y":1,"z":3},{"a":2},1,[1]]"#,
+            r#"[{"a":-1,"b":-3,"c":-6,"d":-4,"e":1},null]"#,
+            r#"[["null","a",1],"b"]"#,
+            r#"[{"c":1},["Conta",2],{"cpf":3},"529.982.247-25"]"#,
+            r#"[{"b":1},["Uint8Array",2],["ArrayBuffer","AQID"]]"#,
+            r#"[[1,2,3],1,2,"a"]"#,
+            r#"[{"password":-1}]"#,
+            r#"[{"resumo":1},"Pedido da Ana \ud83d"]"#,
+        ] {
+            assert!(is_a_list_of_positions(list), "{list}");
+        }
+    }
+
+    #[test]
+    fn a_common_list_and_one_that_cites_nothing_have_no_positions() {
+        for text in [
+            r#"[{"email":"ana@loja.exemplo"}]"#,
+            r#"["ana@loja.exemplo","bia@loja.exemplo"]"#,
+            r#"["ana@loja.exemplo"]"#,
+            r#"[{"id":7,"total":3}]"#,
+            r#"[{"id":1},{"id":2}]"#,
+            r#"[{"id":1},"a","b"]"#,
+            r#"[{"id":1.5},"a"]"#,
+            r#"[{"id":-8},"a"]"#,
+            r#"[{"id":[1]},"a"]"#,
+            r#"[[["a"]],"a"]"#,
+            "[1,2,3]",
+            "[{}]",
+            "[[]]",
+            "[null]",
+            "[]",
+            "-1",
+            r#"{"email":1}"#,
+            r#"[{"email":1},"a""#,
+            r#"[{"email":1},"a \ud83d""#,
+            r#"{"email":"a \ud83d"}"#,
+        ] {
+            assert!(!is_a_list_of_positions(text), "{text}");
         }
     }
 }

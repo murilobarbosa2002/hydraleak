@@ -11,7 +11,8 @@ examinada em parte, e também uma página reconhecida que parece cortada. No mes
 endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes. Ainda
 no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada página e um resumo no fim. Emendado
 (2026-12-30): o nome e o endereço dos dados que faltam saem sem o que parece um dado. No mesmo dia: entra a segunda
-entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-gravada).
+entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-gravada). Emendado (2026-12-31): um JSON
+guardado num texto que não foi lido também deixa a página ou a resposta examinada em parte.
 
 ## Contexto
 
@@ -147,7 +148,7 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 | --- | --- |
 | `0` | Pelo menos uma página foi lida, nenhuma leitura falhou, nenhuma ficou em parte e não há achado |
 | `1` | Há achado, mesmo que outra página tenha falhado |
-| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi examinada em parte, porque só traz [o endereço](#a-página-que-só-traz-o-endereço-dos-dados) ou [o nome](#a-página-que-só-traz-o-nome-dos-dados) de um dado ou porque parece cortada, ou nenhuma foi reconhecida |
+| `2` | O uso está errado. Ou não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi examinada em parte, porque guarda num texto [um JSON que não foi lido](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto), só traz [o endereço](#a-página-que-só-traz-o-endereço-dos-dados) ou [o nome](#a-página-que-só-traz-o-nome-dos-dados) de um dado ou porque parece cortada, ou nenhuma foi reconhecida |
 
 - **Com `--format wlbr`, um achado não muda o código,** que é `0` ou `2`. Essa saída alimenta outro comando. Num script
   com `set -e` e `pipefail`, um `1` pararia tudo com a lista já gravada.

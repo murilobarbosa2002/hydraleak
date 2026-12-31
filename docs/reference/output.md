@@ -111,6 +111,14 @@ $ jq '.log.entries[0].response.content.text | fromjson | .clientes | keys[0]' se
 "ana@loja.exemplo"
 ```
 
+Se o caminho passa por [um texto que é um JSON](how-it-works.md#um-json-guardado-num-texto), o `jq` para nele, com um
+erro. Ponha um `fromjson` ali, ou dois, se o JSON foi codificado duas vezes. Para `data[0].meta.password`, em que `meta`
+é um texto:
+
+```bash
+jq '.log.entries[0].response.content.text | fromjson | .data[0].meta | fromjson | .password' sessao.har
+```
+
 Se a resposta é uma página HTML, salve o corpo num arquivo, com
 `jq -r '.log.entries[0].response.content.text' sessao.har`, e siga [o que vale para uma página salva](#o-formato-text).
 
@@ -181,6 +189,7 @@ payload é o corpo dela: o `framework` é `json`, e o `payload`, 1.
 | `loaded-later` | O navegador busca depois uma parte dos dados | `framework`, e em `names` os nomes ou o endereço, sem limite de quantidade |
 | `failed-on-the-server` | O servidor não conseguiu calcular uma parte | `framework` e `names` |
 | `page-looks-cut` | Falta o `</html>`. Não sai se a página já é `unread` por outro motivo | |
+| `json-in-text-not-read` | Um texto guarda [um JSON que não foi lido](how-it-works.md#um-json-guardado-num-texto) | `framework`; em `key_path`, o caminho do primeiro; em `texts`, quantos são; e em `failures`, os motivos: `cut`, `invalid-json`, `too-large` ou `too-deep` |
 | `payload-cut` | O payload acaba no meio | `framework` e `payload` |
 | `invalid-json` | O payload não é um JSON válido, ou tem 128 níveis ou mais | `framework` e `payload` |
 | `unexpected-shape` | O payload não tem a forma que o framework escreve | `framework` e `payload` |

@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 
 use hydraleak::extraction::Unreadable;
+use hydraleak::framework::Framework;
 use hydraleak::media_type::UnreadFormat;
 use hydraleak::outcome::{Reason, Status};
 use serde::Serialize;
@@ -89,6 +90,12 @@ pub enum Cause<'l> {
     FailedOnTheServer {
         framework: &'static str,
         names: &'l BTreeSet<String>,
+    },
+    JsonInTextNotRead {
+        framework: &'static str,
+        key_path: Option<&'l str>,
+        texts: usize,
+        failures: Vec<&'static str>,
     },
     BodyLost,
     BodyTooLarge,
@@ -180,6 +187,12 @@ impl<'l> Cause<'l> {
                 framework: framework.id(),
                 names,
             }],
+            Reason::JsonInTextNotRead(framework, closed_texts) => vec![Self::JsonInTextNotRead {
+                framework: framework.map_or(ID_OF_A_JSON, Framework::id),
+                key_path: closed_texts.first.as_deref(),
+                texts: closed_texts.count,
+                failures: closed_texts.failures.iter().copied().map(id_of).collect(),
+            }],
             Reason::JsonNotRead(failure) => vec![Self::of_a_payload(failure, ID_OF_A_JSON, 1)],
             Reason::BodyLost => vec![Self::BodyLost],
             Reason::BodyTooLarge => vec![Self::BodyTooLarge],
@@ -205,6 +218,16 @@ impl<'l> Cause<'l> {
             Unreadable::TooLarge => Self::PayloadTooLarge { framework, payload },
             Unreadable::TooDeep => Self::TooDeep { framework, payload },
         }
+    }
+}
+
+fn id_of(failure: Unreadable) -> &'static str {
+    match failure {
+        Unreadable::CutShort => "cut",
+        Unreadable::InvalidJson => "invalid-json",
+        Unreadable::UnexpectedShape => "unexpected-shape",
+        Unreadable::TooLarge => "too-large",
+        Unreadable::TooDeep => "too-deep",
     }
 }
 
@@ -254,5 +277,27 @@ mod tests {
                 json!({"code": code, "framework": "nuxt", "payload": 2})
             );
         }
+    }
+
+    #[test]
+    fn each_failure_of_a_json_in_a_text_has_its_name() {
+        let names = [
+            Unreadable::CutShort,
+            Unreadable::InvalidJson,
+            Unreadable::UnexpectedShape,
+            Unreadable::TooLarge,
+            Unreadable::TooDeep,
+        ]
+        .map(id_of);
+        assert_eq!(
+            names,
+            [
+                "cut",
+                "invalid-json",
+                "unexpected-shape",
+                "too-large",
+                "too-deep"
+            ]
+        );
     }
 }

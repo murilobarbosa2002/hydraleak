@@ -931,6 +931,23 @@ fn a_page_missing_something_else_is_still_read_in_part() {
 }
 
 #[test]
+fn a_completed_page_still_says_what_was_not_read_in_a_text() {
+    let page = DEFERRED.replace(r#""props":{"#, r#""props":{"meta":"{\"a\":","#);
+    let answer = examine(
+        har(&[
+            entry("/conta-adiada", "text/html", &page),
+            entry("/conta-adiada", JSON, ORDERS),
+            entry("/conta-adiada", JSON, STATS),
+        ])
+        .as_bytes(),
+    );
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: resposta 1, GET https://loja.exemplo/conta-adiada: o Inertia guarda em props.meta um JSON que não foi lido (cortado)\n"
+    );
+}
+
+#[test]
 fn two_apps_in_a_page_wait_each_for_its_own_data() {
     let of_inertia = |component: &str| {
         DEFERRED
@@ -1005,4 +1022,168 @@ fn the_lines_of_a_large_result_are_written_before_the_end_of_the_file() {
             "high    password             JSON  resposta 7  GET https://loja.exemplo/a  password",
         ]
     );
+}
+
+#[test]
+fn data_in_a_json_kept_as_a_text_is_found_in_every_form() {
+    let client = json!({"email": "ana@loja.exemplo", "password": "inventada-1"}).to_string();
+    let twice = json!({"data": {"client": client}}).to_string();
+    let emails = json!(["ana@loja.exemplo", "bia@loja.exemplo"]).to_string();
+    for (body, places) in [
+        (
+            json!({"data": [{"id": 1, "meta": client}]}),
+            vec!["data[0].meta.email", "data[0].meta.password"],
+        ),
+        (
+            json!({"d": format!("\n[{client}] ")}),
+            vec!["d[0].email", "d[0].password"],
+        ),
+        (
+            json!({"urqlState": {"1": {"data": twice}}}),
+            vec![
+                "urqlState[\"1\"].data.data.client.email",
+                "urqlState[\"1\"].data.data.client.password",
+            ],
+        ),
+        (json!([client]), vec!["[0].email", "[0].password"]),
+        (json!(client), vec!["email", "password"]),
+        (
+            json!({"d": Value::from(client.as_str()).to_string()}),
+            vec!["d.email", "d.password"],
+        ),
+        (json!({"value": emails}), vec!["value"]),
+        (json!({"values": [emails]}), vec!["values[0]"]),
+        (json!(emails), vec![""]),
+        (json!({"password": client}), {
+            vec!["password", "password.email", "password.password"]
+        }),
+    ] {
+        let file = har(&[entry("/v1/pedidos", JSON, &body.to_string())]);
+        let lines = lines_of(&file);
+        let mut found: Vec<_> = lines
+            .iter()
+            .filter(|line| line["type"] == "finding")
+            .map(|line| line["key_path"].as_str().unwrap())
+            .collect();
+        found.sort_unstable();
+        assert_eq!(found, places, "{body}");
+        let page = lines.iter().find(|line| line["type"] == "page").unwrap();
+        assert_eq!(page["status"], "read", "{body}");
+    }
+}
+
+#[test]
+fn a_json_kept_as_a_text_that_was_not_opened_leaves_the_answer_in_part() {
+    let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
+    let large = format!("[\"{}\"]", "a".repeat(6 * 1024 * 1024));
+    for (body, key_path, texts, failures, sentence) in [
+        (
+            json!({"meta": r#"{"password":"a1","b"#}),
+            "meta",
+            1,
+            json!(["cut"]),
+            "a resposta guarda em meta um JSON que não foi lido (cortado)",
+        ),
+        (
+            json!({"a": deep, "b": ["[\n  {\"id\":"]}),
+            "a",
+            2,
+            json!(["cut", "invalid-json"]),
+            "a resposta guarda em a e em mais 1 texto um JSON que não foi lido (cortado, JSON inválido)",
+        ),
+        (
+            json!({"a": r#"{"nome":"Ana \ud83d"}"#}),
+            "a",
+            1,
+            json!(["invalid-json"]),
+            "a resposta guarda em a um JSON que não foi lido (JSON inválido)",
+        ),
+        (
+            json!({"a": json!([large]).to_string()}),
+            "a[0]",
+            1,
+            json!(["too-large"]),
+            "a resposta guarda em a[0] um JSON que não foi lido (grande demais)",
+        ),
+        (
+            json!("[{\"id\":1},"),
+            "",
+            1,
+            json!(["cut"]),
+            "a resposta guarda em (raiz) um JSON que não foi lido (cortado)",
+        ),
+    ] {
+        let answer = examine_as(
+            "jsonl",
+            har(&[entry("/a", JSON, &body.to_string())]).as_bytes(),
+        );
+        assert_eq!(
+            answer.messages,
+            format!("examinada em parte: resposta 1, GET https://loja.exemplo/a: {sentence}\n")
+        );
+        let page = &read_json_lines(&answer.results)[0];
+        assert_eq!(page["status"], "partial");
+        assert_eq!(
+            page["reasons"],
+            json!([{
+                "code": "json-in-text-not-read",
+                "framework": "json",
+                "key_path": key_path,
+                "texts": texts,
+                "failures": failures,
+            }])
+        );
+        assert_eq!(answer.code, Some(2));
+    }
+}
+
+#[test]
+fn a_quoted_json_that_was_cut_is_said_in_any_type_of_response() {
+    let quoted = Value::from(r#"{"password":"inventada-1","b":"#).to_string();
+    let without_the_last_quote = &quoted[..quoted.len() - 1];
+    for (media_type, body) in [
+        (JSON, quoted.as_str()),
+        ("text/plain", &quoted),
+        ("text/html", &quoted),
+        ("", &quoted),
+        ("text/plain", without_the_last_quote),
+        ("text/html", without_the_last_quote),
+    ] {
+        let answer = examine(har(&[entry("/a", media_type, body)]).as_bytes());
+        assert_eq!(
+            answer.messages,
+            "examinada em parte: resposta 1, GET https://loja.exemplo/a: a resposta guarda em (raiz) um JSON que não foi lido (cortado)\n",
+            "{media_type}"
+        );
+    }
+}
+
+#[test]
+fn a_json_in_a_text_is_only_a_translation_if_it_has_nothing_but_texts() {
+    let with_a_user = json!({"id": 7, "password": "flamengo"}).to_string();
+    let of_the_screen = json!({"login": {"password": "Senha"}}).to_string();
+    for (text, code) in [(with_a_user, 1), (of_the_screen, 0)] {
+        let body = json!({"d": text}).to_string();
+        let answer = examine(har(&[entry("/locales/7", JSON, &body)]).as_bytes());
+        assert_eq!(answer.code, Some(code), "{text}");
+    }
+}
+
+#[test]
+fn a_text_that_only_looks_like_a_json_is_a_common_text() {
+    let body = json!({
+        "a": "{nome}",
+        "b": "[FedEx] entrega",
+        "c": "{{variables.hostname}}",
+        "d": "{",
+        "e": "[1] feito",
+        "f": "{}",
+        "g": "[]",
+        "h": "{\"a\":1} e mais",
+        "i": "[a-z]+",
+        "password": "[]",
+    });
+    let answer = examine(har(&[entry("/a", JSON, &body.to_string())]).as_bytes());
+    assert_eq!(answer.messages, "");
+    assert_eq!(answer.code, Some(0));
 }

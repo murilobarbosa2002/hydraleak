@@ -57,7 +57,8 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    ([fontes](../framework-sources.md#inertia)).
 4. **Extrair.** O payload é o JSON dentro dela. Os dados da aplicação estão em `props`.
 5. **Percorrer.** Cada chave e cada item de lista do payload ganha um caminho, inclusive `props.user` e
-   `props.orders[0]`. Em `props`, os que têm um valor simples são estes:
+   `props.orders[0]`. Um texto que é um JSON é aberto, e o caminho segue por dentro dele. Em `props`, os que têm um
+   valor simples são estes:
 
    | Caminho da chave | Valor na página |
    | --- | --- |
@@ -105,9 +106,9 @@ nenhum endereço do arquivo vira requisição:
 | --- | --- | --- |
 | Uma página, ou um pedaço de HTML com um framework que o programa conhece | O mesmo que com uma [página salva](#o-caminho-de-uma-página) | Lida, em parte, não lida ou sem framework conhecido |
 | O JSON que o Inertia busca ao navegar, ou o `_payload.json` do Nuxt | Passa pelo leitor da página ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Lida, em parte ou não lida |
-| Outro JSON | Aplica as [regras](rules.md) a cada chave e a cada valor | Lida, ou não lida, se está cortado, tem um erro ou passa de 10 MiB |
-| Um texto de até 64 KiB que é inteiro um dado, como um JWT, um CPF ou um e-mail | Aplica as regras que olham o valor | Lida |
-| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha, reconhecido [pelo tipo](../framework-sources.md#o-que-o-navegador-busca-depois) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
+| Outro JSON | Aplica as [regras](rules.md) a cada chave e a cada valor | Lida, em parte, se guarda num texto [um JSON que não foi lido](#um-json-guardado-num-texto), ou não lida, se está cortado, tem um erro ou passa de 10 MiB |
+| Um texto de até 64 KiB que é inteiro um dado, como um JWT, um CPF ou um e-mail | Aplica as regras que olham o valor. Um JSON entre aspas é [aberto](#um-json-guardado-num-texto) e passa por todas | Lida, ou em parte, se esse JSON não foi lido |
+| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, também na resposta de um formulário ou de uma função remota, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
 | Uma página, um JSON, um `text/plain`, um `application/octet-stream` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
 | CSV, XML, PDF, formulário, outro texto, JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo | Não examina | Não entra. A linha `não examinadas`, antes dela, diz quantas são de cada tipo |
 | Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |
@@ -177,6 +178,8 @@ gravar](command-line.md#como-gravar-uma-navegação)).
 nome](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-nome-dos-dados)
 e para [o
 endereço](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+Para um texto, a decisão está no
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto).
 O `--format wlbr` ainda não tem código.
 
 O HTML pode não trazer todos os dados. Uma página de um framework que o programa lê, sem `</html>`, parece cortada, e o
@@ -184,11 +187,12 @@ corte pode ter levado uma parte deles. No Inertia, a página deixa um dado para 
 dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback: true`, a página de espera chega com
 `pageProps` vazio. No Livewire, um componente com `lazy` ou `defer` não traz o que o `mount()` calcula nem os
 componentes filhos. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
-em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Nesses casos, o programa:
+em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Uma página de qualquer um deles também pode guardar, num
+texto, [um JSON que não foi lido](#um-json-guardado-num-texto). Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o nome, o endereço ou que ela parece cortada. No Next.js, o nome é
-  sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço sai sem o que vem depois do `?`, que pode
-  levar um token. Se a página está num arquivo HAR, do endereço só sai [o que parece
+- diz que a página foi "examinada em parte" e mostra o nome, o endereço, o caminho do texto ou que ela parece cortada.
+  No Next.js, o nome é sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço sai sem o que vem depois
+  do `?`, que pode levar um token. Se a página está num arquivo HAR, do endereço só sai [o que parece
   rota](output.md#o-que-sai-de-um-endereço);
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
@@ -208,6 +212,43 @@ sair](output.md#o-que-não-deve-sair)).
 
 No Nuxt 4 com `payloadExtraction` em `'client'`, os dados vão no HTML, e a página conta como lida. Uma rota `swr` sem
 nenhuma busca traz o endereço do mesmo jeito, e sai em parte sem que falte nada.
+
+### Um JSON guardado num texto
+
+Um JSON pode chegar como texto dentro de outro JSON: uma coluna que o servidor devolve sem abrir, o cache do urql, um
+metafield da Shopify ([quem escreve](../framework-sources.md#um-json-dentro-de-um-texto)). O programa abre o texto que
+é, inteiro, um objeto ou uma lista em JSON, também um dentro do outro ou codificado duas vezes, na página e na resposta:
+
+```text
+$ hydraleak --har sessao.har
+high    password             JSON  resposta 1  GET https://api.loja.exemplo/v1/pedidos  data[0].meta.password
+1 resposta: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+```
+
+Aqui, o `meta` é um texto, `"{\"password\":\"a1\"}"`, e o caminho não avisa disso. Se um JSON num texto não pôde ser
+lido, a página ou a resposta sai como examinada em parte, com o caminho do primeiro e a conta dos outros:
+
+```text
+examinada em parte: resposta 2, GET https://api.loja.exemplo/v1/clientes: a resposta guarda em data[0].meta e em mais 4 textos um JSON que não foi lido (cortado)
+```
+
+- **Cortado:** o texto acaba no meio de um JSON, como numa coluna curta do banco. Leia o começo dele à mão.
+- **JSON inválido:** tem um erro depois de um campo inteiro, como um `NaN`, uma vírgula a mais ou uma quebra de linha
+  dentro de um valor. Também tem 128 níveis ou mais, metade de um emoji ou um número grande demais, como `1e999`.
+- **Aninhado demais:** com os passos do caminho até ele, passa de 127.
+- **Grande demais:** os textos abertos da página ou da resposta, somados com os que estão dentro deles, passam de 10
+  MiB.
+
+Um texto que só parece um JSON, como `{nome}` ou `[FedEx] entrega`, não é aberto nem avisado. O que começa por `["` ou
+`{"` e não fecha a aspa é tomado por um cortado, também quando é outra coisa, como a expressão regular `["'][a-z]+`.
+Passam sem aviso, e a página pode sair com o código 0:
+
+- um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um JSON no nome de uma chave;
+- um JSON com um erro antes de acabar o primeiro campo, como `{"nota": NaN, "password": "a1"}`, ou numa lista sem nenhum
+  campo, como `["ana@loja.exemplo",]`;
+- um cortado que ainda não tem um texto nem o nome de um campo, como `[52998224725,`;
+- uma lista do `devalue` fora do SvelteKit, em que um número é a posição de outro valor. Uma senha na posição 1 some, e
+  uma vazia pode dar um achado falso ([fontes](../framework-sources.md#um-json-dentro-de-um-texto)).
 
 ### Como ver o resto
 
@@ -339,7 +380,7 @@ as mesmas opções, e não foi testado.
 | Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | [Grave a navegação](command-line.md#como-gravar-uma-navegação) e use o `--har` |
 | Que a página é a que você queria | Uma página de erro do Next.js, como a 404, tem payload e sai como lida | Salve com `curl --fail`, que recusa uma resposta com erro |
 | Os dados depois de alguns desenhos em SVG: com uma tag sem fechar ou fora de ordem, ou com um `</svg>` escrito dentro de um texto | O programa não monta a página como o navegador, e ela pode sair como sem framework conhecido | Leia as mensagens de cada página, mesmo com o código 0 |
-| Um JSON guardado como texto dentro do payload ou da resposta de uma API, menos os dois que o próprio Nuxt escreve assim | Para as regras, ele é um texto só | Leia o payload ou a resposta à mão |
+| Um JSON que é só uma parte de um texto, que está no nome de uma chave ou que tem um erro logo no começo | Só [o texto inteiro](#um-json-guardado-num-texto) é aberto, e nem todo erro é avisado | Leia o payload ou a resposta à mão |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |

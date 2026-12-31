@@ -5,6 +5,7 @@ use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
 use crate::html_pieces::find_closing_tag;
+use crate::json_in_text::ClosedTexts;
 use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
@@ -35,6 +36,7 @@ pub struct FrameworkInPage<'r> {
     pub framework: Framework,
     pub payloads: Vec<Result<Vec<Finding<'r>>, Unreadable>>,
     pub left_out: LeftOut,
+    pub closed_texts: ClosedTexts,
 }
 
 impl FrameworkInPage<'_> {
@@ -136,6 +138,7 @@ pub(crate) fn examine_readings<'r>(
         framework,
         payloads,
         left_out: left_out.hiding(|name| rules.take_for_data(name)),
+        closed_texts: search.take_the_closed_texts(),
     }
 }
 

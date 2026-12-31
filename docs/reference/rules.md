@@ -86,6 +86,9 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   `{"Ana Lang": {"password": "flamengo"}}`, a senha é achada. Debaixo de `ana_lang`, sem espaço, ela ainda passa calada.
   O outro lado: em `{"Error messages": {"password": "Senha"}}`, o rótulo é achado à toa, se não há um `translations`
   acima ou se há uma lista entre os dois.
+- **O que está num texto que é um JSON também é olhado** ([como](how-it-works.md#um-json-guardado-num-texto)). O lado
+  ruim: um exemplo de código numa página de documentação, com `"password": "123"`, é achado, e o e-mail de contato num
+  JSON-LD guardado num texto também.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
   endereço `otpauth://` também.

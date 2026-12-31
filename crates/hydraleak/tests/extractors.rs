@@ -5,6 +5,7 @@ use std::path::Path;
 use hydraleak::extraction::Extraction;
 use hydraleak::findings::PageSearch;
 use hydraleak::framework::Framework;
+use hydraleak::json_in_text::TextOpener;
 use hydraleak::places::pick_from_places;
 use hydraleak::rules::Rules;
 use serde_json::json;
@@ -62,7 +63,7 @@ fn read_paths_of_the_props(framework: Framework, page: &str) -> Vec<String> {
         panic!("a página não foi reconhecida");
     };
     let content = &readings[0].as_ref().unwrap().content;
-    pick_from_places(content, |place| {
+    pick_from_places(content, &mut TextOpener::default(), |place| {
         Some(place.path()).filter(|path| path.starts_with("props."))
     })
     .unwrap()
@@ -324,6 +325,19 @@ fn the_leaky_pages_of_nuxt_give_these_findings() {
     }
     let leaky = pages.keys().filter(|name| name.ends_with("-leaky.html"));
     assert_eq!(leaky.count(), 6);
+}
+
+#[test]
+fn a_server_component_of_nuxt_has_the_same_findings_without_its_type() {
+    let page = include_str!("../../../testdata/nuxt/nuxt-4-server-component-leaky.html");
+    let without_the_type = page.replace(r#"["Island",4]"#, r#"{"__nuxt_island":4}"#);
+    assert_ne!(without_the_type, page);
+    let expected: Vec<_> = find_in_page(page, Framework::Nuxt)
+        .into_iter()
+        .map(|(rule, path)| (rule, path.replace(".params.", ".__nuxt_island.params.")))
+        .collect();
+    assert_eq!(expected.len(), 5);
+    assert_eq!(find_in_page(&without_the_type, Framework::Nuxt), expected);
 }
 
 #[test]

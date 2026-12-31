@@ -95,6 +95,7 @@ fn the_other_side(origin: Origin) -> Origin {
 mod tests {
     use super::*;
     use crate::har::Body;
+    use crate::json_in_text::ClosedTexts;
     use crate::response::{NotRead, ResponseExamination};
 
     const A: &str = "https://loja.exemplo/1";
@@ -110,15 +111,20 @@ mod tests {
         }
     }
 
+    fn clean_json<'r>() -> ResponseExamination<'r> {
+        ResponseExamination::Json {
+            found: Ok(Vec::new()),
+            closed_texts: ClosedTexts::default(),
+        }
+    }
+
     fn left_in(responses: Vec<Response>) -> Vec<usize> {
         let mut bodies = LostBodies::default();
         for (mut response, position) in responses.into_iter().zip(1..) {
             response.position = position;
             let examination = match response.body {
                 Body::Absent => ResponseExamination::NotRead(NotRead::LostBody),
-                Body::Read(_) | Body::TooLarge | Body::InvalidBase64 => {
-                    ResponseExamination::Json(Ok(Vec::new()))
-                }
+                Body::Read(_) | Body::TooLarge | Body::InvalidBase64 => clean_json(),
             };
             bodies.note(&response, &examination);
         }
@@ -177,7 +183,7 @@ mod tests {
         for size in 0..100_000 {
             let mut found = call(A, "GET", Origin::NotMarked, size + 100, Some("{}"));
             found.position = 1;
-            bodies.note(&found, &ResponseExamination::Json(Ok(Vec::new())));
+            bodies.note(&found, &clean_json());
         }
         for _ in 0..199_998 {
             let fate = bodies.note(&lost, &examination);

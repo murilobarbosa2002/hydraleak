@@ -11,7 +11,8 @@ antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por co
 a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com a lista dele desfeita, os limites dela
 e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
 Emendado (2026-12-30): o JSON que o Inertia e o Nuxt buscam depois, numa navegação gravada, passa pelo leitor de cada
-um, e dos cabeçalhos só se lê o `Content-Length`.
+um, e dos cabeçalhos só se lê o `Content-Length`. Emendado (2026-12-31): um JSON guardado num texto é aberto, também os
+dois que o extrator do Nuxt abria, e o que não foi aberto deixa a página examinada em parte.
 
 ## Contexto
 
@@ -107,6 +108,28 @@ os tem. O primeiro que precisar muda a interface. Um HAR os traz, e `har.rs` só
 mostra um corpo que se perdeu ou veio cortado. O `X-Inertia`, com que o cliente do Inertia confere a resposta, fica de
 fora.
 
+### Um JSON guardado num texto
+
+- **Um texto que é, inteiro, um objeto ou uma lista em JSON é aberto,** e o que está nele é percorrido como o resto.
+  Vale para um JSON dentro de outro e para um que foi codificado duas vezes, com aspas em volta. Muitos programas
+  guardam dados assim, como o urql no HTML do Next.js ([quem
+  escreve](../framework-sources.md#um-json-dentro-de-um-texto)), e sem isso a senha que está ali passa por um texto só.
+- **O JSON que não foi lido é dito.** A página ou a resposta sai como examinada em parte, com o caminho do primeiro
+  texto, quantos são e o motivo: cortado, JSON inválido, grande demais ou aninhado demais. Os achados do resto saem. O
+  outro caminho era só documentar, e uma senha num texto cortado passaria sem aviso.
+- **Um texto cortado conta se acaba no meio de um JSON e já tem um texto ou o nome de um campo,** e um JSON com um erro,
+  se já tem um campo inteiro antes dele. A do erro é quase a mesma do corpo de uma resposta que o servidor não chama de
+  JSON: ali, um JSON inteiro com outro texto depois também conta. A do corte é mais estreita: num corpo, todo corte
+  conta. Sem isso, `{nome}`, `[FedEx] entrega` e um pedaço de código, como `[{`, deixariam a página em parte à toa. Em
+  8.687 exemplos públicos de contratos de API, 5 passaram a sair em parte: um cortado e quatro com um erro no JSON.
+- **O que passa sem aviso:** um JSON com outro texto em volta, uma linha de JSON embaixo da outra, um JSON com um erro
+  antes de acabar o primeiro campo, como `{"nota": NaN, "password": "a1"}`, e uma lista sem nenhum campo que tem um
+  erro, como `["ana@loja.exemplo",]`.
+- **O limite é de 10 MiB de textos abertos por página ou por resposta,** somando as camadas. Sem ele, um corpo de 2 MiB
+  com 120 textos, um dentro do outro, usou 285 MiB de memória num protótipo. Com ele, usa 22 MiB.
+- **O que se perde:** uma página com uma coluna cortada pelo banco nunca sai com o código 0, e um exemplo de código numa
+  página de documentação, com `"password": "123"` num JSON, vira um achado `high`.
+
 ### O payload do Nuxt
 
 - **Só a forma em JSON é lida,** do Nuxt 3 e 4. A em JavaScript continua entre os não lidos, com o nome `Nuxt (payload em
@@ -124,10 +147,15 @@ fora.
 - **Três limites valem na montagem:** 10 MiB copiados por página, somando as tags, 127 passos no caminho e 100 tipos em
   volta de um valor. **O que um limite corta não esconde o resto:** o que foi montado sai como payload, e a falha sai ao
   lado, para a página contar como não lida. Vale também para uma posição que não existe.
-- **Dois textos com JSON dentro são abertos,** porque é o próprio Nuxt que os grava assim: as propriedades de um
-  componente de servidor, em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do
-  Nuxt 3. Cada texto é aberto uma vez. Um que começa como um objeto, ou uma lista deles, e não é um JSON válido é uma
-  falha, e continua no conteúdo como texto.
+- **O extrator não abre os dois textos com JSON dentro que o Nuxt grava:** as propriedades de um componente de servidor,
+  em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do Nuxt 3. Quem os abre é a
+  [regra geral](#um-json-guardado-num-texto), como em qualquer framework. Com dois jeitos de abrir, um texto cortado
+  seria dito duas vezes.
+- **O que se perde sem um leitor próprio:** o que a regra geral deixa passar sem aviso passa também ali, sem deixar a
+  página como não lida: um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um com um erro antes de
+  acabar o primeiro campo. O Nuxt grava os dois textos com `JSON.stringify`, que não escreve nenhum desses. Só um texto
+  que a aplicação pôs em `error.data` pode ser assim. Os dois também contam nos limites de 10 MiB, como qualquer texto,
+  e o que passa deles é dito.
 - **O `$s` que o `useState` põe na frente do nome sai.** Com ele, `$saccessToken` não casa com nenhuma regra, e um token
   passaria calado. Se já existe uma chave com o nome sem o prefixo, a original fica.
 - **A configuração pública é examinada,** em `config.public`. Ela vai em toda página, e uma chave secreta posta ali por

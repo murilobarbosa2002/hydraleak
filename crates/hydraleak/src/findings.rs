@@ -1,9 +1,11 @@
 use std::cell::OnceCell;
+use std::mem;
 
 use serde_json::Value;
 
 use crate::data_in_names::decode_percents;
 use crate::extraction::Unreadable;
+use crate::json_in_text::{ClosedTexts, TextInside, TextOpener};
 use crate::key_words::KeyWords;
 use crate::places::{Place, pick_from_places};
 use crate::rules::{KeyNames, Rule, Rules, Target, ValueShape};
@@ -49,6 +51,8 @@ pub struct Finding<'r> {
 pub struct PageSearch<'r> {
     rules: &'r Rules,
     path_bytes_left: usize,
+    texts: TextOpener,
+    closed_texts: ClosedTexts,
 }
 
 impl<'r> PageSearch<'r> {
@@ -57,7 +61,13 @@ impl<'r> PageSearch<'r> {
         Self {
             rules,
             path_bytes_left: MOST_BYTES_OF_PATHS_IN_A_PAGE,
+            texts: TextOpener::default(),
+            closed_texts: ClosedTexts::default(),
         }
+    }
+
+    pub fn take_the_closed_texts(&mut self) -> ClosedTexts {
+        mem::take(&mut self.closed_texts)
     }
 
     pub(crate) fn rules(&self) -> &'r Rules {
@@ -91,84 +101,71 @@ impl<'r> PageSearch<'r> {
             OnTheScreen::Everything => Surroundings::TextOfTheScreen,
         };
         let rules = self.rules;
+        let mut texts = mem::take(&mut self.texts);
+        let in_the_root = texts.open(content, 0);
+        if let TextInside::NotRead(failure) = in_the_root {
+            let path = PATH_OF_THE_ROOT.to_owned();
+            self.closed_texts.add(failure, Some(path));
+        }
         let mut seen_steps: Vec<SeenStep> = Vec::new();
-        let under_the_keys = pick_from_places(content, |place| {
+        let root = in_the_root.json().unwrap_or(content);
+        let under_the_root = pick_from_places(root, &mut texts, |place| {
             seen_steps.truncate(place.depth() - 1);
-            let Some(key) = place.key() else {
-                seen_steps.push(SeenStep::inside(Surroundings::Data));
-                return Vec::new();
-            };
-            let words = KeyWords::of(key);
-            let around_the_key = seen_steps
+            let around_the_place = seen_steps
                 .last()
                 .map_or(around_the_root, |step| step.around);
-            let around_what_is_inside = if rules.hold_text_of_the_screen(key, &words)
-                && !place.is_on_the_way_to(data_starts_at)
-            {
-                Surroundings::TextOfTheScreen
-            } else {
-                around_the_key
-            };
+            let around_what_is_inside = look_inside(rules, place, data_starts_at, around_the_place);
             seen_steps.push(SeenStep::inside(around_what_is_inside));
+            if let TextInside::NotRead(failure) = *place.inside {
+                self.note_a_closed_text(failure, place, &seen_steps);
+            }
             let is_a_message = match on_the_screen {
                 OnTheScreen::Nothing | OnTheScreen::Everything => false,
                 OnTheScreen::MessagesOfAForm => {
-                    place.depth() == 1 || is_a_list_of_texts(place.value)
+                    place.depth() == 1 || place.values().any(is_a_list_of_texts)
                 }
             };
-            let around = if is_a_message {
-                Surroundings::TextOfTheScreen
-            } else {
-                around_what_is_inside
+            let around = Around {
+                the_name: around_the_place,
+                the_value: if is_a_message {
+                    Surroundings::TextOfTheScreen
+                } else {
+                    around_what_is_inside
+                },
             };
-            let decoded_key = decode_percents(key);
-            let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
-            let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
-            rules
-                .each()
-                .filter(|rule| match &rule.target {
-                    Target::Key(names) => {
-                        is_named_in(names)
-                            && holds(place.value, &|value| gives_something_away(value, around))
-                    }
-                    Target::Value(shape) => {
-                        ways_to_read_the_key
-                            .into_iter()
-                            .flatten()
-                            .any(|text| has_shape(text, around_the_key, shape))
-                            || holds_shape(place.value, around, shape)
-                    }
-                    Target::KeyWithValue(names, shape) => {
-                        is_named_in(names)
-                            && holds(place.value, &|value| match value.as_str() {
-                                Some(text) => has_shape(text, around, shape),
-                                None => shape.accepts(&value.to_string()),
-                            })
-                    }
-                })
+            find_rules(rules, place, around)
+                .into_iter()
                 .map(|rule| Finding {
                     rule,
                     path: self.write_path(place, &seen_steps),
                 })
-                .collect()
-        })?;
-        Ok(self
-            .find_at_the_root(content)
-            .chain(under_the_keys)
-            .collect())
-    }
-
-    fn find_at_the_root(&self, content: &Value) -> impl Iterator<Item = Finding<'r>> {
-        self.rules
+                .collect::<Vec<_>>()
+        });
+        self.texts = texts;
+        Ok(rules
             .each()
             .filter(|rule| match &rule.target {
-                Target::Value(shape) => holds_shape(content, Surroundings::Data, shape),
+                Target::Value(shape) => [Some(content), in_the_root.json()]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| holds_shape(value, Surroundings::Data, shape)),
                 Target::Key(_) | Target::KeyWithValue(..) => false,
             })
             .map(|rule| Finding {
                 rule,
                 path: Some(PATH_OF_THE_ROOT.to_owned()),
             })
+            .chain(under_the_root?)
+            .collect())
+    }
+
+    fn note_a_closed_text(&mut self, failure: Unreadable, place: &Place, seen_steps: &[SeenStep]) {
+        let path = if self.closed_texts.count == 0 {
+            self.write_path(place, seen_steps)
+        } else {
+            None
+        };
+        self.closed_texts.add(failure, path);
     }
 
     fn write_path(&mut self, place: &Place, seen_steps: &[SeenStep]) -> Option<String> {
@@ -182,6 +179,74 @@ impl<'r> PageSearch<'r> {
         self.path_bytes_left = self.path_bytes_left.saturating_sub(path.len());
         Some(path)
     }
+}
+
+#[derive(Clone, Copy)]
+struct Around {
+    the_name: Surroundings,
+    the_value: Surroundings,
+}
+
+fn look_inside(
+    rules: &Rules,
+    place: &Place,
+    data_starts_at: &[&[&str]],
+    around_the_place: Surroundings,
+) -> Surroundings {
+    match place.key() {
+        None => Surroundings::Data,
+        Some(key)
+            if rules.hold_text_of_the_screen(key, &KeyWords::of(key))
+                && !place.is_on_the_way_to(data_starts_at) =>
+        {
+            Surroundings::TextOfTheScreen
+        }
+        Some(_) => around_the_place,
+    }
+}
+
+fn find_rules<'r>(rules: &'r Rules, place: &Place, around: Around) -> Vec<&'r Rule> {
+    let Some(key) = place.key() else {
+        return rules
+            .each()
+            .filter(|rule| match &rule.target {
+                Target::Value(shape) => place
+                    .inside
+                    .json()
+                    .is_some_and(|content| holds_shape(content, around.the_value, shape)),
+                Target::Key(_) | Target::KeyWithValue(..) => false,
+            })
+            .collect();
+    };
+    let words = KeyWords::of(key);
+    let decoded_key = decode_percents(key);
+    let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
+    let is_named_in = |names: &KeyNames| rules.match_the_key(names, key, &words);
+    let gives_away = |value: &Value| gives_something_away(value, around.the_value);
+    rules
+        .each()
+        .filter(|rule| match &rule.target {
+            Target::Key(names) => {
+                is_named_in(names) && place.values().any(|value| holds(value, &gives_away))
+            }
+            Target::Value(shape) => {
+                ways_to_read_the_key
+                    .into_iter()
+                    .flatten()
+                    .any(|text| has_shape(text, around.the_name, shape))
+                    || place
+                        .values()
+                        .any(|value| holds_shape(value, around.the_value, shape))
+            }
+            Target::KeyWithValue(names, shape) => {
+                let is_wanted = |value: &Value| match value.as_str() {
+                    Some(text) => has_shape(text, around.the_value, shape),
+                    None => shape.accepts(&value.to_string()),
+                };
+                is_named_in(names) && place.values().any(|value| holds(value, &is_wanted))
+            }
+        })
+        .collect()
 }
 
 fn holds(value: &Value, is_wanted: &impl Fn(&Value) -> bool) -> bool {
@@ -1413,5 +1478,59 @@ rules:
             PageSearch::new(&rules).find_in(&content, &[]),
             Err(Unreadable::TooDeep)
         );
+    }
+
+    #[test]
+    fn what_is_around_a_text_counts_for_the_json_inside_it() {
+        let of_the_screen = json!({"password": "Senha"}).to_string();
+        assert!(!is_found(&json!({"translations": of_the_screen})));
+        assert!(is_found(&json!({"value": of_the_screen})));
+        let names = json!({"errors": {"password": "Senha"}}).to_string();
+        assert!(!is_found(&json!({"value": names})));
+        let of_a_person = json!({"ana@loja.exemplo": {"cpf": "529.982.247-25"}}).to_string();
+        let found = found_in(&json!({"d": of_a_person}));
+        assert_ne!(found, []);
+        for (rule, path) in found {
+            assert!(path.starts_with("d[\"…0\"]"), "{rule} {path}");
+        }
+    }
+
+    #[test]
+    fn the_texts_of_all_the_payloads_of_a_page_have_only_one_limit() {
+        let rules = Rules::of_the_project().unwrap();
+        let mut search = PageSearch::new(&rules);
+        let text = json!({"password": "a1", "b": "b".repeat(6 * 1024 * 1024)}).to_string();
+        let content = object("ana@loja.exemplo".to_owned(), Value::from(text));
+        let mut count = || search.find_in(&content, &[]).unwrap().len();
+        let (first, second) = (count(), count());
+        assert_eq!((first, second), (2, 1));
+        let closed = search.take_the_closed_texts();
+        assert_eq!(closed.first.as_deref(), Some("[\"…0\"]"));
+        assert_eq!(closed.count, 1);
+        assert!(closed.failures.into_iter().eq([Unreadable::TooLarge]));
+        assert_eq!(search.take_the_closed_texts(), ClosedTexts::default());
+    }
+
+    #[test]
+    fn a_list_of_messages_kept_as_a_text_is_still_text_of_the_screen() {
+        let rules = Rules::of_the_project().unwrap();
+        let mut search = PageSearch::new(&rules);
+        let messages = json!(["ana@loja.exemplo"]).to_string();
+        let content = json!({"a": {"b": messages}});
+        let mut count = |on_the_screen| {
+            let found = search.find_in_an_answer(&content, on_the_screen);
+            found.unwrap().len()
+        };
+        assert_eq!(count(OnTheScreen::Nothing), 1);
+        assert_eq!(count(OnTheScreen::MessagesOfAForm), 0);
+    }
+
+    #[test]
+    fn many_closed_texts_leave_the_paths_of_the_findings() {
+        let rules = Rules::of_the_project().unwrap();
+        let closed = vec![Value::from(r#"{"a"#); 1100];
+        let content = json!({"k".repeat(10_000): closed, "z": {"password": "a1"}});
+        let found = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+        assert_eq!(found[0].path.as_deref(), Some("z.password"));
     }
 }

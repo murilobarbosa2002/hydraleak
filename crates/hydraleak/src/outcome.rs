@@ -4,6 +4,7 @@ use std::slice;
 use crate::examination::{EndOfThePage, Examination, FrameworkInPage};
 use crate::extraction::{LeftOut, Unreadable};
 use crate::framework::Framework;
+use crate::json_in_text::ClosedTexts;
 use crate::media_type::{Kind, UnreadFormat};
 use crate::response::{NotRead, ResponseExamination};
 use crate::unread_framework::UnreadFramework;
@@ -26,6 +27,7 @@ pub enum Reason<'e> {
     LoadedLater(Framework, &'e BTreeSet<String>),
     FailedOnTheServer(Framework, &'e BTreeSet<String>),
     MissingEnd,
+    JsonInTextNotRead(Option<Framework>, &'e ClosedTexts),
     JsonNotRead(Unreadable),
     BodyLost,
     BodyTooLarge,
@@ -44,11 +46,13 @@ impl<'e> Verdict<'e> {
     #[must_use]
     pub fn of(examination: &'e ResponseExamination<'e>) -> Self {
         Self::Counted(match examination {
-            ResponseExamination::Json(Ok(_)) => Outcome {
-                status: Status::Read,
-                reasons: Vec::new(),
-            },
-            ResponseExamination::Json(Err(reason)) => Outcome::unread(Reason::JsonNotRead(*reason)),
+            ResponseExamination::Json {
+                found: Ok(_),
+                closed_texts,
+            } => Outcome::of_what_is_missing(find_closed_texts(None, closed_texts).collect()),
+            ResponseExamination::Json {
+                found: Err(reason), ..
+            } => Outcome::unread(Reason::JsonNotRead(*reason)),
             ResponseExamination::Framework(examined) => {
                 let read = slice::from_ref(examined);
                 Outcome::of_the_recognized(read, &[], EndOfThePage::Found)
@@ -122,6 +126,10 @@ impl<'e> Outcome<'e> {
             ]
             .into_iter()
             .flatten()
+            .chain(find_closed_texts(
+                Some(examined.framework),
+                &examined.closed_texts,
+            ))
         });
         if !not_read.is_empty() {
             return Self {
@@ -133,7 +141,10 @@ impl<'e> Outcome<'e> {
             EndOfThePage::Found => None,
             EndOfThePage::Missing => Some(Reason::MissingEnd),
         };
-        let reasons: Vec<_> = left_out.chain(missing_end).collect();
+        Self::of_what_is_missing(left_out.chain(missing_end).collect())
+    }
+
+    fn of_what_is_missing(reasons: Vec<Reason<'e>>) -> Self {
         Self {
             status: if reasons.is_empty() {
                 Status::Read
@@ -143,6 +154,15 @@ impl<'e> Outcome<'e> {
             reasons,
         }
     }
+}
+
+fn find_closed_texts(
+    framework: Option<Framework>,
+    closed_texts: &ClosedTexts,
+) -> impl Iterator<Item = Reason<'_>> {
+    (closed_texts.count > 0)
+        .then_some(Reason::JsonInTextNotRead(framework, closed_texts))
+        .into_iter()
 }
 
 #[cfg(test)]
@@ -182,6 +202,9 @@ mod tests {
                 format!("failed: {framework:?} {names:?}")
             }
             Reason::MissingEnd => "missing end".to_owned(),
+            Reason::JsonInTextNotRead(framework, closed_texts) => {
+                format!("closed: {framework:?} {closed_texts:?}")
+            }
             Reason::JsonNotRead(_)
             | Reason::BodyLost
             | Reason::BodyTooLarge
@@ -328,6 +351,23 @@ mod tests {
         assert_eq!(
             describe(&[CLEAN, ANGULAR, END].concat()),
             (Status::Unread, vec!["not yet: [Angular]".to_owned()])
+        );
+    }
+
+    #[test]
+    fn a_json_in_a_text_that_was_not_read_makes_the_page_examined_in_part() {
+        let with_a_cut_text = CLEAN.replace(r#""props":{}"#, r#""props":{"meta":"{\"a\":"}"#);
+        let closed = r#"closed: Some(Inertia) ClosedTexts { first: Some("props.meta"), count: 1, failures: {CutShort} }"#;
+        assert_eq!(
+            describe(&[with_a_cut_text.as_str(), END].concat()),
+            (Status::InPart, vec![closed.to_owned()])
+        );
+        assert_eq!(
+            describe(&[with_a_cut_text.as_str(), CUT].concat()),
+            (
+                Status::Unread,
+                vec!["not read: Inertia".to_owned(), closed.to_owned()]
+            )
         );
     }
 }

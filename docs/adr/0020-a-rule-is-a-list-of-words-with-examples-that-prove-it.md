@@ -11,11 +11,12 @@ o rótulo de tela só cala uma regra de valor se o texto não tem algarismo. Por
 `manual_setup_key`, `plain_text_token`, `token_secret` e a regra do endereço que configura o segundo fator, e o endereço
 de um segredo na AWS é calado. No fim do dia: um nome que o framework põe acima dos dados não faz deles texto de tela, e
 um nome com `token_pointer`, que diz onde um token está numa resposta, é calado. Depois, no mesmo dia: o que um provedor
-de login suporta, num nome com `values_supported` ou `types_supported`, é calado.
-Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia:
-as regras que só olham o valor passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara
-de e-mail não faz texto de tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado.
-Depois, no mesmo dia: numa navegação gravada, uma tradução e um formulário recusado contam como texto de tela.
+de login suporta, num nome com `values_supported` ou `types_supported`, é calado. Emendado (2026-12-30): três marcas
+postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia: as regras que só olham o valor
+passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara de e-mail não faz texto de
+tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado. Depois, no mesmo dia: numa
+navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
+passam também pelo que está num texto que é um JSON.
 
 ## Contexto
 
@@ -158,6 +159,11 @@ CPF só com dígitos numa chave de documento.
   seguidos; e um objeto, cujas chaves são olhadas uma a uma.
 - **Uma lista conta uma vez,** na chave dela, se um item, mesmo numa lista dentro dela, for um texto ou um número que
   conta.
+- **Um texto que é um JSON conta duas vezes:** como o texto que é e pelo que está dentro
+  ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto)).
+  `{"password": "{\"password\": \"a1\"}"}` dá um achado em `password` e outro em `password.password`. Uma lista que está
+  num texto conta na chave do texto. Se o texto é o item de outra lista, a lista de dentro só passa pelas regras que
+  olham o valor, e conta no item. O `rules.yaml` não diz isso: outro programa que o leia precisa abrir os textos.
 - **O `undefined` vem do superjson,** que guarda numa lista à parte o tipo do que o JSON não escreve. Um campo que a
   aplicação escondeu vai como `null`, e a lista diz `"user.password": ["undefined"]`. O outro caminho era pular a lista
   toda, em `_superjson` ou `meta.values`. Ele esconderia o vazamento de uma aplicação que use `meta.values` para os seus
@@ -295,14 +301,19 @@ outro ataque.
   qualquer nome acusaria uma tela, como `isAdminRoute`, e uma configuração, como `show_in_admin_bar`, do WordPress.
 - **O e-mail da própria conta é achado.** O kit do Laravel manda a conta logada em toda página, então toda página com
   login de um app feito com ele sai com o código 1.
+- **Abrir os textos traz pouco ruído em contratos de API.** Em 8.687 exemplos públicos, de 17 conjuntos, 275 textos eram
+  um JSON, e saíram 5 achados novos, sobre 1.294: três são dados como os que a regra procura, e dois, um `Token` de
+  estorno que pode não abrir nada. Dos exemplos, 339 são eventos, e não respostas, e 2.179 foram montados com o exemplo
+  de cada campo. Em textos que são conteúdo, há mais: 27 e-mails de contato em 575 exemplos de JSON-LD, e 5 `high`
+  falsos em 1.086 esquemas do SchemaStore. Medido em 2026-12-31. Nenhum desses é a página de uma aplicação.
 - **Passam calados nas regras de valor** o CPF só com dígitos, que Pix e Mercado Pago usam, um token depois de `Bearer`,
   "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, um e-mail sem algarismo debaixo de
-  `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, num JSON guardado como texto, no
-  formato do PuTTY ou do PGP com um cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a
-  quebra no meio de `PRIVATE KEY`. Do segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um
-  acento sem codificar, no nome da conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado
-  duas vezes e o `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele,
-  nenhum mostra um servidor que o ponha numa página.
+  `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, no formato do PuTTY ou do PGP com um
+  cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a quebra no meio de `PRIVATE KEY`. Do
+  segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um acento sem codificar, no nome da
+  conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado duas vezes e o
+  `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele, nenhum mostra um
+  servidor que o ponha numa página.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
   casaria, nem um endereço `otpauth://`.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com

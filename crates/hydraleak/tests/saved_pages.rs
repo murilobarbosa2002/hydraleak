@@ -586,6 +586,117 @@ fn a_part_of_a_page_of_nuxt_that_was_not_read_does_not_hide_the_findings() {
     );
 }
 
+#[test]
+fn data_in_a_json_kept_as_a_text_is_found_in_the_page_of_each_framework() {
+    let user = json!({"password": "a1"}).to_string();
+    let of_urql =
+        json!({"props": {"pageProps": {"urqlState": {"7": {"data": user}}}}, "page": "/"});
+    let with_urql =
+        format!(r#"<script id="__NEXT_DATA__" type="application/json">{of_urql}</script></html>"#);
+    let inertia = CLEAN.replace(
+        "\"props\":{}",
+        &json!({"meta": user})
+            .to_string()
+            .replacen('{', "\"props\":{", 1),
+    );
+    let snapshot =
+        json!({"data": {"meta": user}, "memo": {"id": "a", "name": "a"}, "checksum": "a"});
+    let livewire = format!(
+        r#"<div wire:snapshot="{}"></div></html>"#,
+        snapshot.to_string().replace('"', "&quot;")
+    );
+    let nuxt = format!(
+        r#"<script type="application/json" data-nuxt-data="a">{}</script><script>window.__NUXT__={{}};window.__NUXT__.config={{public:{{}}}}</script></html>"#,
+        json!([{"data": 1}, {"a": 2}, {"meta": 3}, user])
+    );
+    for (name, page, path) in [
+        (
+            "next",
+            &with_urql,
+            "props.pageProps.urqlState[\"7\"].data.password",
+        ),
+        ("inertia", &inertia, "props.meta.password"),
+        ("livewire", &livewire, "data.meta.password"),
+        ("nuxt", &nuxt, "data.a.meta.password"),
+    ] {
+        let folder = folder_with(
+            &format!("json-in-text-{name}"),
+            &[("a.html", page.as_bytes())],
+        );
+        let answer = examine_as_json_lines(&folder, &["a.html"]);
+        assert_eq!(answer.messages, "", "{name}");
+        let lines = read_json_lines(&answer.results);
+        assert_eq!(lines.len(), 3, "{name}: {}", answer.results);
+        assert_eq!(lines[0]["key_path"], path, "{name}");
+        assert_eq!(lines[1]["status"], "read", "{name}");
+    }
+}
+
+#[test]
+fn a_text_kept_by_nuxt_that_was_not_read_is_said_once() {
+    let cut = r#"{"user":{"password":"a1""#;
+    let error = json!([{"error": 1}, {"data": 2}, cut]);
+    let component = json!([
+        {"data": 1}, {"card": 2}, ["Island", 3], {"params": 4}, {"props": 5}, cut
+    ]);
+    for (name, list, path) in [
+        ("error", error, "error.data"),
+        ("component", component, "data.card.params.props"),
+    ] {
+        let page = format!(r#"<script id="__NUXT_DATA__">{list}</script></html>"#);
+        let folder = folder_with(
+            &format!("nuxt-closed-{name}"),
+            &[("a.html", page.as_bytes())],
+        );
+        let answer = examine(&folder, &["a.html"]);
+        assert_eq!(
+            answer.messages,
+            format!(
+                "examinada em parte: a.html: o Nuxt guarda em {path} um JSON que não foi lido (cortado)\n"
+            )
+        );
+        assert_eq!(answer.code, Some(2), "{name}");
+    }
+}
+
+#[test]
+fn many_texts_that_were_not_read_are_said_in_one_sentence() {
+    let page = |props: &Value| {
+        format!(
+            r#"<script data-page="app" type="application/json">{{"component":"A","props":{props}}}</script></html>"#
+        )
+    };
+    let some = page(&json!({"a": "{\"b", "c": ["[\"d", "{\"e\":\"\\ud83d\"}"]}));
+    let without_a_path = page(&json!({"k".repeat(11_000): "{\"b"}));
+    let folder = folder_with(
+        "closed-texts",
+        &[
+            ("some.html", some.as_bytes()),
+            ("without-a-path.html", without_a_path.as_bytes()),
+        ],
+    );
+    let answer = examine(&folder, &["some.html", "without-a-path.html"]);
+    assert_eq!(
+        answer.messages,
+        "\
+examinada em parte: some.html: o Inertia guarda em props.a e em mais 2 textos um JSON que não foi lido (cortado, JSON inválido)
+examinada em parte: without-a-path.html: o Inertia guarda em (caminho omitido) um JSON que não foi lido (cortado)
+"
+    );
+    assert_eq!(answer.code, Some(2));
+    let answer = examine_as_json_lines(&folder, &["some.html"]);
+    assert_eq!(
+        read_json_lines(&answer.results)[0]["reasons"],
+        json!([{
+            "code": "json-in-text-not-read",
+            "framework": "inertia",
+            "key_path": "props.a",
+            "texts": 3,
+            "failures": ["cut", "invalid-json"],
+        }])
+    );
+}
+
 fn with_names_that_failed(page: &str, names: &[String]) -> String {
     let names = serde_json::to_string(names).unwrap();
     page.replace(r#""props""#, &format!(r#""rescuedProps":{names},"props""#))

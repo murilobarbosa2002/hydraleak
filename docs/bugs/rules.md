@@ -465,3 +465,61 @@ de tela.
 programa com a página acima e falha sem o conserto. `a_name_with_a_space_or_an_email_does_not_make_text_of_the_screen`,
 em `crates/hydraleak/src/findings.rs`, falha se um dos dois sinais sair, e também se entrarem outros, que tomariam por
 dado um nome como `translations-1735516800`.
+
+## Uma senha num JSON guardado como texto saía como página limpa
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `813500d4` e `33bebdb7`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma resposta com uma coluna que o servidor devolve sem abrir saía como limpa, com o código 0:
+
+```json
+{"data": [{"id": 1, "meta": "{\"email\":\"ana@loja.exemplo\",\"password\":\"inventada-1\"}"}]}
+```
+
+```text
+1 resposta: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+O mesmo acontecia no HTML, como no cache do urql numa página do Next.js, e com a resposta de um formulário do SvelteKit.
+
+### Causa raiz
+
+A busca descia em objetos e em listas, e um texto era sempre o fim do caminho. A referência dizia esse limite, mas o
+resultado, não: a página saía como lida, igual a uma sem senha. No SvelteKit, o texto guarda uma lista em que os números
+são posições de outros valores, e o programa também não o conhecia.
+
+### Como foi encontrado
+
+Na etapa em que o `--har` passou a ler o JSON que os frameworks buscam depois (#79). A resposta de uma ação do SvelteKit
+foi lida no código dele, e uma inventada com a mesma forma saiu como limpa. Virou a issue #91.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada.
+
+### Correção
+
+`json_in_text.rs` abre o texto que é, inteiro, um JSON, e `places.rs` segue por dentro dele. O que não foi lido deixa a
+página ou a resposta examinada em parte. A resposta do SvelteKit é reconhecida antes, em `sveltekit.rs`, e sai como não
+lida. O porquê está no
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto).
+
+**O que não foi feito:** abrir um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um JSON no nome de
+uma chave. Um com um erro logo no começo também passa sem aviso.
+
+**O que as revisões mostraram:** decidir em dois lugares se um texto foi cortado deixou passar, em três rodadas, um corte
+no meio de um número, de um acento e de um texto entre aspas. Hoje a decisão está só em `explain`, e a prova que serviu
+foi cortar o texto em cada posição, e não escolher os cortes à mão.
+
+### Verificação
+
+`data_in_a_json_kept_as_a_text_is_found_in_every_form` e
+`a_json_kept_as_a_text_that_was_not_opened_leaves_the_answer_in_part`, em `crates/hydraleak/tests/navigations.rs`, rodam
+o programa com cada forma e falham sem o conserto. `a_json_that_was_not_read_says_why`, em
+`crates/hydraleak/src/json_in_text.rs`, tem os cortes e os erros. A resposta do SvelteKit está em
+`crates/hydraleak/src/sveltekit.rs`.
