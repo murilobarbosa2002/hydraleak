@@ -26,7 +26,7 @@ assunto antes de propor uma mudança que vá contra ele.
 | [0011](0011-main-is-protected-and-only-accepts-merge-commits.md) | A main é protegida e só aceita merge commit | Emendado (2026-12-27) | 2026-12-27 |
 | [0012](0012-client-and-real-test-data-never-enter-the-repository.md) | Dados de clientes e de testes reais nunca entram no repositório | Emendado (2026-12-30) | 2026-12-27 |
 | [0013](0013-gitleaks-stays-out-of-the-hooks-job.md) | O gitleaks fica fora do job hooks do CI | Emendado (2026-12-29) | 2026-12-27 |
-| [0014](0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) | A biblioteca só tem regras, e o programa fica em src/bin/hydraleak, no mesmo pacote | Emendado (2026-12-30) | 2026-12-27 |
+| [0014](0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) | A biblioteca só tem regras, e o programa fica em src/bin/hydraleak, no mesmo pacote | Emendado (2026-12-31) | 2026-12-27 |
 | [0015](0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md) | Uma tag assinada publica a versão, com hashes e atestado | Aceito | 2026-12-27 |
 | [0016](0016-hydraleak-only-requests-the-urls-it-receives.md) | O hydraleak usa a rede só nas URLs recebidas, sem crawling nem varredura em massa | Emendado (2026-12-30) | 2026-12-27 |
 | [0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) | O hydraleak lê páginas salvas com --html e só sai com 0 se nenhuma leitura falhou | Emendado (2026-12-30) | 2026-12-27 |

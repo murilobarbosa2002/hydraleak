@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
 
+use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
 
 use crate::extraction::Unreadable;
@@ -30,6 +31,45 @@ pub enum Start<'a> {
     Root,
     Type(&'a str),
     Field(&'a str),
+}
+
+pub fn is_a_list_of_positions(text: &str) -> bool {
+    let Ok(items) = serde_json::from_str::<Vec<Value>>(text) else {
+        return is_a_whole_list(text);
+    };
+    let mut is_cited = vec![false; items.len()];
+    let mut cites_something = false;
+    let mut cite = |cited: &Value| {
+        cites_something = true;
+        match read_position(cited) {
+            Ok(Some(position)) => is_cited
+                .get_mut(position)
+                .map(|is_cited| *is_cited = true)
+                .is_some(),
+            Ok(None) => true,
+            Err(_) => false,
+        }
+    };
+    let has_only_positions = items.iter().all(|item| match read_item(item) {
+        Some(Item::Simple(_)) => true,
+        Some(Item::Typed(_, cited)) => cite(cited),
+        Some(Item::Container(container)) => match container {
+            Container::Object(fields) => fields.values().all(&mut cite),
+            Container::List(cited) | Container::Pairs(Names::Cited, cited) => {
+                cited.iter().all(&mut cite)
+            }
+            Container::SparseList(pairs) | Container::Pairs(Names::Written, pairs) => {
+                values_of(pairs).all(&mut cite)
+            }
+            Container::PairsWithoutAName(cited) => cited.into_iter().all(&mut cite),
+        },
+        None => false,
+    });
+    has_only_positions && cites_something && is_cited.into_iter().skip(1).all(|is_cited| is_cited)
+}
+
+fn is_a_whole_list(text: &str) -> bool {
+    serde_json::from_str::<Vec<IgnoredAny>>(text).is_ok()
 }
 
 pub struct Unfolded {
@@ -988,6 +1028,56 @@ mod tests {
             let unfolded = just_enough.unfold(list.clone()).unwrap();
             assert!(!unfolded.content.is_null(), "{list}");
             assert_eq!(unfolded.cut, None, "{list}");
+        }
+    }
+
+    #[test]
+    fn a_list_in_which_the_positions_cite_every_value_is_known() {
+        for list in [
+            r#"[{"email":1,"password":2},"ana@loja.exemplo","inventada-1"]"#,
+            r#"[{"em":1,"n":2},["Date","1970-01-01T00:00:00.000Z"],["BigInt","1"]]"#,
+            r#"[{"s":1,"m":4},["Set",2,3],"a","b",["Map",5,6],"k",{"v":7},"x"]"#,
+            r#"[{"nome":1,"eu":0},"a"]"#,
+            r#"[{"l":1},[-2,-2,2],"x"]"#,
+            r#"[{"l":1},[-7,91,90,2],"x"]"#,
+            r#"[{"x":1,"y":1,"z":3},{"a":2},1,[1]]"#,
+            r#"[{"a":-1,"b":-3,"c":-6,"d":-4,"e":1},null]"#,
+            r#"[["null","a",1],"b"]"#,
+            r#"[{"c":1},["Conta",2],{"cpf":3},"529.982.247-25"]"#,
+            r#"[{"b":1},["Uint8Array",2],["ArrayBuffer","AQID"]]"#,
+            r#"[[1,2,3],1,2,"a"]"#,
+            r#"[{"password":-1}]"#,
+            r#"[{"resumo":1},"Pedido da Ana \ud83d"]"#,
+        ] {
+            assert!(is_a_list_of_positions(list), "{list}");
+        }
+    }
+
+    #[test]
+    fn a_common_list_and_one_that_cites_nothing_have_no_positions() {
+        for text in [
+            r#"[{"email":"ana@loja.exemplo"}]"#,
+            r#"["ana@loja.exemplo","bia@loja.exemplo"]"#,
+            r#"["ana@loja.exemplo"]"#,
+            r#"[{"id":7,"total":3}]"#,
+            r#"[{"id":1},{"id":2}]"#,
+            r#"[{"id":1},"a","b"]"#,
+            r#"[{"id":1.5},"a"]"#,
+            r#"[{"id":-8},"a"]"#,
+            r#"[{"id":[1]},"a"]"#,
+            r#"[[["a"]],"a"]"#,
+            "[1,2,3]",
+            "[{}]",
+            "[[]]",
+            "[null]",
+            "[]",
+            "-1",
+            r#"{"email":1}"#,
+            r#"[{"email":1},"a""#,
+            r#"[{"email":1},"a \ud83d""#,
+            r#"{"email":"a \ud83d"}"#,
+        ] {
+            assert!(!is_a_list_of_positions(text), "{text}");
         }
     }
 }

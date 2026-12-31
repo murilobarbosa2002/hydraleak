@@ -19,7 +19,9 @@ use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
 use crate::rules::Rules;
+use crate::sveltekit;
 use crate::text_of_the_screen::find_text_of_the_screen;
+use crate::unread_framework::UnreadFramework;
 use crate::whole_field::has_a_whole_field;
 
 pub(crate) const MOST_BYTES_A_COMPRESSION_ADDS: u64 = 32;
@@ -247,6 +249,10 @@ fn examine_json<'r>(
     };
     if livewire::is_an_update(&content) {
         return ResponseExamination::NotRead(NotRead::Format(UnreadFormat::LivewireUpdate));
+    }
+    if sveltekit::is_an_answer_with_data(&content) {
+        let format = UnreadFormat::Framework(UnreadFramework::SvelteKit);
+        return ResponseExamination::NotRead(NotRead::Format(format));
     }
     let mut search = PageSearch::new(rules);
     let (framework, readings) = if inertia::is_a_page_object(&content) {
@@ -636,6 +642,14 @@ mod tests {
         ] {
             assert_eq!(describe_body("application/json", other), "json, limpo");
         }
+        let action = |data: &str| {
+            let data = Value::from(data);
+            let action = format!(r#"{{"type":"success","status":200,"data":{data}}}"#);
+            describe_body("application/json", &action)
+        };
+        let list = r#"[{"email":1,"password":2},"ana@loja.exemplo","inventada-1"]"#;
+        assert_eq!(action(list), "não lida, Format(Framework(SvelteKit))");
+        assert_eq!(action("-1"), "json, limpo");
     }
 
     const PAYLOAD_OF_NUXT: &str = "/conta/_payload.json?_b=lab";

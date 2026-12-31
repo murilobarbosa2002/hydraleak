@@ -7,6 +7,7 @@ Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem o
 ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
 Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre. No mesmo dia: entram os
 arquivos da opção `--har` ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
+Emendado (2026-12-31): entra o `sveltekit.rs`.
 
 ## Contexto
 
@@ -70,6 +71,7 @@ crates/hydraleak/
   src/response.rs             o corpo de uma resposta, dos bytes aos achados
   src/media_type.rs           o que o tipo declarado de uma resposta quer dizer
   src/text_of_the_screen.rs   se uma resposta é uma tradução ou um formulário recusado
+  src/sveltekit.rs            as respostas do SvelteKit, que ainda não têm leitor
   src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro
   src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
   src/later_data.rs           os dados que uma página espera e outra resposta traz
@@ -78,7 +80,7 @@ crates/hydraleak/
   src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router
   src/nuxt.rs                 o extrator do Nuxt 3 e 4
-  src/devalue.rs              a lista do Nuxt, desfeita com os limites dela
+  src/devalue.rs              a lista do devalue: a do Nuxt desfeita, e a do SvelteKit reconhecida
   src/javascript_literal.rs   um literal JavaScript simples, escrito como JSON
   src/places.rs               cada chave do payload, com o caminho dela
   src/rules.rs                o arquivo de regras, lido e conferido
