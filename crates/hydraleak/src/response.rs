@@ -1,9 +1,12 @@
 use std::mem;
+use std::slice;
 
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-use crate::examination::{Examination, FrameworkInPage, decode, examine_readings, examine_text};
+use crate::examination::{
+    Examination, FrameworkInPage, SeePayload, decode, examine_readings, examine_text,
+};
 use crate::extraction::Unreadable;
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
@@ -11,6 +14,7 @@ use crate::har::{Body, Response};
 use crate::html_pieces::starts_as_a_page;
 use crate::inertia;
 use crate::json_reader::JsonReader;
+use crate::later_data::{FoundIn, LaterData};
 use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
@@ -33,6 +37,51 @@ pub enum ResponseExamination<'r> {
     Nothing,
 }
 
+impl<'r> ResponseExamination<'r> {
+    pub fn forget_the_findings(&mut self) {
+        if let Self::Json(Ok(found)) = self {
+            *found = Vec::new();
+        }
+        for examined in self.frameworks_mut() {
+            examined.forget_the_findings();
+        }
+    }
+
+    pub(crate) fn frameworks(&self) -> &[FrameworkInPage<'r>] {
+        match self {
+            Self::Framework(examined) => slice::from_ref(examined),
+            Self::Html(Examination::Recognized { read, .. }) => read,
+            Self::Html(
+                Examination::Empty
+                | Examination::NotText
+                | Examination::LooksCut
+                | Examination::UnknownFramework,
+            )
+            | Self::Json(_)
+            | Self::NotRead(_)
+            | Self::NotExamined(_)
+            | Self::Nothing => &[],
+        }
+    }
+
+    pub(crate) fn frameworks_mut(&mut self) -> &mut [FrameworkInPage<'r>] {
+        match self {
+            Self::Framework(examined) => slice::from_mut(examined),
+            Self::Html(Examination::Recognized { read, .. }) => read,
+            Self::Html(
+                Examination::Empty
+                | Examination::NotText
+                | Examination::LooksCut
+                | Examination::UnknownFramework,
+            )
+            | Self::Json(_)
+            | Self::NotRead(_)
+            | Self::NotExamined(_)
+            | Self::Nothing => &mut [],
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotRead {
     LostBody,
@@ -42,7 +91,11 @@ pub enum NotRead {
 }
 
 #[must_use]
-pub fn examine_response<'r>(response: &Response, rules: &'r Rules) -> ResponseExamination<'r> {
+pub fn examine_response<'r>(
+    response: &Response,
+    rules: &'r Rules,
+    later: &mut LaterData,
+) -> ResponseExamination<'r> {
     let has_messages = response.messages.is_some();
     let missing = match &response.body {
         Body::Read(body) if !body.is_empty() => None,
@@ -77,7 +130,7 @@ pub fn examine_response<'r>(response: &Response, rules: &'r Rules) -> ResponseEx
             | MediaType::Unsaid
             | MediaType::Other(_),
             None,
-        ) => examine_body(response, media_type, rules),
+        ) => examine_body(response, media_type, rules, later),
     }
 }
 
@@ -85,6 +138,7 @@ fn examine_body<'r>(
     response: &Response,
     media_type: MediaType,
     rules: &'r Rules,
+    later: &mut LaterData,
 ) -> ResponseExamination<'r> {
     let (decoded, bytes) = decode(response.body.bytes());
     let whole = decoded.trim_end_matches('\0');
@@ -111,11 +165,13 @@ fn examine_body<'r>(
             }
         }
         if let Some(content) = content {
-            return examine_json(content, response, rules);
+            return examine_json(content, response, rules, later);
         }
     }
     if is_a_page || media_type == MediaType::Html {
-        let mut examination = examine_text(whole, bytes, rules);
+        let mut examination = examine_text(whole, bytes, rules, &mut |framework, payload| {
+            later.see(response, FoundIn::APage, framework, payload);
+        });
         if let Examination::Recognized { read, .. } = &mut examination {
             read.iter_mut().for_each(show_only_routes);
         }
@@ -183,6 +239,7 @@ fn examine_json<'r>(
     content: Result<Value, Unreadable>,
     response: &Response,
     rules: &'r Rules,
+    later: &mut LaterData,
 ) -> ResponseExamination<'r> {
     let content = match content {
         Ok(content) => content,
@@ -200,7 +257,10 @@ fn examine_json<'r>(
         let on_the_screen = find_text_of_the_screen(response, &content);
         return ResponseExamination::Json(search.find_in_an_answer(&content, on_the_screen));
     };
-    let mut examined = examine_readings(framework, readings, rules, &mut search);
+    let see: SeePayload = &mut |framework, payload| {
+        later.see(response, FoundIn::AnAnswer, framework, payload);
+    };
+    let mut examined = examine_readings(framework, readings, &mut search, see);
     show_only_routes(&mut examined);
     ResponseExamination::Framework(examined)
 }
@@ -268,6 +328,10 @@ mod tests {
         }
     }
 
+    fn examine<'r>(response: &Response, rules: &'r Rules) -> ResponseExamination<'r> {
+        examine_response(response, rules, &mut LaterData::default())
+    }
+
     fn describe(response: &Response) -> String {
         let rules = Rules::of_the_project().unwrap();
         let count = |found: &[Finding]| {
@@ -281,7 +345,7 @@ mod tests {
                 found.join(" ")
             }
         };
-        match examine_response(response, &rules) {
+        match examine(response, &rules) {
             ResponseExamination::Json(Ok(found)) => format!("json, {}", count(&found)),
             ResponseExamination::Json(Err(reason)) => format!("json, {reason:?}"),
             ResponseExamination::Framework(examined) => {
@@ -615,7 +679,7 @@ mod tests {
             let page_object = text_with_the_data(html, "data-page");
             let answer = at("/conta", &page_object);
             let in_the_page = ResponseExamination::Framework(examine_the_page(html, &rules));
-            assert_eq!(examine_response(&answer, &rules), in_the_page);
+            assert_eq!(examine(&answer, &rules), in_the_page);
         }
     }
 
@@ -623,7 +687,7 @@ mod tests {
     fn only_the_route_of_an_address_with_the_missing_data_is_shown() {
         let page = r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="/pedidos/88121/_payload.json?x=1">[{"state":1},{}]</script></html>"#;
         let rules = Rules::of_the_project().unwrap();
-        let examination = examine_response(&response("text/html", page), &rules);
+        let examination = examine(&response("text/html", page), &rules);
         let ResponseExamination::Html(Examination::Recognized { read, .. }) = examination else {
             panic!("a página não foi reconhecida");
         };
@@ -637,6 +701,33 @@ mod tests {
             describe_body("application/json", page_object),
             "inertia, limpo, falta https://loja.exemplo/pedidos/…, falta total"
         );
+    }
+
+    #[test]
+    fn forgetting_the_findings_gives_their_memory_back() {
+        let rules = Rules::of_the_project().unwrap();
+        let page_object = r#"{"component":"A","props":{"password":"a1"},"url":"/"}"#;
+        for (media_type, body) in [
+            ("application/json", CLIENT),
+            ("application/json", page_object),
+            ("text/html", NEXT),
+        ] {
+            let mut examination = examine(&response(media_type, body), &rules);
+            examination.forget_the_findings();
+            let payloads = match examination {
+                ResponseExamination::Json(found) => vec![found],
+                ResponseExamination::Framework(examined) => examined.payloads,
+                ResponseExamination::Html(Examination::Recognized { mut read, .. }) => {
+                    read.remove(0).payloads
+                }
+                ResponseExamination::Html(_)
+                | ResponseExamination::NotRead(_)
+                | ResponseExamination::NotExamined(_)
+                | ResponseExamination::Nothing => panic!("não foi examinada: {body}"),
+            };
+            let kept: Vec<_> = payloads.iter().flatten().map(Vec::capacity).collect();
+            assert_eq!(kept, [0], "{body}");
+        }
     }
 
     #[test]
@@ -687,7 +778,7 @@ mod tests {
         ] {
             let list = text_with_the_data(html, "data-nuxt-data");
             let answer = at(PAYLOAD_OF_NUXT, &list);
-            let ResponseExamination::Framework(read) = examine_response(&answer, &rules) else {
+            let ResponseExamination::Framework(read) = examine(&answer, &rules) else {
                 panic!("o arquivo do Nuxt não foi reconhecido");
             };
             let mut in_the_page = examine_the_page(html, &rules).payloads;

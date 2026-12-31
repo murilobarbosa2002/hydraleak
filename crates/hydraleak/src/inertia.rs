@@ -84,6 +84,23 @@ pub fn read_payload(mut content: Value) -> Result<Payload, Unreadable> {
         route,
         data_starts_at: WHERE_THE_DATA_STARTS,
         left_out,
+        address_of_the_data: None,
+    })
+}
+
+pub fn component(page_object: &Value) -> Option<&str> {
+    page_object[COMPONENT].as_str()
+}
+
+pub fn has_the_prop(page_object: &Value, name: &str) -> bool {
+    find_prop(page_object, name).is_some()
+}
+
+fn find_prop<'v>(page_object: &'v Value, name: &str) -> Option<&'v Value> {
+    let props = &page_object[PROPS];
+    props.get(name).or_else(|| {
+        name.split('.')
+            .try_fold(props, |inside, step| inside.get(step))
     })
 }
 

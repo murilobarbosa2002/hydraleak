@@ -110,10 +110,10 @@ nenhum endereço do arquivo vira requisição:
 | Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
 | Uma página, um JSON, um `text/plain` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
 | CSV, XML, PDF, formulário, outro texto, JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo | Não examina | Não entra. A linha `não examinadas`, antes dela, diz quantas são de cada tipo |
+| Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |
 
 **Um pedaço de HTML com um framework não tem `</html>`,** mesmo inteiro. Ele sai como examinado em parte, com o aviso de
 que parece cortado, e sem achado o código é 2. O que veio foi todo examinado.
-| Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |
 
 Um arquivo cortado, com um erro no meio ou com mais de 512 MiB é examinado até ali, e conta como mais uma resposta não
 lida.
@@ -202,15 +202,33 @@ nenhuma busca traz o endereço do mesmo jeito, e sai em parte sem que falte nada
 ### Como ver o resto
 
 **Numa navegação gravada,** se a página terminou de carregar antes da exportação, o navegador já buscou o que faltava, e
-a resposta está no mesmo arquivo. O `--har` lê a do Inertia, a do Nuxt e a do Next.js com Pages Router. A do Livewire
-sai como não lida. A página continua examinada em parte, porque o programa não junta as duas, e sem achado o código é 2:
+a resposta está no mesmo arquivo. O `--har` lê a do Inertia e a do Nuxt e completa a página com elas. Se vieram todos os
+dados que faltavam, a página conta como lida. Se faltou algum, a mensagem diz só o que faltou, como o `stats` deste
+exemplo:
 
 ```text
 $ hydraleak --har conta.har
-examinada em parte: resposta 1, GET https://loja.exemplo/conta: o Inertia busca depois: orders, stats
+examinada em parte: resposta 1, GET https://loja.exemplo/conta: o Inertia busca depois: stats
 medium  cpf-value            Inertia  resposta 2  GET https://loja.exemplo/conta  props.orders[0].document
 2 respostas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 medium
 ```
+
+- **No Inertia, a resposta tem de ser da mesma página:** o mesmo site, o mesmo `component` e o mesmo `url`, com o nome
+  que faltava em `props`.
+- **No Nuxt, ela tem de vir do endereço que a página cita,** com o que vem depois do `?`, e ser a lista do Nuxt, com
+  `data`. Um erro do servidor nesse endereço não completa a página.
+- **Só vale o que vem depois da página no arquivo e pôde ser lido.** Um corpo perdido, um JSON cortado e uma resposta
+  com um payload daquele framework que não foi lido não completam nada. Uma que sai em parte por outro motivo, como a
+  falta do `</html>`, completa.
+- **Se a mesma página foi aberta duas vezes e o dado só veio na segunda, as duas contam como lidas.** O que a primeira
+  deixou de receber ninguém examinou. O mesmo vale para uma resposta que só traz um pedaço do dado, sem a página dizer
+  isso.
+- **A página continua em parte** se falta outra coisa, como o `</html>`, se ela espera um dado e também um pedaço dele,
+  como `auth` e `auth.notes`, ou se, somada às visitas anteriores que ainda esperam, ela passa de 100 nomes.
+- **Uma página que já é não lida por outro motivo não espera.** Ela sai na hora, e a mensagem cita todos os dados que ela
+  deixou para depois, tenham vindo ou não.
+- **A do Next.js com Pages Router é lida à parte,** e a do Livewire sai como não lida. Nos dois, a página continua
+  examinada em parte.
 
 O exemplo é inventado. A leitura da resposta do Inertia e da do Nuxt ainda não foi conferida num app de `labs/`
 ([fontes](../framework-sources.md#o-que-o-navegador-busca-depois)). Os jeitos abaixo são para uma página salva.
@@ -357,6 +375,9 @@ e para um arquivo HAR
   não examinadas: 1 de CSV
   2 respostas: 1 lida, 0 em parte, 0 não lidas, 1 sem framework conhecido. 0 achados
   ```
+
+- **O 0 num arquivo HAR não diz que cada visita a uma página foi examinada inteira.** O dado que veio numa visita
+  completa também a outra, à mesma página ([quando](#como-ver-o-resto)).
 
 - **O 0 não diz que a página era a que você queria.** Se a sessão venceu e o servidor mandou a tela de login, o 0 é
   dela. Num arquivo HAR, um JSON de erro, como o de uma 401, também conta como resposta lida.

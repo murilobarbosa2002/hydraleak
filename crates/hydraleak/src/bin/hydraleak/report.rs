@@ -91,13 +91,11 @@ impl<W: Write> Report<W> {
         self.finish_outcome(source, &outcome)
     }
 
-    pub fn add_response(
+    pub fn write_response(
         &mut self,
         source: &Source,
         examination: &ResponseExamination,
-        outcome: &Outcome,
     ) -> io::Result<()> {
-        say_what_happened(source, outcome);
         match examination {
             ResponseExamination::Json(found) => {
                 let json = Origin {
@@ -115,19 +113,20 @@ impl<W: Write> Report<W> {
             | ResponseExamination::NotExamined(_)
             | ResponseExamination::Nothing => {}
         }
-        self.finish_outcome(source, outcome)
+        Ok(())
     }
 
-    pub fn add_lost_body(&mut self, source: &Source, voice: Voice) -> io::Result<()> {
-        let outcome = Outcome {
-            status: Status::Unread,
-            reasons: vec![Reason::BodyLost],
-        };
+    pub fn finish_response(
+        &mut self,
+        source: &Source,
+        outcome: &Outcome,
+        voice: Voice,
+    ) -> io::Result<()> {
         match voice {
-            Voice::Heard => say_what_happened(source, &outcome),
+            Voice::Heard => say_what_happened(source, outcome),
             Voice::Silent => {}
         }
-        self.finish_outcome(source, &outcome)
+        self.finish_outcome(source, outcome)
     }
 
     pub fn count_not_examined(&mut self, kind: Kind) {

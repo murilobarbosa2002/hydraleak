@@ -37,6 +37,16 @@ pub struct FrameworkInPage<'r> {
     pub left_out: LeftOut,
 }
 
+impl FrameworkInPage<'_> {
+    pub(crate) fn forget_the_findings(&mut self) {
+        for found in self.payloads.iter_mut().flatten() {
+            *found = Vec::new();
+        }
+    }
+}
+
+pub(crate) type SeePayload<'s> = &'s mut dyn FnMut(Framework, &Payload);
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Bytes {
     AllRead,
@@ -47,17 +57,22 @@ pub(crate) enum Bytes {
 #[must_use]
 pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
     let (html, bytes) = decode(page);
-    examine_text(&html, bytes, rules)
+    examine_text(&html, bytes, rules, &mut |_, _| {})
 }
 
-pub(crate) fn examine_text<'r>(html: &str, bytes: Bytes, rules: &'r Rules) -> Examination<'r> {
+pub(crate) fn examine_text<'r>(
+    html: &str,
+    bytes: Bytes,
+    rules: &'r Rules,
+    see: SeePayload,
+) -> Examination<'r> {
     if html.trim().is_empty() {
         return Examination::Empty;
     }
     let mut search = PageSearch::new(rules);
     let read: Vec<_> = Framework::ALL
         .into_iter()
-        .filter_map(|framework| examine_framework(framework, html, rules, &mut search))
+        .filter_map(|framework| examine_framework(framework, html, &mut search, see))
         .collect();
     let unread = find_unread_frameworks(html);
     let end = find_the_end_of_the_page(html);
@@ -84,13 +99,13 @@ fn find_the_end_of_the_page(html: &str) -> EndOfThePage {
 fn examine_framework<'r>(
     framework: Framework,
     html: &str,
-    rules: &'r Rules,
     search: &mut PageSearch<'r>,
+    see: SeePayload,
 ) -> Option<FrameworkInPage<'r>> {
     match framework.extract(html) {
         Extraction::AnotherFramework => None,
         Extraction::Recognized(readings) => {
-            Some(examine_readings(framework, readings, rules, search))
+            Some(examine_readings(framework, readings, search, see))
         }
     }
 }
@@ -98,18 +113,25 @@ fn examine_framework<'r>(
 pub(crate) fn examine_readings<'r>(
     framework: Framework,
     readings: Vec<Result<Payload, Unreadable>>,
-    rules: &'r Rules,
     search: &mut PageSearch<'r>,
+    see: SeePayload,
 ) -> FrameworkInPage<'r> {
-    let mut left_out = LeftOut::default();
-    let payloads = readings
-        .into_iter()
-        .map(|reading| {
-            let payload = reading?;
-            left_out.append(payload.left_out);
-            search.find_in(&payload.content, payload.data_starts_at)
+    let payloads: Vec<_> = readings
+        .iter()
+        .map(|reading| match reading {
+            Ok(payload) => search.find_in(&payload.content, payload.data_starts_at),
+            Err(reason) => Err(*reason),
         })
         .collect();
+    let were_all_read = payloads.iter().all(Result::is_ok);
+    let rules = search.rules();
+    let mut left_out = LeftOut::default();
+    for payload in readings.into_iter().flatten() {
+        if were_all_read {
+            see(framework, &payload);
+        }
+        left_out.append(payload.left_out);
+    }
     FrameworkInPage {
         framework,
         payloads,

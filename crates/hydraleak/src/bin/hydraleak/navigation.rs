@@ -4,9 +4,10 @@ use std::ops::ControlFlow;
 use std::path::Path;
 
 use hydraleak::har::{End, LARGEST_FILE_IN_MEBIBYTES, Response, read_har};
+use hydraleak::later_data::LaterData;
 use hydraleak::lost_bodies::{Fate, LostBodies};
 use hydraleak::outcome::Verdict;
-use hydraleak::response::examine_response;
+use hydraleak::response::{NotRead, ResponseExamination, examine_response};
 use hydraleak::rules::Rules;
 
 use crate::json_lines::Cause;
@@ -19,13 +20,24 @@ const WITHOUT_BODIES: &str = "nenhuma resposta tem corpo; exporte de novo pelo b
 const NOTHING_EXAMINED: &str = "nenhuma resposta é de um tipo que esta versão examina";
 const WHAT_CAME_BEFORE: &str = "só o que veio antes foi examinado";
 
+struct Waiting<'n> {
+    place: PlaceInAFile,
+    waits_for: WaitsFor<'n>,
+}
+
+enum WaitsFor<'n> {
+    TheLostBody,
+    TheLaterData(Box<ResponseExamination<'n>>),
+}
+
 struct Navigation<'n, W> {
     file: &'n Path,
     files: Files,
     rules: &'n Rules,
     report: &'n mut Report<W>,
     lost_bodies: LostBodies,
-    waiting: Vec<PlaceInAFile>,
+    later_data: LaterData,
+    waiting: Vec<Waiting<'n>>,
     counted: usize,
     bodies: usize,
     responses: usize,
@@ -48,6 +60,7 @@ pub fn examine_navigation<W: Write>(
         rules,
         report,
         lost_bodies: LostBodies::default(),
+        later_data: LaterData::default(),
         waiting: Vec::new(),
         counted: 0,
         bodies: 0,
@@ -69,7 +82,7 @@ impl<W: Write> Navigation<'_, W> {
     fn examine(&mut self, response: &Response) -> io::Result<()> {
         self.responses += 1;
         self.bodies += usize::from(response.body.came());
-        let examination = examine_response(response, self.rules);
+        let mut examination = examine_response(response, self.rules, &mut self.later_data);
         let fate = self.lost_bodies.note(response, &examination);
         let outcome = match Verdict::of(&examination) {
             Verdict::Counted(outcome) => outcome,
@@ -81,16 +94,26 @@ impl<W: Write> Navigation<'_, W> {
         };
         let place = PlaceInAFile::from(response);
         match fate {
-            Fate::Settled => {
-                self.counted += 1;
-                let source = Source::of_a_response(self.file, self.files, place);
-                self.report.add_response(&source, &examination, &outcome)
-            }
             Fate::DependsOnTheRest => {
-                self.waiting.push(place);
-                Ok(())
+                let waits_for = WaitsFor::TheLostBody;
+                self.waiting.push(Waiting { place, waits_for });
+                return Ok(());
             }
+            Fate::Settled => {}
         }
+        let source = Source::of_a_response(self.file, self.files, place);
+        self.report.write_response(&source, &examination)?;
+        let position = response.position;
+        if !self.later_data.may_still_complete(position, &examination) {
+            self.counted += 1;
+            return self.report.finish_response(&source, &outcome, Voice::Heard);
+        }
+        if let Some(place) = source.response {
+            examination.forget_the_findings();
+            let waits_for = WaitsFor::TheLaterData(Box::new(examination));
+            self.waiting.push(Waiting { place, waits_for });
+        }
+        Ok(())
     }
 
     fn finish(mut self, file: &Source, end: io::Result<End>) -> io::Result<()> {
@@ -105,11 +128,24 @@ impl<W: Write> Navigation<'_, W> {
             Voice::Heard
         };
         let still_lost: BTreeSet<_> = self.lost_bodies.still_lost().into_iter().collect();
-        for place in self.waiting {
-            if still_lost.contains(&place.entry) {
+        for waiting in self.waiting {
+            let Waiting { place, waits_for } = waiting;
+            let position = place.entry;
+            let examination = match waits_for {
+                WaitsFor::TheLostBody if still_lost.contains(&position) => {
+                    ResponseExamination::NotRead(NotRead::LostBody)
+                }
+                WaitsFor::TheLostBody => continue,
+                WaitsFor::TheLaterData(mut examination) => {
+                    self.later_data
+                        .settle(position, &mut examination, self.rules);
+                    *examination
+                }
+            };
+            let source = Source::of_a_response(self.file, self.files, place);
+            if let Verdict::Counted(outcome) = Verdict::of(&examination) {
                 self.counted += 1;
-                let source = Source::of_a_response(self.file, self.files, place);
-                self.report.add_lost_body(&source, voice)?;
+                self.report.finish_response(&source, &outcome, voice)?;
             }
         }
         self.report.write_what_was_joined()?;

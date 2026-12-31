@@ -169,6 +169,7 @@ fn read_snapshot(
         route,
         data_starts_at,
         left_out: LeftOut::default(),
+        address_of_the_data: None,
     })
 }
 

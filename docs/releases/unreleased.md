@@ -109,20 +109,22 @@ até ali, e conta como não lido. Um arquivo de tradução e um formulário recu
 De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
 linha os lugares em que só muda a posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar
 por linha, com `method`, `url` e `entry`. Cada resposta examinada vale como uma página nas contas e no código de saída.
-O que não é examinado, como CSV e PDF, é contado por tipo e não muda o código. Um HAR passado ao `--html` sai como não
-lido, e a mensagem manda usar o `--har`.
+Uma página do Inertia ou do Nuxt que deixou dados para depois conta como lida, se a resposta que os traz está no
+arquivo. O que não é examinado, como CSV e PDF, é contado por tipo e não muda o código. Um HAR passado ao `--html` sai
+como não lido, e a mensagem manda usar o `--har`.
 
 **Onde está.** `navigation.rs`, `source.rs`, `joined_lines.rs`, `report.rs` e `json_lines.rs`, no programa, e `har.rs`,
-`response.rs`, `media_type.rs`, `lost_bodies.rs`, `text_of_the_screen.rs`, `whole_field.rs`, `outcome.rs` e
-`address.rs`, na biblioteca.
+`response.rs`, `media_type.rs`, `lost_bodies.rs`, `later_data.rs`, `text_of_the_screen.rs`, `whole_field.rs`,
+`outcome.rs` e `address.rs`, na biblioteca.
 
 **Limites.** O host e um dado que parece palavra, como o `ana90` de `/usuarios/ana90`, ainda aparecem no endereço. O
 corpo de um redirecionamento e o de algumas respostas que a página não leu faltam no arquivo sem deixar sinal, e o
-programa não avisa. Uma página do Inertia ou do Nuxt que deixou dados para depois sai como examinada em parte, mesmo que
-a resposta com eles esteja no mesmo arquivo. Um JSON guardado dentro de um texto não é aberto, e a resposta passa por
-limpa. Numa tradução e num formulário recusado, uma senha só de letras pode passar calada. O token na resposta do login
-é apontado, e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um
-arquivo pode trazer muitos.
+programa não avisa. Uma página de espera do Next.js e um componente do Livewire que carrega depois continuam em parte,
+mesmo que a resposta com os dados esteja no mesmo arquivo. Se uma página foi aberta duas vezes e o dado só veio na
+segunda, as duas contam como lidas. Um JSON guardado dentro de um texto não é aberto, e a resposta passa por limpa. Numa
+tradução e num formulário recusado, uma senha só de letras pode passar calada. O token na resposta do login é apontado,
+e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um arquivo pode
+trazer muitos.
 
 Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 505 MiB levou 28 segundos,
 com 8 MiB de memória, e 250 MiB só de listas de clientes, 49 segundos, com 19 MiB. Um arquivo de 512 MiB com um texto só
@@ -132,8 +134,8 @@ sem janela e com dados inventados. Um navegador com janela, o Edge, o Safari, o 
 **Testes.** `tests/navigations.rs` monta as navegações no próprio teste e confere a saída nos dois formatos, os códigos
 de saída, os motivos de um arquivo não ser lido e a saída fechada no meio. Trocar os valores dos corpos, os cookies, os
 outros cabeçalhos e o corpo das requisições não muda um byte da saída, e um servidor citado no arquivo não recebe
-conexão. Os estados de uma resposta estão em `response.rs`, os cortes do arquivo, em `har.rs`, e a tabela dos endereços,
-em `address.rs`.
+conexão. Os estados de uma resposta estão em `response.rs`, os cortes do arquivo, em `har.rs`, a página completada por
+outra resposta, em `later_data.rs`, e a tabela dos endereços, em `address.rs`.
 
 **Referências.** [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md) e as
 emendas nos ADRs [0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md),

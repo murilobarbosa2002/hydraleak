@@ -239,14 +239,15 @@ não lida: resposta 6, GET https://loja.exemplo/v1/foto: o corpo está num base6
 não lida: resposta 7, GET https://loja.exemplo/painel: Next.js (App Router) ainda não é lido por esta versão
 não lida: resposta 8, GET https://loja.exemplo/livewire/update: o update do Livewire ainda não é lido por esta versão
 não lida: resposta 9, GET https://loja.exemplo/v1/linhas: o JSON por linha ainda não é lido por esta versão
-examinada em parte: resposta 10, GET https://loja.exemplo/pedidos/…: o Inertia busca depois: total
 sem framework conhecido: resposta 11, GET https://loja.exemplo/ajuda
 não lida: resposta 1, GET https://api.loja.exemplo/v1/pedidos: o corpo se perdeu, e o arquivo mostra que havia um
+examinada em parte: resposta 10, GET https://loja.exemplo/pedidos/…: o Inertia busca depois: total
 ```
 
 - **Com mais de um arquivo no comando, o nome dele vem antes:** `não lida: loja.har, resposta 2, GET ...`.
-- **A mensagem de um corpo perdido só sai no fim do arquivo.** Com um service worker, o navegador pode gravar a mesma
-  resposta duas vezes, e só uma com o corpo. Nesse caso, a outra não ganha mensagem.
+- **A mensagem de um corpo perdido, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no fim
+  do arquivo.** Com um service worker, o navegador pode gravar a mesma resposta duas vezes, e só uma com o corpo. Nesse
+  caso, a outra não ganha mensagem.
 
 Um problema do arquivo inteiro sai só com o nome dele:
 

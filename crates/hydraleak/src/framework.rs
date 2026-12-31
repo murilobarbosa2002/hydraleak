@@ -4,7 +4,7 @@ use crate::livewire;
 use crate::next_pages_router;
 use crate::nuxt;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Framework {
     Inertia,
     Livewire,

@@ -150,6 +150,7 @@ mod tests {
     use super::*;
     use crate::examination::examine_page;
     use crate::har::{Body, Response};
+    use crate::later_data::LaterData;
     use crate::response::examine_response;
     use crate::rules::Rules;
 
@@ -244,7 +245,7 @@ mod tests {
                 "[FormatNotReadYet(JsonLines)]",
             ),
         ] {
-            let examination = examine_response(&response, &rules);
+            let examination = examine_response(&response, &rules, &mut LaterData::default());
             let Verdict::Counted(outcome) = Verdict::of(&examination) else {
                 panic!("não conta: {examination:?}");
             };
@@ -255,7 +256,8 @@ mod tests {
             ("text/csv", Verdict::NotExamined(Kind::Csv)),
             ("image/png", Verdict::Nothing),
         ] {
-            let examination = examine_response(&read(media_type, "a"), &rules);
+            let examination =
+                examine_response(&read(media_type, "a"), &rules, &mut LaterData::default());
             assert_eq!(Verdict::of(&examination), verdict);
         }
     }

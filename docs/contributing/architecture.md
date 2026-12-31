@@ -34,7 +34,8 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
   aberto](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host).
 - **O arquivo HAR não é lido de uma vez.** O programa o abre, e o `har.rs` entrega cada resposta a `examine_navigation`,
   que a examina e a relata antes de receber a próxima. Só esperam o fim do arquivo as linhas do `text`, que saem juntas,
-  e um corpo perdido, que outra resposta pode ter
+  um corpo perdido, que outra resposta pode ter, e uma página do Inertia ou do Nuxt que deixou dados para depois, que
+  outra resposta pode completar
   ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
 - **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página ou na
   resposta do arquivo.
@@ -66,6 +67,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O caminho de uma navegação gravada, do arquivo ao relatório, ou a mensagem de um arquivo que não foi lido inteiro | `src/bin/hydraleak/navigation.rs`: `examine_navigation` e `describe_the_end` |
 | O que aparece de um endereço ou de um método gravado no HAR | `src/address.rs`: `show_address` e `show_method` ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)) |
 | Quando uma resposta de um HAR é examinada, se perdeu, veio cortada ou é de um formato sem leitor | `src/response.rs`: `examine_response`, com `starts_as_a_page`, em `src/html_pieces.rs`, e `has_a_whole_field`, em `src/whole_field.rs`. Um corpo perdido que a outra resposta do service worker tem não conta: `src/lost_bodies.rs`, `LostBodies` |
+| Quando uma página que deixou dados para depois é completada por outra resposta do arquivo | `src/later_data.rs`: `LaterData`. Quem espera o fim do arquivo é `Navigation`, em `src/bin/hydraleak/navigation.rs` |
 | Como o JSON que o Inertia ou o Nuxt busca depois é reconhecido e lido | `src/inertia.rs`: `is_a_page_object` e `read_payload`. `src/nuxt.rs`: `is_a_file_of_the_data` e `read_file`. Quem os chama é `examine_json`, em `src/response.rs` |
 | Quando uma resposta conta como texto de tela, por ser uma tradução ou um formulário recusado | `src/text_of_the_screen.rs`: `find_text_of_the_screen` |
 | O que o tipo declarado de uma resposta quer dizer, que formato conhecido ainda não tem leitor, ou o nome de um tipo na conta do que não foi examinado | `src/media_type.rs`: `MediaType::of`, `UnreadFormat` e `Kind`. O `update` do Livewire é reconhecido pelo corpo: `is_an_update`, em `src/livewire.rs` |

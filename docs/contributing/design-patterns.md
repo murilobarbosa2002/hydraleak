@@ -112,7 +112,7 @@ Estes três não entram hoje:
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
 | Builder | As `struct` nossas são pequenas. A que tem mais campos opcionais, `Response`, em `har.rs`, é montada num lugar só. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
-| State | O programa roda uma vez e termina. Só `PageSearch`, `JsonReader`, `Unfolder`, `Walk`, `ClosingTags`, `Limited`, `LostBodies`, `Navigation`, `JoinedLines` e `Report` mudam, e o que muda é uma conta, uma posição, a fila do que falta montar, a lista do que falta achar ou as linhas que esperam para sair, não o que eles sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
+| State | O programa roda uma vez e termina. Só `PageSearch`, `JsonReader`, `Unfolder`, `Walk`, `ClosingTags`, `Limited`, `LostBodies`, `LaterData`, `Navigation`, `JoinedLines` e `Report` mudam, e o que muda é uma conta, uma posição, a fila do que falta montar, a lista do que falta achar ou as linhas que esperam para sair, não o que eles sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 
 Os extratores vão parecer pedir um Template Method, porque todos reconhecem a página, acham uma marca no HTML e leem o

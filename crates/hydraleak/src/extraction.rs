@@ -30,6 +30,7 @@ pub struct Payload {
     pub route: Option<String>,
     pub data_starts_at: &'static [&'static [&'static str]],
     pub left_out: LeftOut,
+    pub address_of_the_data: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -71,6 +72,14 @@ impl LeftOut {
             asked_for_later: show(self.asked_for_later),
             failed_on_the_server: show(self.failed_on_the_server),
         }
+    }
+
+    pub(crate) fn bytes(&self, around_a_name: usize) -> usize {
+        self.asked_for_later
+            .iter()
+            .chain(&self.failed_on_the_server)
+            .map(|name| name.len() + around_a_name)
+            .sum()
     }
 
     pub fn append(&mut self, mut other: Self) {
@@ -153,6 +162,7 @@ mod tests {
                 asked_for_later: BTreeSet::from(["nome-ficticio".to_owned()]),
                 failed_on_the_server: BTreeSet::from(["falha-ficticia".to_owned()]),
             },
+            address_of_the_data: Some("/dados-ficticios".to_owned()),
         };
         let shown = format!("{:?}", Extraction::Recognized(vec![Ok(payload)]));
         assert!(

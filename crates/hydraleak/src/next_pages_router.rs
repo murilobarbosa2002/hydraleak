@@ -49,6 +49,7 @@ fn read_payload(content: Value) -> Result<Payload, Unreadable> {
         route,
         data_starts_at: WHERE_THE_DATA_STARTS,
         left_out,
+        address_of_the_data: None,
     })
 }
 

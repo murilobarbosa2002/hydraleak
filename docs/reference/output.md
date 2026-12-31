@@ -230,8 +230,9 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
   respostas não têm linha `page`. Uma imagem, uma fonte, um áudio, um vídeo e um CSS não aparecem em lugar nenhum.
 - **Uma linha `page` sem `method`, `url` e `entry` fala do arquivo inteiro,** como de um que está cortado. Ela conta em
   `pages` e em `unread`.
-- **A linha de uma resposta perdida só sai no fim do arquivo.** As outras saem na hora. Com um service worker, o
-  navegador pode gravar a mesma resposta duas vezes, e só uma com o corpo: nesse caso, a outra não ganha linha.
+- **A linha de uma resposta perdida, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no
+  fim do arquivo.** As outras saem na hora. Com um service worker, o navegador pode gravar a mesma resposta duas vezes,
+  e só uma com o corpo: nesse caso, a outra não ganha linha.
 - **Um `key_path` vazio, `""`,** é um dado sem chave, o `(raiz)` do `text`.
 - **Para comparar duas gravações,** use `method`, `url`, `rule` e `key_path`, e não o `entry`: a posição muda de uma
   gravação para a outra.

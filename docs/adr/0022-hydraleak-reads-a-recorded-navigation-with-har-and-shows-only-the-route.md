@@ -61,6 +61,10 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   ([quando](../framework-sources.md#um-texto-de-tela-numa-resposta)).
 - **Um corpo que o arquivo mostra que existia e não traz conta como não lido.** Um que não deixou sinal, como o de um
   redirecionamento, passa sem aviso: a documentação diz quais.
+- **Uma página do Inertia ou do Nuxt que deixou dados para depois é completada pela resposta que os traz,** se ela vem
+  depois no arquivo e os payloads daquele framework nela foram lidos. No Inertia, é a do mesmo site, com o mesmo
+  `component` e o mesmo `url`, e o nome tem de estar em `props`. No Nuxt, é a lista que vem do endereço que a página
+  cita, com o que vem depois do `?`. Se veio tudo, a página conta como lida. Na dúvida, ela continua em parte.
 - **O que não foi examinado é contado por tipo,** como CSV, PDF e JavaScript, e não muda o código de saída.
 
 ### O que sai
@@ -103,8 +107,10 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   CI que precise de mais lê o `jsonl`.
 - **O arquivo é mais perigoso que a página.** Quem o recebe pode entrar na conta de quem gravou. Ele não entra no
   repositório ([ADR-0012](0012-client-and-real-test-data-never-enter-the-repository.md)), nem o de um app de `labs/`.
-- **Juntar a página com o dado que veio depois** ainda não existe: uma página que deixou dados para uma resposta do mesmo
-  arquivo sai como examinada em parte.
+- **Uma página pode ser completada por uma resposta de outra visita.** Se a mesma página foi aberta duas vezes e só na
+  segunda o dado veio, as duas contam como lidas. O dado da primeira, se era outro, ninguém viu.
+- **A página de espera do Next.js e o componente do Livewire que carrega depois** continuam em parte, mesmo com a
+  resposta no arquivo.
 
 ## Rever quando
 

@@ -178,8 +178,8 @@ não lida: resposta 14, GET https://loja.exemplo/conta/_payload.js: Nuxt (payloa
 não lida: resposta 15, GET https://loja.exemplo/livewire/update: o update do Livewire ainda não é lido por esta versão
 não lida: resposta 16, GET https://loja.exemplo/v1/linhas: o JSON por linha ainda não é lido por esta versão
 sem framework conhecido: resposta 22, GET https://loja.exemplo/ajuda
-examinada em parte: resposta 23, GET https://loja.exemplo/pedidos: o Inertia busca depois: total
 não lida: resposta 7, GET https://loja.exemplo/v1/perdida: o corpo se perdeu, e o arquivo mostra que havia um
+examinada em parte: resposta 23, GET https://loja.exemplo/pedidos: o Inertia busca depois: total
 "
     );
     assert_eq!(answer.code, Some(1));
@@ -247,8 +247,13 @@ fn the_json_lines_say_the_request_and_the_position_of_each_response() {
     for entry in [17, 18, 24, 25, 26, 27] {
         assert_eq!(of(entry), [&json!(null); 0], "{entry}");
     }
-    let of_the_lost = lines.iter().position(|line| line["entry"] == 7);
-    assert_eq!(of_the_lost, Some(lines.len() - 2));
+    let at_the_end: Vec<_> = lines
+        .iter()
+        .rev()
+        .take(3)
+        .map(|line| &line["entry"])
+        .collect();
+    assert_eq!(at_the_end, [&json!(null), &json!(23), &json!(7)]);
     assert_eq!(
         lines[lines.len() - 1],
         json!({
@@ -715,4 +720,238 @@ fn a_closed_output_stops_the_reading_of_the_json_lines() {
     let with_the_input_open = receiver.recv_timeout(Duration::from_secs(20));
     drop(input);
     assert_eq!(with_the_input_open, Ok(Some(1)));
+}
+
+const DEFERRED: &str = include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html");
+const CACHED: &str = include_str!("../../../testdata/nuxt/nuxt-4-cached-safe.html");
+const WITH_ITS_DATA: &str = include_str!("../../../testdata/nuxt/nuxt-4-safe.html");
+const ORDERS: &str =
+    r#"{"component":"Account","props":{"errors":{},"orders":[]},"url":"/conta-adiada"}"#;
+const STATS: &str =
+    r#"{"component":"Account","props":{"errors":{},"stats":null},"url":"/conta-adiada"}"#;
+const PAYLOAD: &str = r#"[{"data":1},{"a":2},"b"]"#;
+
+fn statuses(entries: &[Value]) -> Vec<(u64, String)> {
+    let mut statuses: Vec<_> = lines_of(&har(entries))
+        .iter()
+        .filter(|line| line["type"] == "page")
+        .map(|line| {
+            let names = &line["reasons"][0]["names"];
+            let status = line["status"].as_str().unwrap();
+            let shown = if names.is_null() {
+                status.to_owned()
+            } else {
+                format!("{status} {names}")
+            };
+            (line["entry"].as_u64().unwrap(), shown)
+        })
+        .collect();
+    statuses.sort_unstable();
+    statuses
+}
+
+#[test]
+fn a_page_whose_later_data_is_in_the_file_was_read() {
+    let of_inertia = [
+        entry("/conta-adiada", "text/html", DEFERRED),
+        entry("/conta-adiada", JSON, ORDERS),
+        entry("/conta-adiada", JSON, STATS),
+    ];
+    let of_nuxt = [
+        entry("/cached-account", "text/html", CACHED),
+        entry("/cached-account/_payload.json", JSON, PAYLOAD),
+    ];
+    for entries in [&of_inertia[..], &of_nuxt] {
+        let answer = examine(har(entries).as_bytes());
+        assert_eq!(answer.messages, "");
+        let responses = entries.len();
+        assert_eq!(
+            answer.results,
+            format!(
+                "{responses} respostas: {responses} lidas, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+            )
+        );
+        assert_eq!(answer.code, Some(0));
+        let page = &lines_of(&har(entries))[responses - 1];
+        assert_eq!(
+            (&page["entry"], &page["status"]),
+            (&json!(1), &json!("read"))
+        );
+    }
+}
+
+#[test]
+fn what_did_not_come_is_still_missing() {
+    let page = || entry("/conta-adiada", "text/html", DEFERRED);
+    let read = |entry: u64| (entry, "read".to_owned());
+    let missing = |entry: u64, names: &str| (entry, format!("partial {names}"));
+    let both = r#"["orders","stats"]"#;
+    assert_eq!(
+        statuses(&[page(), entry("/conta-adiada", JSON, ORDERS)]),
+        [missing(1, r#"["stats"]"#), read(2)]
+    );
+    assert_eq!(
+        statuses(&[entry("/conta-adiada", JSON, ORDERS), page()]),
+        [read(1), missing(2, both)]
+    );
+    for (address, body) in [
+        ("/conta-adiada", ORDERS.replace("Account", "Outra")),
+        ("/conta-adiada", ORDERS.replace("/conta-adiada", "/outra")),
+        ("/conta-adiada", ORDERS.replace("\"orders\"", "\"pedidos\"")),
+        ("/conta-adiada", r#"{"orders":[],"stats":[]}"#.to_owned()),
+    ] {
+        let found = statuses(&[page(), entry(address, JSON, &body)]);
+        assert_eq!(found, [missing(1, both), read(2)], "{body}");
+    }
+    let mut of_another_site = entry("/", JSON, ORDERS);
+    of_another_site["request"]["url"] = json!("https://outro.exemplo/conta-adiada");
+    assert_eq!(
+        statuses(&[page(), of_another_site]),
+        [missing(1, both), read(2)]
+    );
+    let cut = entry("/conta-adiada", JSON, &ORDERS[..ORDERS.len() - 2]);
+    let lost = without_a_body(entry("/conta-adiada", JSON, ""), 9);
+    for not_read in [cut, lost] {
+        assert_eq!(
+            statuses(&[page(), not_read]),
+            [missing(1, both), (2, "unread".to_owned())]
+        );
+    }
+}
+
+#[test]
+fn the_file_of_nuxt_has_to_be_the_one_the_page_cites() {
+    let page = |address: &str| {
+        let html = CACHED.replace("/cached-account/_payload.json", address);
+        entry("/cached-account", "text/html", &html)
+    };
+    let file = |address: &str| entry(address, JSON, PAYLOAD);
+    for (cited, asked, came) in [
+        (
+            "/a/_payload.json?pagina=1&amp;_b=x",
+            "/a/_payload.json?pagina=1&_b=x",
+            true,
+        ),
+        (
+            "/a/_payload.json?pagina=1",
+            "/a/_payload.json?pagina=2",
+            false,
+        ),
+        ("/a/_payload.json", "/b/_payload.json", false),
+        ("/a/_payload.json", "/a/_payload.json#x", true),
+        (
+            "https://loja.exemplo/a/_payload.json",
+            "/a/_payload.json",
+            true,
+        ),
+        ("//loja.exemplo/a/_payload.json", "/a/_payload.json", true),
+        (
+            "https://cdn.exemplo/a/_payload.json",
+            "/a/_payload.json",
+            false,
+        ),
+        ("/caf\u{e9}/_payload.json", "/caf%C3%A9/_payload.json", true),
+        ("a/_payload.json", "/a/_payload.json", false),
+        ("/a%2Fb/_payload.json", "/a/b/_payload.json", false),
+        (
+            "/a/_payload.json?q=a%26b=1",
+            "/a/_payload.json?q=a&b=1",
+            false,
+        ),
+        ("/caf%E9/_payload.json", "/caf%E8/_payload.json", false),
+        (
+            "/a/_payload.json?u=https://x.exemplo/",
+            "/a/_payload.json?u=https://x.exemplo/",
+            true,
+        ),
+        ("/a/_payload.json?q=a b", "/a/_payload.json?q=a%20b", true),
+        (
+            "https://LOJA.exemplo/a/_payload.json",
+            "/a/_payload.json",
+            true,
+        ),
+    ] {
+        let found = statuses(&[page(cited), file(asked)]);
+        assert_eq!(found[0].1 == "read", came, "{cited} {asked} {found:?}");
+        assert_eq!(found[1].1, "read");
+    }
+    for (media_type, body) in [
+        (JSON, r#"[{"prerenderedAt":1},7]"#),
+        (JSON, r#"[{"data":-1}]"#),
+        (JSON, r#"[{"data":1},"erro"]"#),
+        (JSON, r#"[{"data":1},{"a":99,"b":2},"b"]"#),
+        (JSON, r#"{"error":true}"#),
+        ("text/html", WITH_ITS_DATA),
+    ] {
+        let answer = entry("/cached-account/_payload.json", media_type, body);
+        let found = statuses(&[page("/cached-account/_payload.json"), answer]);
+        assert!(found[0].1.starts_with("partial"), "{body} {found:?}");
+    }
+}
+
+#[test]
+fn a_page_missing_something_else_is_still_read_in_part() {
+    let cut = DEFERRED.replace("</html>", "");
+    let answer = examine(
+        har(&[
+            entry("/conta-adiada", "text/html", &cut),
+            entry("/conta-adiada", JSON, ORDERS),
+            entry("/conta-adiada", JSON, STATS),
+        ])
+        .as_bytes(),
+    );
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: resposta 1, GET https://loja.exemplo/conta-adiada: a página parece cortada, porque não tem </html>\n"
+    );
+}
+
+#[test]
+fn two_apps_in_a_page_wait_each_for_its_own_data() {
+    let of_inertia = |component: &str| {
+        DEFERRED
+            .replace("Account", component)
+            .replace("<!doctype html>", "")
+            .replace("</html>", "")
+    };
+    let page = format!(
+        "<!doctype html>{}{}</html>",
+        of_inertia("Um"),
+        of_inertia("Outro")
+    );
+    let all = r#"{"component":"Um","props":{"orders":[],"stats":[]},"url":"/conta-adiada"}"#;
+    let of_the_other = all.replace("Um", "Outro");
+    let address = "/cached-account/_payload.json";
+    let tag = |query: &str| {
+        CACHED
+            .replace(address, &format!("{address}?{query}"))
+            .replace("</html>", "")
+    };
+    let nuxt = format!("{}{}</html>", tag("a=1"), tag("a=2"));
+    for (page, answers) in [
+        (
+            page,
+            [("/conta-adiada", all), ("/conta-adiada", &of_the_other)],
+        ),
+        (
+            nuxt,
+            [
+                ("/cached-account/_payload.json?a=1", PAYLOAD),
+                ("/cached-account/_payload.json?a=2", PAYLOAD),
+            ],
+        ),
+    ] {
+        let page = entry("/", "text/html", &page);
+        let page = with(
+            page,
+            "/request/url",
+            json!("https://loja.exemplo/conta-adiada"),
+        );
+        let answers = answers.map(|(address, body)| entry(address, JSON, body));
+        let [first, second] = answers;
+        let found = statuses(&[page.clone(), first.clone()]);
+        assert!(found[0].1.starts_with("partial"), "{found:?}");
+        let found = statuses(&[page, first, second]);
+        assert_eq!(found[0].1, "read", "{found:?}");
+    }
 }

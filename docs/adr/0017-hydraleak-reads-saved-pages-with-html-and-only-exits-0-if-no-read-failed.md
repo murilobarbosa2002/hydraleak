@@ -226,13 +226,15 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o resumo do `jsonl`.
 - **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
   dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
-  é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.
+  é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado. Numa
+  navegação gravada, ela conta como lida se a resposta que traz os dados está no arquivo
+  ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado)).
 - **Uma página de espera do Next.js também nunca sai com `0`.** Uma página estática que busca tudo numa API sai: ela não
   diz que falta algo.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Uma rota `swr` sem nenhuma busca também traz o endereço, e sai em parte sem que falte nada. Passar ao
-  `--html` um `_payload.json` já salvo não está decidido. Numa navegação gravada, ele é examinado, e a página continua
-  em parte.
+  `--html` um `_payload.json` já salvo não está decidido. Numa navegação gravada, ele é examinado, e a página
+  que o espera [conta como lida](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado).
 - **O HTML permite omitir o `</html>`.** Uma página completa e sem essa tag sai com `2` se não houver achado, e também
   um pedaço de página salvo à mão ou um arquivo que não é HTML, como um JSON. Em 2026-12-29, de 218 projetos públicos no
   GitHub com Livewire ou Inertia, um tinha páginas sem a tag. O Next.js ficou fora dessa conta. Um `</html>` em qualquer

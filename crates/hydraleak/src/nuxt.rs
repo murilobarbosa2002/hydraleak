@@ -92,6 +92,10 @@ pub fn is_a_file_of_the_data(path: &str, extension: &str) -> bool {
     })
 }
 
+pub fn has_the_data(content: &Value) -> bool {
+    content[DATA].is_object()
+}
+
 pub fn read_file(list: Value) -> Vec<Reading> {
     read_data(Ok(list), None, &mut Unfolder::new(TEXTS_WITH_JSON))
 }
@@ -125,15 +129,15 @@ fn read_content(mut content: Value, address: Option<&str>) -> Payload {
     if let Some(state) = content.get_mut(STATE).and_then(Value::as_object_mut) {
         remove_the_prefix_of_use_state(state);
     }
+    let address = address.filter(|_| content.get(DATA).is_none());
+    let without_the_query = address.and_then(|address| address.split(['?', '#']).next());
     let mut left_out = LeftOut::default();
-    if content.get(DATA).is_none() {
-        let without_the_query = address.and_then(|address| address.split(['?', '#']).next());
-        left_out
-            .asked_for_later
-            .extend(without_the_query.map(str::to_owned));
-    }
+    left_out
+        .asked_for_later
+        .extend(without_the_query.map(str::to_owned));
     Payload {
         left_out,
+        address_of_the_data: address.map(str::to_owned),
         ..payload_with(content)
     }
 }
@@ -144,6 +148,7 @@ fn payload_with(content: Value) -> Payload {
         content,
         data_starts_at: WHERE_THE_DATA_STARTS,
         left_out: LeftOut::default(),
+        address_of_the_data: None,
     }
 }
 

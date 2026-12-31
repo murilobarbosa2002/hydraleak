@@ -24,7 +24,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, a leitura de um HAR, em `har.rs`, o estado de cada resposta dele, em `response.rs`, `lost_bodies.rs`, `whole_field.rs` e `outcome.rs`, e o que aparece de um endereço, em `address.rs`. O que conta como texto de tela numa resposta também está em `response.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, a leitura de um HAR, em `har.rs`, o estado de cada resposta dele, em `response.rs`, `lost_bodies.rs`, `later_data.rs`, `whole_field.rs` e `outcome.rs`, e o que aparece de um endereço, em `address.rs`. O que conta como texto de tela numa resposta também está em `response.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire, o do Next.js com Pages Router e o do Nuxt. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
@@ -84,6 +84,7 @@ monta o seu no próprio código, com respostas inventadas: em `tests/navigations
 | Um servidor em `127.0.0.1`, citado no arquivo, em `navigations.rs` | Nenhum endereço do arquivo vira requisição | |
 | O arquivo cortado em cada posição, em `har.rs` | As respostas que acabaram antes do corte são lidas, e o corte é dito | |
 | Uma tabela de endereços, em `address.rs` | Um CPF, um CNPJ, um e-mail, um telefone, uma placa, um UUID e um token viram `…` | Que todo dado vira `…`: um que parece palavra [ainda aparece](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências) |
+| Uma página do lab que deixou dados para depois, com a resposta certa e com as erradas, em `navigations.rs` e em `later_data.rs` | Ela só conta como lida com a resposta do lugar certo, que vem depois dela e pôde ser lida | Que um Inertia ou um Nuxt de verdade manda a resposta assim: as respostas são inventadas |
 | 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas guardadas são dadas como demais ao passar de 32 MiB, e saem todas | Que o programa inteiro faz isso: só foi visto à mão, com 250 mil chaves diferentes |
 
 **O arquivo de um navegador só foi lido fora do repositório.** Foram 44, exportados do Chrome 159 e do Firefox 162, sem

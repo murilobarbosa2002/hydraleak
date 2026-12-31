@@ -61,7 +61,8 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    Nuxt, o arquivo dele reconhece e lê também essa resposta, e `examine_json`, em `response.rs`, a manda para lá. Sem
    um leitor, ela tem de continuar saindo como não lida. Se `media_type.rs` já a reconhece, dê a ela uma variante própria
    em `UnreadFormat`, como a `LivewireUpdate`, em vez de apagar a linha: lida como um JSON comum, ela passaria por limpa
-   ou daria o achado com o caminho errado.
+   ou daria o achado com o caminho errado. Diga também, em `later_data.rs`, que resposta de um arquivo HAR completa a
+   página: sem isso, ela continua em parte.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em

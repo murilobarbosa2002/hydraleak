@@ -60,6 +60,10 @@ impl<'r> PageSearch<'r> {
         }
     }
 
+    pub(crate) fn rules(&self) -> &'r Rules {
+        self.rules
+    }
+
     pub fn find_in(
         &mut self,
         content: &Value,

@@ -68,14 +68,24 @@ pub enum Body {
 
 impl Response {
     pub(crate) fn path(&self) -> &str {
+        let (_, path) = self.site_and_path();
+        path
+    }
+
+    pub(crate) fn site(&self) -> Option<&str> {
+        let (site, _) = self.site_and_path();
+        site
+    }
+
+    fn site_and_path(&self) -> (Option<&str>, &str) {
         let url = self.url.as_deref().unwrap_or_default();
         let url = url.split(['?', '#']).next().unwrap_or_default();
-        match url.split_once("://") {
-            Some((_, from_the_host)) => from_the_host
-                .find('/')
-                .map_or("", |start| &from_the_host[start..]),
-            None => url,
-        }
+        let Some((scheme, from_the_host)) = url.split_once("://") else {
+            return (None, url);
+        };
+        let host = from_the_host.split('/').next().unwrap_or_default();
+        let (site, path) = url.split_at(scheme.len() + "://".len() + host.len());
+        (Some(site), path)
     }
 }
 

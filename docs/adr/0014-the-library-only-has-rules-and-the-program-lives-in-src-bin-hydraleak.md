@@ -72,6 +72,7 @@ crates/hydraleak/
   src/text_of_the_screen.rs   se uma resposta é uma tradução ou um formulário recusado
   src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro
   src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
+  src/later_data.rs           os dados que uma página espera e outra resposta traz
   src/address.rs              o que aparece de um endereço, só a rota
   src/inertia.rs              o extrator do Inertia
   src/livewire.rs             o extrator do Livewire 3 e 4

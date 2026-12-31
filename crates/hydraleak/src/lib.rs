@@ -21,6 +21,7 @@ mod inertia;
 mod javascript_literal;
 mod json_reader;
 mod key_words;
+pub mod later_data;
 mod livewire;
 pub mod lost_bodies;
 pub mod media_type;

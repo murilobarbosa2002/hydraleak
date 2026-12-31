@@ -53,6 +53,8 @@ Ela precisa responder a três pontos:
 - **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
   que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
   porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
+- **No Nuxt, o `Payload` leva também `address_of_the_data`,** o endereço dos dados como a página o escreveu. Ele nunca é
+  mostrado: serve para achar a resposta que os traz numa navegação gravada.
 - **O `rescuedProps` do Inertia continua no conteúdo.** Ele é uma lista simples, em que nenhum nome parece uma chave.
 - **O extrator tira do conteúdo uma lista de nomes que o framework usa para si,** quando a forma dela faz um nome
   parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. No

@@ -129,6 +129,11 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
 - **Um corpo perdido espera o fim do arquivo,** porque outra resposta pode tê-lo. Para isso, `lost_bodies.rs` guarda no
   máximo 300 mil anotações, que dão para ao menos 100 mil respostas. A partir daí, um corpo perdido conta como perdido
   na hora.
+- **Uma página que espera dados também espera o fim do arquivo.** O que ela guarda até lá, os nomes, os endereços e um
+  tanto fixo por página, tem um teto de 16 MiB para o arquivo todo, em `later_data.rs`, e cada lugar traz no máximo 100
+  nomes. Passando disso, a página sai na hora, em parte. Os achados não ficam com ela: no `jsonl` já saíram, e no `text`
+  esperam em `joined_lines.rs`. Medido em 2026-12-30 com arquivos feitos para gastar isso: de 14 a 100 MiB, levaram de 4
+  a 79 segundos, com até 66 MiB de memória.
 - **As linhas do `text` também esperam,** para as repetidas saírem numa só. As guardadas têm um teto de 32 MiB juntas,
   em `joined_lines.rs`. Passando dele, elas saem e a junção recomeça, e o mesmo lugar pode aparecer em duas linhas. Foi
   o que aconteceu num arquivo inventado com 250 mil chaves diferentes, em 2026-12-30. O `jsonl` não junta linhas.
