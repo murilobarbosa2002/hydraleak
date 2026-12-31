@@ -29,7 +29,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
-| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs`, `saved_pages.rs` e `navigations.rs` | A ajuda, a versão, o uso errado, o `--html` com cada forma de uma página não ser lida, e o `--har` com [uma navegação gravada](#uma-navegação-gravada). Nos dois, os códigos de saída, a saída fechada e os formatos `text` e `jsonl` |
+| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs`, `saved_pages.rs`, `navigations.rs` e `values.rs` | A ajuda, a versão, o uso errado, o `--html` com cada forma de uma página não ser lida, e o `--har` com [uma navegação gravada](#uma-navegação-gravada). Nos dois, os códigos de saída, a saída fechada e os formatos `text` e `jsonl`. O valor de um achado, com `--show-values`, e a falta dele sem a opção |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/`, `scripts/writing/` e `scripts/bugs/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor
@@ -80,7 +80,7 @@ monta o seu no próprio código, com respostas inventadas: em `tests/navigations
 | O teste | Prova | Não prova |
 | --- | --- | --- |
 | Uma navegação de 27 respostas, nos dois formatos, em `navigations.rs` | Uma resposta lida, em parte, perdida, cortada, quebrada, sem leitor ou não examinada dá a linha, a mensagem e a conta exatas | Que um navegador grava o arquivo assim |
-| A troca dos valores do corpo, dos cookies, dos cabeçalhos, do corpo das requisições e do que vem depois do `?`, em `navigations.rs` | Nenhum deles muda um byte da saída | Que o nome de uma chave ou uma palavra do endereço não é um dado |
+| A troca dos valores do corpo, dos cookies, dos cabeçalhos, do corpo das requisições e do que vem depois do `?`, em `navigations.rs` | Sem `--show-values`, nenhum deles muda um byte da saída | Que o nome de uma chave ou uma palavra do endereço não é um dado |
 | Um servidor em `127.0.0.1`, citado no arquivo, em `navigations.rs` | Nenhum endereço do arquivo vira requisição | |
 | O arquivo cortado em cada posição, em `har.rs` | As respostas que acabaram antes do corte são lidas, e o corte é dito | |
 | Uma tabela de endereços, em `address.rs` | Um CPF, um CNPJ, um e-mail, um telefone, uma placa, um UUID e um token viram `…` | Que todo dado vira `…`: um que parece palavra [ainda aparece](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências) |

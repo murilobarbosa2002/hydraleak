@@ -63,11 +63,11 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   `otpauth://`, um texto na mesma linha e sem acento também não. Com acento ou com quebra de linha, o endereço passa
   calado.
 - **Um dado que é o nome da chave também é achado.** Em `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`, a `email-value`
-  aponta `pedidos["…0"]`, e o e-mail não sai. O nome inteiro tem de ter a forma, como está na página ou depois de
-  desfeita uma vez a codificação de URL, em que `%40` é `@`. `pedidos de ana@loja.exemplo` não é achado, nem um CPF só
-  com dígitos. Se houver um achado debaixo deles, os dois saem no caminho como a posição. Se o valor da mesma chave casa
-  com a mesma regra, o achado é um só. No Nuxt, a chave de um `useAsyncData` que é um dado sai duas vezes, em `data` e em
-  `_errors`.
+  aponta `pedidos["…0"]`, e o e-mail só sai com `--show-values`. O nome inteiro tem de ter a forma, como está na página
+  ou depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. `pedidos de ana@loja.exemplo` não é achado,
+  nem um CPF só com dígitos. Se houver um achado debaixo deles, os dois saem no caminho como a posição. Se o valor da
+  mesma chave casa com a mesma regra, o achado é um só. No Nuxt, a chave de um `useAsyncData` que é um dado sai duas
+  vezes, em `data` e em `_errors`.
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined`, uma marca
   posta no lugar do segredo (`REDACTED`, `[REDACTED]` e `UkVEQUNURUQ=`, que é a primeira em base64) ou um texto
   mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a
@@ -115,14 +115,16 @@ ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#c
 **Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, e nas
 respostas de um arquivo HAR.
 
-Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página e procure pelo último nome
-do caminho, como `password`.
+Um achado é um ponto para conferir, e não uma falha confirmada. Rode de novo com
+[`--show-values`](output.md#o-valor-de-um-achado) para ver o valor. Para ver o que está em volta dele, abra o
+código-fonte da página e procure pelo último nome do caminho, como `password`.
 
 Se o caminho acaba numa posição, como `props.pedidos["…1"]`, e a regra termina em `-value`, o dado é o nome da chave, o
-valor dela ou os dois. No Inertia e no Next.js, a [saída](output.md#o-formato-text) mostra como voltar ao nome. No
-Livewire e no Nuxt, procure no código-fonte a forma que a regra descreve, como um `@`. Se a regra olha o nome, como a
-`password`, e o caminho acaba em `["entrar…0"]`, a palavra que ela achou, ou o próprio segredo, pode estar nos
-parâmetros que não saíram, como em `entrar({"senha":"a1"})`.
+valor dela ou os dois. Com `--show-values`, sai `nome da chave:` ou `valor:`. Se são os dois, só o valor sai: no Inertia
+e no Next.js, a [saída](output.md#o-formato-text) mostra como voltar ao nome, e, no Livewire e no Nuxt, procure no
+código-fonte a forma que a regra descreve, como um `@`. Se a regra olha o nome, como a `password`, e o caminho acaba em
+`["entrar…0"]`, a palavra que ela achou, ou o próprio segredo, pode estar nos parâmetros que não saíram, como em
+`entrar({"senha":"a1"})`.
 
 Num achado do `--har`, abra a resposta pela posição que está na linha, como `resposta 37` ([como achar a resposta e
 voltar ao nome de uma chave](output.md#como-achar-a-resposta)), e procure nela. Uma linha que junta vários lugares mostra o primeiro, e o

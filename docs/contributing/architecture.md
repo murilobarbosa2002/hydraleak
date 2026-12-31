@@ -21,7 +21,7 @@ reconhecer         biblioteca   que framework gerou a página, pelo HTML. Numa r
 extrair            biblioteca   o payload, no formato daquele framework. Um JSON comum é o próprio payload
 percorrer          biblioteca   cada chave e cada item de lista, com o caminho dela, também num texto que é um JSON
 aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados
-relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade.
+relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade; o valor, se pedido.
                                 Com --har, também o método, a rota e a posição da resposta.
                                 Ou as linhas para o wlbr: rotas e nomes de campo
 ```
@@ -37,8 +37,8 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
   um corpo perdido, que outra resposta pode ter, e uma página do Inertia ou do Nuxt que deixou dados para depois, que
   outra resposta pode completar
   ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
-- **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página ou na
-  resposta do arquivo.
+- **O valor achado só entra no relatório com `--show-values`.** Sem ela, a biblioteca nem o copia: o `Finding` diz onde
+  o dado está. A opção chega à busca por `Wanted`, junto com as regras.
 - **Uma página que falha não é uma página sem achado,** e não para as outras. As opções `--html` e `--format`, o código
   de saída de cada caso e o que sai quando o HTML só traz o nome ou o endereço dos dados estão no
   [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
@@ -82,6 +82,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como o arquivo e a resposta aparecem numa linha, numa mensagem ou no `jsonl` | `src/bin/hydraleak/source.rs`: `Source` e `PlaceInAFile` |
 | Que achados de um HAR viram uma linha só no `text`, ou o teto das linhas guardadas | `src/bin/hydraleak/joined_lines.rs`: `JoinedLines` |
 | Os campos do `jsonl`, o código de um motivo ou o que sai escapado nele | `src/bin/hydraleak/json_lines.rs`: `Line` e `Cause` |
+| Que valor sai com `--show-values`, e até que tamanho | `src/found_value.rs`: `ValueKeeper`. Quem diz o que a regra aceitou é `find_rules`, em `src/findings.rs`. Como ele aparece em cada formato é `src/bin/hydraleak/shown_value.rs` |
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
@@ -93,7 +94,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
-| O que é conferido no programa inteiro | `tests/cli.rs`, para os argumentos, `tests/saved_pages.rs`, para o `--html`, e `tests/navigations.rs`, para o `--har`. O que os dois últimos dividem fica em `tests/running/mod.rs` |
+| O que é conferido no programa inteiro | `tests/cli.rs`, para os argumentos, `tests/saved_pages.rs`, para o `--html`, `tests/navigations.rs`, para o `--har`, e `tests/values.rs`, para o `--show-values`. O que os três últimos dividem fica em `tests/running/mod.rs` |
 | Uma dependência | `Cargo.toml` do pacote, e o `deny.toml`, na raiz, se a licença não estiver na lista ([segurança](security.md#dependências)) |
 | O número da versão | Nada à mão: o `just release` muda o `Cargo.toml` da raiz ([versões](../releases/README.md#fechar-uma-versão)) |
 
@@ -113,7 +114,7 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
 | Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras, o exame de uma página inteira, a leitura de um arquivo HAR, o exame de cada resposta dele e o que aparece de um endereço | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
-| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `navigation.rs` (uma navegação gravada, do arquivo ao relatório), `report.rs` (a saída e o código), `source.rs` (o nome do arquivo e da resposta na saída), `joined_lines.rs` (as linhas juntas do `text`) e `json_lines.rs` (as linhas do `jsonl`) | Tudo |
+| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `navigation.rs` (uma navegação gravada, do arquivo ao relatório), `report.rs` (a saída e o código), `source.rs` (o nome do arquivo e da resposta na saída), `joined_lines.rs` (as linhas juntas do `text`), `json_lines.rs` (as linhas do `jsonl`) e `shown_value.rs` (o valor de um achado) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
 tela, a rede, o ambiente e o relógio dentro dela:

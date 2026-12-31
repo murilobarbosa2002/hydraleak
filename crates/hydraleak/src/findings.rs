@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::data_in_names::decode_percents;
 use crate::extraction::Unreadable;
+use crate::found_value::{Found, FoundValue, ValueKeeper, Values};
 use crate::json_in_text::{ClosedTexts, TextInside, TextOpener};
 use crate::places::{Place, pick_from_places};
 use crate::rules::{KeyNames, KeyReadings, Rule, Rules, Target, ValueShape};
@@ -45,10 +46,27 @@ impl SeenStep {
 pub struct Finding<'r> {
     pub rule: &'r Rule,
     pub path: Option<String>,
+    pub value: Option<Box<FoundValue>>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Wanted<'r> {
+    pub rules: &'r Rules,
+    pub values: Values,
+}
+
+impl<'r> From<&'r Rules> for Wanted<'r> {
+    fn from(rules: &'r Rules) -> Self {
+        Self {
+            rules,
+            values: Values::LeftOut,
+        }
+    }
 }
 
 pub struct PageSearch<'r> {
     rules: &'r Rules,
+    values: ValueKeeper,
     path_bytes_left: usize,
     texts: TextOpener,
     closed_texts: ClosedTexts,
@@ -56,9 +74,10 @@ pub struct PageSearch<'r> {
 
 impl<'r> PageSearch<'r> {
     #[must_use]
-    pub fn new(rules: &'r Rules) -> Self {
+    pub fn new(Wanted { rules, values }: Wanted<'r>) -> Self {
         Self {
             rules,
+            values: ValueKeeper::new(values),
             path_bytes_left: MOST_BYTES_OF_PATHS_IN_A_PAGE,
             texts: TextOpener::default(),
             closed_texts: ClosedTexts::default(),
@@ -134,25 +153,28 @@ impl<'r> PageSearch<'r> {
             };
             find_rules(rules, place, around)
                 .into_iter()
-                .map(|rule| Finding {
+                .map(|(rule, found)| Finding {
                     rule,
                     path: self.write_path(place, &seen_steps),
+                    value: self.values.keep(found),
                 })
                 .collect::<Vec<_>>()
         });
         self.texts = texts;
         Ok(rules
             .each()
-            .filter(|rule| match &rule.target {
+            .filter_map(|rule| match &rule.target {
                 Target::Value(shape) => [Some(content), in_the_root.json()]
                     .into_iter()
                     .flatten()
-                    .any(|value| holds_shape(value, Surroundings::Data, shape)),
-                Target::Key(_) | Target::KeyWithValue(..) => false,
+                    .find_map(|value| pick_a_shape(value, Surroundings::Data, shape))
+                    .map(|value| (rule, value)),
+                Target::Key(_) | Target::KeyWithValue(..) => None,
             })
-            .map(|rule| Finding {
+            .map(|(rule, value)| Finding {
                 rule,
                 path: Some(PATH_OF_THE_ROOT.to_owned()),
+                value: self.values.keep(Found::InTheValue(value)),
             })
             .chain(under_the_root?)
             .collect())
@@ -203,16 +225,20 @@ fn look_inside(
     }
 }
 
-fn find_rules<'r>(rules: &'r Rules, place: &Place, around: Around) -> Vec<&'r Rule> {
+fn find_rules<'r, 'p>(
+    rules: &'r Rules,
+    place: &'p Place,
+    around: Around,
+) -> Vec<(&'r Rule, Found<'p>)> {
     let Some(key) = place.key() else {
         return rules
             .each()
-            .filter(|rule| match &rule.target {
-                Target::Value(shape) => place
-                    .inside
-                    .json()
-                    .is_some_and(|content| holds_shape(content, around.the_value, shape)),
-                Target::Key(_) | Target::KeyWithValue(..) => false,
+            .filter_map(|rule| match &rule.target {
+                Target::Value(shape) => {
+                    let value = pick_a_shape(place.inside.json()?, around.the_value, shape)?;
+                    Some((rule, Found::InTheValue(value)))
+                }
+                Target::Key(_) | Target::KeyWithValue(..) => None,
             })
             .collect();
     };
@@ -223,40 +249,54 @@ fn find_rules<'r>(rules: &'r Rules, place: &Place, around: Around) -> Vec<&'r Ru
     let gives_away = |value: &Value| gives_something_away(value, around.the_value);
     rules
         .each()
-        .filter(|rule| match &rule.target {
-            Target::Key(names) => {
-                is_named_in(names) && place.values().any(|value| holds(value, &gives_away))
-            }
-            Target::Value(shape) => {
-                ways_to_read_the_key
-                    .into_iter()
-                    .flatten()
-                    .any(|text| has_shape(text, around.the_name, shape))
-                    || place
+        .filter_map(|rule| {
+            let found = match &rule.target {
+                Target::Key(names) if is_named_in(names) => place
+                    .values()
+                    .find_map(|value| pick(value, &gives_away))
+                    .map(Found::InTheValue),
+                Target::Value(shape) => place
+                    .values()
+                    .find_map(|value| pick_a_shape(value, around.the_value, shape))
+                    .map(Found::InTheValue)
+                    .or_else(|| {
+                        ways_to_read_the_key
+                            .into_iter()
+                            .flatten()
+                            .any(|text| has_shape(text, around.the_name, shape))
+                            .then_some(Found::InTheName(key))
+                    }),
+                Target::KeyWithValue(names, shape) if is_named_in(names) => {
+                    let is_wanted = |value: &Value| match value.as_str() {
+                        Some(text) => has_shape(text, around.the_value, shape),
+                        None => shape.accepts(&value.to_string()),
+                    };
+                    place
                         .values()
-                        .any(|value| holds_shape(value, around.the_value, shape))
-            }
-            Target::KeyWithValue(names, shape) => {
-                let is_wanted = |value: &Value| match value.as_str() {
-                    Some(text) => has_shape(text, around.the_value, shape),
-                    None => shape.accepts(&value.to_string()),
-                };
-                is_named_in(names) && place.values().any(|value| holds(value, &is_wanted))
-            }
+                        .find_map(|value| pick(value, &is_wanted))
+                        .map(Found::InTheValue)
+                }
+                Target::Key(_) | Target::KeyWithValue(..) => None,
+            };
+            Some((rule, found?))
         })
         .collect()
 }
 
-fn holds(value: &Value, is_wanted: &impl Fn(&Value) -> bool) -> bool {
+fn pick<'v>(value: &'v Value, is_wanted: &impl Fn(&Value) -> bool) -> Option<&'v Value> {
     match value {
-        Value::Null | Value::Object(_) => false,
-        Value::Array(items) => items.iter().any(|item| holds(item, is_wanted)),
-        Value::Bool(_) | Value::Number(_) | Value::String(_) => is_wanted(value),
+        Value::Null | Value::Object(_) => None,
+        Value::Array(items) => items.iter().find_map(|item| pick(item, is_wanted)),
+        Value::Bool(_) | Value::Number(_) | Value::String(_) => is_wanted(value).then_some(value),
     }
 }
 
-fn holds_shape(value: &Value, around: Surroundings, shape: &ValueShape) -> bool {
-    holds(value, &|value| {
+fn pick_a_shape<'v>(
+    value: &'v Value,
+    around: Surroundings,
+    shape: &ValueShape,
+) -> Option<&'v Value> {
+    pick(value, &|value| {
         value
             .as_str()
             .is_some_and(|text| has_shape(text, around, shape))
@@ -317,13 +357,14 @@ mod tests {
     use serde_json::{Map, json};
 
     use super::*;
+    use crate::found_value::{KeptValue, NameOrValue};
 
     const SHORTEST_SEED: &str = "EXEMPLO2EXEMPLO7";
     const LINE_OF_A_KEY: &str = "Y2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh";
 
     fn found_in(content: &Value) -> Vec<(String, String)> {
         let rules = Rules::of_the_project().unwrap();
-        PageSearch::new(&rules)
+        PageSearch::new((&rules).into())
             .find_in(content, &[])
             .unwrap()
             .into_iter()
@@ -1081,7 +1122,10 @@ rules:
         };
         let count = |rules: &Rules, value: Value| {
             let content = json!({"code": value});
-            PageSearch::new(rules).find_in(&content, &[]).unwrap().len()
+            PageSearch::new(rules.into())
+                .find_in(&content, &[])
+                .unwrap()
+                .len()
         };
         let (of_value, of_both) = (rules(""), rules("whole_keys: [code]"));
         assert_eq!(count(&of_value, json!("7")), 1);
@@ -1538,7 +1582,7 @@ rules:
             "props": {"error": user},
         });
         let rules = Rules::of_the_project().unwrap();
-        let paths: Vec<_> = PageSearch::new(&rules)
+        let paths: Vec<_> = PageSearch::new((&rules).into())
             .find_in(&content, &[&["error"], &["messages", "data"]])
             .unwrap()
             .into_iter()
@@ -1572,7 +1616,9 @@ rules:
         let many = Value::Array(vec![json!({"password": "a1"}); 200]);
         let content = json!({"props": {"user": {"password": "a1"}, "z": object("k".repeat(5 * 1024 * 1024), many)}});
         let rules = Rules::of_the_project().unwrap();
-        let findings = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+        let findings = PageSearch::new((&rules).into())
+            .find_in(&content, &[])
+            .unwrap();
         let paths: Vec<_> = findings.into_iter().map(|finding| finding.path).collect();
         assert_eq!(paths.len(), 201);
         assert_eq!(paths[0].as_deref(), Some("props.user.password"));
@@ -1587,15 +1633,96 @@ rules:
                 "k".repeat(length - "password".len()),
                 json!([{"password": "a1"}]),
             );
-            let findings = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+            let findings = PageSearch::new((&rules).into())
+                .find_in(&content, &[])
+                .unwrap();
             assert_eq!(findings[0].path.is_some(), is_shown, "{length}");
         }
+    }
+
+    fn values_in(content: &Value) -> Vec<(NameOrValue, Value)> {
+        let rules = Rules::of_the_project().unwrap();
+        let wanted = Wanted {
+            rules: &rules,
+            values: Values::Kept,
+        };
+        PageSearch::new(wanted)
+            .find_in(content, &[])
+            .unwrap()
+            .into_iter()
+            .map(|finding| {
+                let found = *finding.value.unwrap();
+                let KeptValue::Whole(value) = found.kept else {
+                    panic!("o valor não saiu inteiro");
+                };
+                (found.found_in, value)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_finding_keeps_what_the_rule_accepted() {
+        for (content, value) in [
+            (json!({"password": "a1"}), json!("a1")),
+            (json!({"password": 81_234}), json!(81_234)),
+            (json!({"isAdmin": true}), json!(true)),
+            (json!({"password": [null, ["", "a1"], "b2"]}), json!("a1")),
+            (
+                json!({"contatos": ["Ana", "ana@loja.exemplo", "bia@loja.exemplo"]}),
+                json!("ana@loja.exemplo"),
+            ),
+            (
+                json!({"a": r#"["Ana","ana@loja.exemplo"]"#}),
+                json!("ana@loja.exemplo"),
+            ),
+            (
+                json!([r#"["ana@loja.exemplo"]"#]),
+                json!("ana@loja.exemplo"),
+            ),
+            (json!("ana@loja.exemplo"), json!("ana@loja.exemplo")),
+            (
+                json!(["Ana", "ana@loja.exemplo"]),
+                json!("ana@loja.exemplo"),
+            ),
+            (
+                json!({"ana@loja.exemplo": "bia@loja.exemplo"}),
+                json!("bia@loja.exemplo"),
+            ),
+        ] {
+            assert_eq!(
+                values_in(&content),
+                [(NameOrValue::Value, value)],
+                "{content}"
+            );
+        }
+        let name = "ana%40loja.exemplo";
+        assert_eq!(
+            values_in(&object(name.to_owned(), json!([7]))),
+            [(NameOrValue::Name, json!(name))]
+        );
+    }
+
+    #[test]
+    fn the_values_of_a_page_stop_at_ten_mebibytes_counting_every_payload() {
+        let rules = Rules::of_the_project().unwrap();
+        let mut search = PageSearch::new(Wanted {
+            rules: &rules,
+            values: Values::Kept,
+        });
+        let content = Value::Array(vec![json!({"password": "a".repeat(8 * 1024)}); 700]);
+        let fits: Vec<_> = (0..2)
+            .flat_map(|_| search.find_in(&content, &[]).unwrap())
+            .map(|finding| finding.value.unwrap().kept != KeptValue::AboveTheLimit)
+            .collect();
+        assert_eq!(fits.len(), 1400);
+        assert!(fits[..1280].iter().all(|fits| *fits));
+        assert!(!fits[1280..].iter().any(|fits| *fits));
     }
 
     #[test]
     fn the_paths_of_a_page_stop_near_ten_mebibytes_counting_every_payload() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new(&rules);
+        let mut search = PageSearch::new((&rules).into());
         let content = object(
             "k".repeat(10_000),
             Value::Array(vec![json!({"password": "a1"}); 600]),
@@ -1614,7 +1741,9 @@ rules:
             "{shown}"
         );
         assert!(
-            PageSearch::new(&rules).find_in(&content, &[]).unwrap()[0]
+            PageSearch::new((&rules).into())
+                .find_in(&content, &[])
+                .unwrap()[0]
                 .path
                 .is_some()
         );
@@ -1626,7 +1755,7 @@ rules:
         let content = (0..100).fold(many, |inside, _| object("k".repeat(20_000), inside));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new(&rules)
+            PageSearch::new((&rules).into())
                 .find_in(&content, &[])
                 .unwrap()
                 .len(),
@@ -1643,7 +1772,7 @@ rules:
         ]));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new(&rules).find_in(&content, &[]),
+            PageSearch::new((&rules).into()).find_in(&content, &[]),
             Err(Unreadable::TooDeep)
         );
     }
@@ -1666,7 +1795,7 @@ rules:
     #[test]
     fn the_texts_of_all_the_payloads_of_a_page_have_only_one_limit() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new(&rules);
+        let mut search = PageSearch::new((&rules).into());
         let text = json!({"password": "a1", "b": "b".repeat(6 * 1024 * 1024)}).to_string();
         let content = object("ana@loja.exemplo".to_owned(), Value::from(text));
         let mut count = || search.find_in(&content, &[]).unwrap().len();
@@ -1682,7 +1811,7 @@ rules:
     #[test]
     fn a_list_of_messages_kept_as_a_text_is_still_text_of_the_screen() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new(&rules);
+        let mut search = PageSearch::new((&rules).into());
         let messages = json!(["ana@loja.exemplo"]).to_string();
         let content = json!({"a": {"b": messages}});
         let mut count = |on_the_screen| {
@@ -1698,7 +1827,9 @@ rules:
         let rules = Rules::of_the_project().unwrap();
         let closed = vec![Value::from(r#"{"a"#); 1100];
         let content = json!({"k".repeat(10_000): closed, "z": {"password": "a1"}});
-        let found = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+        let found = PageSearch::new((&rules).into())
+            .find_in(&content, &[])
+            .unwrap();
         assert_eq!(found[0].path.as_deref(), Some("z.password"));
     }
 }

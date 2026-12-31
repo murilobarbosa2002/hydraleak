@@ -3,12 +3,12 @@ use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::Path;
 
+use hydraleak::findings::Wanted;
 use hydraleak::har::{End, LARGEST_FILE_IN_MEBIBYTES, Response, read_har};
 use hydraleak::later_data::LaterData;
 use hydraleak::lost_bodies::{Fate, LostBodies};
 use hydraleak::outcome::Verdict;
 use hydraleak::response::{NotRead, ResponseExamination, examine_response};
-use hydraleak::rules::Rules;
 
 use crate::json_lines::Cause;
 use crate::reading::{UnreadFile, open};
@@ -35,7 +35,7 @@ enum WaitsFor<'n> {
 struct Navigation<'n, W> {
     file: &'n Path,
     files: Files,
-    rules: &'n Rules,
+    wanted: Wanted<'n>,
     report: &'n mut Report<W>,
     lost_bodies: LostBodies,
     later_data: LaterData,
@@ -49,7 +49,7 @@ pub fn examine_navigation<W: Write>(
     file: &Path,
     files: Files,
     report: &mut Report<W>,
-    rules: &Rules,
+    wanted: Wanted,
 ) -> io::Result<()> {
     let source = Source::from(file);
     let har = match open(file) {
@@ -59,7 +59,7 @@ pub fn examine_navigation<W: Write>(
     let mut navigation = Navigation {
         file,
         files,
-        rules,
+        wanted,
         report,
         lost_bodies: LostBodies::default(),
         later_data: LaterData::default(),
@@ -86,7 +86,7 @@ impl<W: Write> Navigation<'_, W> {
         let was_answered = has_a_body || response.status != Some(NEVER_ANSWERED);
         self.responses += usize::from(was_answered);
         self.bodies += usize::from(has_a_body);
-        let mut examination = examine_response(response, self.rules, &mut self.later_data);
+        let mut examination = examine_response(response, self.wanted, &mut self.later_data);
         let fate = self.lost_bodies.note(response, &examination);
         let outcome = match Verdict::of(&examination) {
             Verdict::Counted(outcome) => outcome,
@@ -142,7 +142,7 @@ impl<W: Write> Navigation<'_, W> {
                 WaitsFor::TheLostBody => continue,
                 WaitsFor::TheLaterData(mut examination) => {
                     self.later_data
-                        .settle(position, &mut examination, self.rules);
+                        .settle(position, &mut examination, self.wanted.rules);
                     *examination
                 }
             };

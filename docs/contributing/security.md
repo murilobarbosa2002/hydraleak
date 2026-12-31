@@ -50,8 +50,8 @@ nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016. Não usar a rede com `--html` está no ADR-0017, e com `--har`, no ADR-0022. O resto desta seção é a proposta
 para ele, a confirmar na issue que o criar, menos o que já tem código: [o arquivo HAR](#um-arquivo-har), os limites do
-payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos caminhos. Os quatro últimos ficam em
-`json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs` e `findings.rs`.
+payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos caminhos e o dos valores. Os cinco últimos
+ficam em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs`, `findings.rs` e `found_value.rs`.
 
 ### Com quem ele fala
 
@@ -96,6 +96,9 @@ payload, o escape do caminho da chave, a troca do nome que é um dado e o teto d
 - **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
   achado deixa de ser escrito quando os nomes nele passam de 10 KiB ou os caminhos da página chegam a 10 MiB. O achado
   sai mesmo assim ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
+- **Os valores mostrados têm teto.** Com `--show-values`, cada um guarda até 8 KiB, e os de uma página ou de uma
+  resposta somam até 10 MiB, em `found_value.rs`. Numa página de 8,6 MiB com 450 mil achados, a memória foi de 380 para
+  414 MiB, e o tempo ficou igual, em 2026-12-31. Sem a opção, nenhum valor é copiado.
 - **Um nome é conferido uma vez, e não a cada achado.** Saber se o nome de uma chave é um dado custa mais que
   escrevê-lo. Com 480 mil achados debaixo de uma chave de 10 KB feita para isso, um protótipo levou 97 segundos
   conferindo de novo a cada um, e 4 guardando a resposta, em 2026-12-29. Quem a guarda é `SeenStep`, em `findings.rs`.
@@ -103,12 +106,12 @@ payload, o escape do caminho da chave, a troca do nome que é um dado e o teto d
 - **Uma resposta que nunca termina não prende o programa.** O timeout vale para a requisição inteira, e não só para a
   conexão.
 - **A resposta não escolhe caminho nem comando,** e nada nela é executado: a ferramenta não roda o JavaScript da página.
-- **O que vem da página não chega cru ao terminal.** O caminho da chave e o nome ou o endereço dos dados que faltam no
-  HTML são escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou mudar o que a pessoa
-  lê, então sai escapado. No caminho da chave e no nome ou no endereço do dado que falta, isso já tem código, em
-  `places.rs` e em `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No
-  `jsonl`, quem escreve é o serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa
-  os que vêm antes do espaço: o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
+- **O que vem da página não chega cru ao terminal.** O caminho da chave, o valor de um achado e o nome ou o endereço dos
+  dados que faltam no HTML são escritos por quem controla o site. Um caractere de controle neles pode apagar linhas ou
+  mudar o que a pessoa lê, então sai escapado. Isso já tem código em `places.rs`, `shown_value.rs` e `report.rs`
+  ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No `jsonl`, quem escreve é o
+  serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa os que vêm antes do espaço:
+  o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
 - **O dado que o programa reconhece num nome de chave é trocado na biblioteca.** No caminho, quem diz o que pode sair é
   `Rules::part_to_show`, e no nome dos dados que faltam numa página, `Rules::take_for_data`. A troca é feita em
   `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
@@ -125,8 +128,8 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   outro texto. O JSON de cada resposta tem o limite de um payload, 10 MiB. Um arquivo maior, cortado ou com um erro é
   examinado até ali e conta como não lido.
 - **Os cookies, o corpo das requisições e o valor dos cabeçalhos não são guardados,** menos o do `Content-Length`. Um
-  teste troca todos eles e os valores do corpo das respostas, e confere que a saída não muda um byte. O `Debug` de uma
-  resposta não mostra o corpo nem o endereço dela.
+  teste troca todos eles e os valores do corpo das respostas, e confere que a saída sem `--show-values` não muda um
+  byte. O `Debug` de uma resposta não mostra o corpo nem o endereço dela.
 - **De um endereço só sai o que parece rota,** até cerca de 300 bytes, e de um método, só uma palavra de até 20 letras.
   O resto vira `…`, e com ele um caractere de controle ou uma sequência de escape do terminal. Quem mostrar um deles usa
   `show_address` ou `show_method`, de `address.rs`, e nunca o texto do arquivo

@@ -8,7 +8,7 @@ use crate::examination::{
     Examination, FrameworkInPage, SeePayload, decode, examine_readings, examine_text,
 };
 use crate::extraction::Unreadable;
-use crate::findings::{Finding, PageSearch};
+use crate::findings::{Finding, PageSearch, Wanted};
 use crate::framework::Framework;
 use crate::har::{Body, Response};
 use crate::html_pieces::starts_as_a_page;
@@ -19,7 +19,6 @@ use crate::later_data::{FoundIn, LaterData};
 use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
-use crate::rules::Rules;
 use crate::sveltekit;
 use crate::text_of_the_screen::find_text_of_the_screen;
 use crate::unread_framework::UnreadFramework;
@@ -102,7 +101,7 @@ pub enum NotRead {
 #[must_use]
 pub fn examine_response<'r>(
     response: &Response,
-    rules: &'r Rules,
+    wanted: Wanted<'r>,
     later: &mut LaterData,
 ) -> ResponseExamination<'r> {
     let has_messages = response.messages.is_some();
@@ -139,14 +138,14 @@ pub fn examine_response<'r>(
             | MediaType::Unsaid
             | MediaType::Other(_),
             None,
-        ) => examine_body(response, media_type, rules, later),
+        ) => examine_body(response, media_type, wanted, later),
     }
 }
 
 fn examine_body<'r>(
     response: &Response,
     media_type: MediaType,
-    rules: &'r Rules,
+    wanted: Wanted<'r>,
     later: &mut LaterData,
 ) -> ResponseExamination<'r> {
     let (decoded, bytes) = decode(response.body.bytes());
@@ -169,16 +168,16 @@ fn examine_body<'r>(
     if !is_a_page {
         let content = read_json(text, media_type);
         if !content.as_ref().is_some_and(Result::is_ok) {
-            if let Some(found) = examine_loose_text(text, rules) {
+            if let Some(found) = examine_loose_text(text, wanted) {
                 return found;
             }
         }
         if let Some(content) = content {
-            return examine_json(content, response, rules, later);
+            return examine_json(content, response, wanted, later);
         }
     }
     if is_a_page || media_type == MediaType::Html {
-        let mut examination = examine_text(whole, bytes, rules, &mut |framework, payload| {
+        let mut examination = examine_text(whole, bytes, wanted, &mut |framework, payload| {
             later.see(response, FoundIn::APage, framework, payload);
         });
         if let Examination::Recognized { read, .. } = &mut examination {
@@ -247,7 +246,7 @@ fn read_json(text: &str, media_type: MediaType) -> Option<Result<Value, Unreadab
 fn examine_json<'r>(
     content: Result<Value, Unreadable>,
     response: &Response,
-    rules: &'r Rules,
+    wanted: Wanted<'r>,
     later: &mut LaterData,
 ) -> ResponseExamination<'r> {
     let content = match content {
@@ -266,7 +265,7 @@ fn examine_json<'r>(
         let format = UnreadFormat::Framework(UnreadFramework::SvelteKit);
         return ResponseExamination::NotRead(NotRead::Format(format));
     }
-    let mut search = PageSearch::new(rules);
+    let mut search = PageSearch::new(wanted);
     let (framework, readings) = if inertia::is_a_page_object(&content) {
         (Framework::Inertia, vec![inertia::read_payload(content)])
     } else if content.is_array() && nuxt::is_a_file_of_the_data(response.path(), ".json") {
@@ -291,12 +290,12 @@ fn show_only_routes(examined: &mut FrameworkInPage) {
     examined.left_out = left_out.with_only_the_route_of_an_address(examined.framework);
 }
 
-fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamination<'r>> {
+fn examine_loose_text<'r>(text: &str, wanted: Wanted<'r>) -> Option<ResponseExamination<'r>> {
     if text.len() > LARGEST_LOOSE_TEXT {
         return None;
     }
     let quoted = serde_json::from_str::<String>(text).ok();
-    let mut search = PageSearch::new(rules);
+    let mut search = PageSearch::new(wanted);
     let found = search.find_in(&Value::from(quoted.as_deref().unwrap_or(text)), &[]);
     let closed_texts = search.take_the_closed_texts();
     let has_a_finding = found.as_ref().is_ok_and(|found| !found.is_empty());
@@ -314,6 +313,7 @@ mod tests {
     use crate::extraction::LeftOut;
     use crate::har::Messages;
     use crate::html_pieces::{Piece, read_pieces};
+    use crate::rules::Rules;
 
     const CLIENT: &str = r#"{"data":[{"document":"529.982.247-25","password":"inventada-1"}]}"#;
     const IN_THE_CLIENT: &str = "json, cpf-value=data[0].document password=data[0].password";
@@ -353,7 +353,7 @@ mod tests {
     }
 
     fn examine<'r>(response: &Response, rules: &'r Rules) -> ResponseExamination<'r> {
-        examine_response(response, rules, &mut LaterData::default())
+        examine_response(response, rules.into(), &mut LaterData::default())
     }
 
     fn describe(response: &Response) -> String {
@@ -677,7 +677,8 @@ mod tests {
     const PAYLOAD_OF_NUXT: &str = "/conta/_payload.json?_b=lab";
 
     fn examine_the_page<'r>(html: &str, rules: &'r Rules) -> FrameworkInPage<'r> {
-        let Examination::Recognized { mut read, .. } = examine_page(html.as_bytes(), rules) else {
+        let Examination::Recognized { mut read, .. } = examine_page(html.as_bytes(), rules.into())
+        else {
             panic!("a página não foi reconhecida");
         };
         read.remove(0)

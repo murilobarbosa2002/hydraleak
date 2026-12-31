@@ -189,7 +189,7 @@ mod tests {
 
     fn describe(page: &str) -> (Status, Vec<String>) {
         let rules = Rules::of_the_project().unwrap();
-        let examination = examine_page(page.as_bytes(), &rules);
+        let examination = examine_page(page.as_bytes(), (&rules).into());
         let outcome = Outcome::of(&examination);
         let reasons = outcome.reasons.iter().map(|reason| match reason {
             Reason::Empty => "empty".to_owned(),
@@ -268,7 +268,8 @@ mod tests {
                 "[FormatNotReadYet(JsonLines)]",
             ),
         ] {
-            let examination = examine_response(&response, &rules, &mut LaterData::default());
+            let examination =
+                examine_response(&response, (&rules).into(), &mut LaterData::default());
             let Verdict::Counted(outcome) = Verdict::of(&examination) else {
                 panic!("não conta: {examination:?}");
             };
@@ -279,8 +280,11 @@ mod tests {
             ("text/csv", Verdict::NotExamined(Kind::Csv)),
             ("image/png", Verdict::Nothing),
         ] {
-            let examination =
-                examine_response(&read(media_type, "a"), &rules, &mut LaterData::default());
+            let examination = examine_response(
+                &read(media_type, "a"),
+                (&rules).into(),
+                &mut LaterData::default(),
+            );
             assert_eq!(Verdict::of(&examination), verdict);
         }
     }

@@ -42,7 +42,7 @@ high    password             Inertia  conta.html  props.user.password
   saiu a posição dela no objeto, a partir de 0. A conta segue a ordem dos bytes do nome, e não a da página. Com o JSON
   do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
   comando não serve, porque o caminho não é o do JSON cru. Se o caminho acaba na posição e a regra termina em `-value`, o
-  dado é o nome da chave, o valor dela ou os dois.
+  dado é o nome da chave, o valor dela ou os dois: o [`--show-values`](#o-valor-de-um-achado) diz qual.
 - **`ROOT_QUERY["clientes…1"].password`** quer dizer que o nome daquela chave tem os parâmetros de uma busca, como
   `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria`. Sai o que vem antes deles, e a posição da chave no lugar
   do resto. Se não há nada antes, como em `["clientes",{"page":1}]`, do Pinia Colada, ou numa lista do SWR, sai só a
@@ -152,7 +152,7 @@ Cada linha é um objeto JSON, e o `type` diz qual:
 
 | `type` | O que é | Campos |
 | --- | --- | --- |
-| `finding` | Um achado | `source`, o arquivo; `framework`; `payload`, a ordem do payload entre os daquele framework, a partir de 1; `rule`; `severity`; e `key_path`, o [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md). Com o `--har`, também [`method`, `url` e `entry`](#o-jsonl-de-uma-navegação) |
+| `finding` | Um achado | `source`, o arquivo; `framework`; `payload`, a ordem do payload entre os daquele framework, a partir de 1; `rule`; `severity`; e `key_path`, o [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md). Com o `--har`, também [`method`, `url` e `entry`](#o-jsonl-de-uma-navegação). Com `--show-values`, também [`value`, `value_length` e `found_in`](#o-valor-de-um-achado) |
 | `page` | Uma página ou, com o `--har`, uma resposta, depois dos achados dela | `source`; `status`; e `reasons`, os motivos de ela não ter sido lida por inteiro. Com o `--har`, também `method`, `url` e `entry` |
 | `summary` | A última linha | `format`, o número do formato; `version`, a do programa; e as contas: `pages`, `read`, `partial`, `unread`, `unknown` e `findings`. Com o `--har`, também `not_examined` |
 
@@ -265,6 +265,45 @@ não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o 
 
 Um exemplo que lê este formato num CI está em [linha de comando](command-line.md#parar-só-com-um-achado-high).
 
+## O valor de um achado
+
+**Situação:** Existe
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
+
+Sem pedir, nenhum valor sai. Para conferir um achado ou prová-lo num relatório, use `--show-values`:
+
+```text
+$ hydraleak --html conta.html --show-values
+aviso: o resultado traz os valores achados, que podem ser dado de terceiro; guarde-o como a própria página
+medium  cpf-value            Inertia  conta.html  props.orders[0].document
+        valor: "529.982.247-25"
+medium  email-value          Inertia  conta.html  props.user.email
+        valor: "ana@loja.exemplo"
+high    password             Inertia  conta.html  props.user.password
+        valor: "$2b$10$exemplo"
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
+```
+
+- **No `text`, o valor vai na linha de baixo,** com até 200 caracteres. Um maior sai cortado, como em `(200 de 5000
+  caracteres)`. Numa linha que junta 150 lugares, sai o valor do primeiro: é uma amostra, e o `jsonl` traz todos.
+- **No `jsonl`, o achado ganha dois ou três campos:** `value`, com até 8 KiB; `value_length`, o número de caracteres do
+  valor inteiro, só se ele foi cortado; e `found_in`, que diz se o dado é o `value` ou o `name` da chave.
+
+  ```json
+  {"type":"finding","source":"conta.html","framework":"inertia","payload":1,"rule":"password","severity":"high","key_path":"props.user.password","value":"$2b$10$exemplo","found_in":"value"}
+  ```
+
+- **O valor é o que a regra aceitou:** um texto, um número ou `true`. Numa lista, é o primeiro que ela aceita. Um CPF ou
+  um e-mail que é o nome da chave sai como `nome da chave: "ana@loja.exemplo"`. Se o nome e o valor são dados, sai o
+  valor. Um número com mais de 15 algarismos pode sair arredondado, como o navegador também o lê: confira-o na página.
+- **O que sai vem da página,** e um caractere que o terminal obedeceria sai escapado, como `\u{1b}`.
+- **Os textos de uma página ou de uma resposta somam até 10 MiB.** O achado que passa disso sai sem o valor: `(omitido,
+  porque os valores já somaram 10 MiB)`, no `text`, e `null`, no `jsonl`.
+- **O caminho não muda.** Um nome de chave ou os parâmetros de uma busca que saem como posição continuam assim, também com
+  a opção.
+- **O resultado passa a valer o mesmo que a página.** Não o deixe no log de um CI, e [guarde-o](#como-guardar-o-resultado)
+  com os dados do teste.
+
 ## O formato `wlbr`
 
 **Situação:** Decidido, sem código
@@ -299,8 +338,9 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O quê | Onde | Situação |
 | --- | --- | --- |
 | O valor que está na página | No formato `wlbr` | Decidido, sem código |
-| O valor que está na página | No formato `text` | Existe |
-| O valor que está na página, o tamanho ou um hash dele | No formato `jsonl` | Existe |
+| O valor que está na página | No formato `text`, sem `--show-values` | Existe |
+| O valor que está na página, o tamanho ou um hash dele | No formato `jsonl`, sem `--show-values` | Existe |
+| O valor que está na página | Em nenhuma mensagem, também com `--show-values` | Existe |
 | O e-mail, o CPF, o UUID ou o token que é, ele mesmo, um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
 | Os parâmetros de uma busca, num nome de chave como `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria` | No caminho da chave | Existe, com os limites abaixo |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
@@ -378,6 +418,8 @@ echo "$?" > codigo.txt
 - **Guarde-os com os dados do teste,** fora de qualquer repositório, inclusive um privado. O `alvo.txt` do `wlbr`, a
   página salva, que traz todos os valores, e o arquivo HAR vão junto. Por quanto tempo guardar está em
   [aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados).
+- **Um resultado com `--show-values` é tão sensível quanto a página.** Para um relatório, copie só a amostra que prova o
+  achado.
 - **O arquivo HAR é o mais perigoso deles.** Quem o recebe pode entrar na conta de quem gravou, com [a senha do login ou
   um token](command-line.md#como-gravar-uma-navegação). Não o envie a ninguém, nem o anexe numa issue, num pull request
   ou no resultado de um CI. Apague-o no prazo combinado com o dono do sistema.
