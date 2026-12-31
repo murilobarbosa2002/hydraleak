@@ -10,23 +10,29 @@ Como chamar o `hydraleak` e o que ele responde. O que cada situação quer dizer
 | Comando | Resposta | Onde sai | Código |
 | --- | --- | --- | --- |
 | `hydraleak --html conta.html` | Um achado por linha e a conta final. Uma mensagem para cada página não lida | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
-| `hydraleak --html conta.html --format jsonl` | O mesmo resultado, [para outro programa](output.md#o-formato-jsonl) | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
+| `hydraleak --har sessao.har` | Os achados das respostas de uma [navegação gravada](#como-gravar-uma-navegação), [com os repetidos juntos](output.md#o-text-de-uma-navegação), e a conta final. Uma mensagem para cada resposta não lida | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
+| `hydraleak --html conta.html --format jsonl` | O mesmo resultado, [para outro programa](output.md#o-formato-jsonl). Vale também com o `--har` | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
 | `hydraleak --help` ou `-h` | A ajuda, em português | Saída padrão | 0 |
 | `hydraleak --version` ou `-V` | O nome e o número da versão | Saída padrão | 0 |
-| `hydraleak`, sem opções | `erro: diga que página examinar, como em hydraleak --html conta.html` | Saída de erro | 2 |
-| `--help` ou `--version` junto de `--html conta.html`, ou um nome como `-V.html` sozinho | `erro: --help e --version só valem sozinhos` | Saída de erro | 2 |
+| `hydraleak`, sem opções | `erro: diga o que examinar, como em hydraleak --html conta.html ou hydraleak --har sessao.har` | Saída de erro | 2 |
+| `--help` ou `--version` junto de outra opção, como `--html conta.html`, ou um nome como `-V.html` sozinho | `erro: --help e --version só valem sozinhos` | Saída de erro | 2 |
 | Uma URL no lugar do arquivo de `--html` | `erro: --html recebe um arquivo, e não uma URL; salve a página antes, com o curl` | Saída de erro | 2 |
-| Qualquer outro argumento, inclusive um formato que não existe, como `--format wlbr`, e uma URL solta | `erro: argumento inválido; as opções estão em hydraleak --help` | Saída de erro | 2 |
+| Uma URL no lugar do arquivo de `--har` | `erro: --har recebe um arquivo, e não uma URL; grave a navegação antes, com o navegador` | Saída de erro | 2 |
+| `--html` e `--har` no mesmo comando | `erro: --html e --har não vão no mesmo comando` | Saída de erro | 2 |
+| Qualquer outro argumento, inclusive um formato que não existe, como `--format wlbr`, e uma URL solta | `erro: argumento inválido; as opções estão em hydraleak --help` e, em outra linha, `uma página salva entra com --html, e uma navegação gravada, com --har; a lista de URLs ainda não é lida` | Saída de erro | 2 |
 
 A ajuda inteira:
 
 ```text
-Acha dado sensível exposto nos payloads de hidratação de páginas web
+Acha dado sensível no que o servidor manda ao navegador: os dados no HTML da página
+e as respostas de uma navegação gravada
 
 Uso: hydraleak --html <ARQUIVO>...
+     hydraleak --har <ARQUIVO>...
 
 Opções:
       --html <ARQUIVO>...  Examina páginas salvas, sem usar a rede; - é a entrada padrão
+      --har <ARQUIVO>...   Examina as respostas de uma navegação gravada (HAR), sem usar a rede; - é a entrada padrão
       --format <FORMATO>   Escolhe a saída: text, para ler, ou jsonl, para outro programa
   -h, --help               Mostra esta ajuda
   -V, --version            Mostra a versão
@@ -37,8 +43,9 @@ vai para o log de um CI. Num comando longo, confira cada opção com `--help`.
 
 ## Entrada
 
-**Situação:** O `--html` existe. A lista de URLs está decidida, sem código
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-salva)).
+**Situação:** O `--html` e o `--har` existem. A lista de URLs está decidida, sem código
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-salva) e
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-arquivo)).
 
 | Comando | O que ele lê | Usa a rede? | Situação |
 | --- | --- | --- | --- |
@@ -46,6 +53,12 @@ vai para o log de um CI. Num comando longo, confira cada opção com `--help`.
 | `hydraleak --html conta.html` | Uma página salva | Não | Existe |
 | `hydraleak --html conta.html pedidos.html` | Mais de uma página salva | Não | Existe |
 | `hydraleak --html -` | Uma página, pela entrada padrão | Não | Existe |
+| `hydraleak --har sessao.har` | As respostas de uma navegação gravada | Não | Existe |
+| `hydraleak --har loja.har painel.har` | Mais de uma navegação gravada | Não | Existe |
+| `hydraleak --har -` | Uma navegação gravada, pela entrada padrão | Não | Existe |
+
+**Num site que busca os dados por uma API, use o `--har`.** O HTML dele chega quase vazio, e o dado está nas respostas
+que vêm depois. O `--html` e o `--har` não vão no mesmo comando: rode um de cada vez.
 
 **Salve a página com o `curl`,** como ela veio na resposta. O "salvar como" do navegador grava a página depois que o
 JavaScript rodou, e o payload pode ter mudado ou sumido. Ela traz todos os valores do payload: salve-a fora de qualquer
@@ -81,12 +94,55 @@ Sem o `-Relative`, cada linha do resultado leva a sua pasta e o seu nome de usu�
 muito grande. Nesse caso, o programa não rodou, e o `$LASTEXITCODE` é o do comando anterior: passe menos arquivos por
 vez.
 
-**A codificação.** O arquivo é lido em UTF-8, ou em UTF-16 se traz a marca dele, como o que o `>` do Windows PowerShell
-5.1 grava. Um acento que o terminal já trocou ao gravar sai trocado no caminho da chave: salve com `--output`. Grave uma
-página por arquivo: um `>>` pode misturar duas codificações, e a segunda página não é lida. Um arquivo com mais de 50
-MiB não é lido.
+**A codificação.** O arquivo de `--html` é lido em UTF-8, ou em UTF-16 se traz a marca dele, como o que o `>` do Windows
+PowerShell 5.1 grava. Um acento que o terminal já trocou ao gravar sai trocado no caminho da chave: salve com
+`--output`. Grave uma página por arquivo: um `>>` pode misturar duas codificações, e a segunda página não é lida. Uma
+página com mais de 50 MiB não é lida.
+
+**O arquivo HAR é lido uma resposta por vez, até 512 MiB.** O que passa disso não é examinado. Num arquivo cortado ou
+com um erro, é examinado o que veio antes. Nos três casos, o arquivo conta como não lido. Uma resposta com mais de 50
+MiB, ou com um JSON de mais de 10 MiB, também conta como não lida, e as outras são examinadas. O arquivo tem de estar em
+UTF-8, como o navegador o grava. O tempo e a memória de um arquivo grande estão em
+[segurança](../contributing/security.md#um-arquivo-har).
 
 **Em aberto:** o que fazer com uma lista que não traz URLs e com um redirecionamento.
+
+### Como gravar uma navegação
+
+O arquivo HAR é o que a aba de rede do navegador exporta: as requisições e as respostas da navegação. Use um perfil novo
+do navegador e uma conta de teste. Os nomes abaixo são os da tela em inglês, no Chrome 159 e no Firefox 162.
+
+**No Chrome:**
+
+1. Antes de abrir o site, abra o DevTools com F12, vá a "Network" e ligue "Keep log". Sem essa opção, só sobra a última
+   página. Ligada depois, ela não recupera o que já se perdeu.
+2. Limpe o filtro: o arquivo só leva o que a lista mostra.
+3. Abra o site e use as telas que você quer examinar.
+4. Clique no botão "Export HAR (sanitized)". O "Copy all as HAR" não serve: ele sai sem o corpo de nenhuma resposta.
+
+**No Firefox:**
+
+1. Em `about:config`, ponha `devtools.netmonitor.bodyLimit` em `0`. Com o padrão, uma resposta com mais de 1 MiB sai
+   cortada: de uma de 3 MiB sobraram 768 KiB, e o arquivo grava o tamanho inteiro. Um JSON cortado assim conta como não
+   lido.
+2. Antes de abrir o site, abra o DevTools com F12, vá a "Network" e ligue "Persist Logs", no menu da engrenagem.
+3. Limpe o filtro, abra o site e use as telas que você quer examinar.
+4. No mesmo menu, escolha "Save All as HAR".
+
+**O arquivo leva a senha digitada no login.** A exportação "sanitized" do Chrome tira os cookies, o `Authorization` e o
+texto das mensagens de EventSource, e basta para o `--har`. Ela deixa a senha, o endereço inteiro, os outros cabeçalhos
+e o corpo das respostas. No Firefox, essa opção não foi achada. Com ou sem ela, quem recebe o arquivo pode entrar na
+conta, com a senha ou com um token das respostas: veja [como guardá-lo](output.md#como-guardar-o-resultado).
+
+**A autorização precisa cobrir cada site do arquivo.** Ele traz as respostas de todos os que a aba abriu, como o de um
+pagamento, e o `--har` não escolhe entre eles.
+
+**O navegador não grava tudo.** O corpo de um redirecionamento, por exemplo, falta no arquivo sem que o programa
+perceba. A lista está em [como funciona](how-it-works.md#o-que-falta-no-arquivo-sem-aviso).
+
+**O que foi testado,** até 2026-12-30: 96 arquivos do Chrome 159 e do Firefox 162, no Windows e com dados inventados, 44
+exportados sem janela e 52 com janela. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o Safari,
+HTTPS e HTTP/2 não foram testados.
 
 ## Opções
 
@@ -95,6 +151,7 @@ MiB não é lido.
 | `-h`, `--help` | Mostra a ajuda | Existe |
 | `-V`, `--version` | Mostra a versão | Existe |
 | `--html <arquivo>...` | Examina páginas salvas, sem usar a rede. `-` é a entrada padrão | Existe |
+| `--har <arquivo>...` | Examina as respostas de uma [navegação gravada](#como-gravar-uma-navegação), sem usar a rede. `-` é a entrada padrão | Existe |
 | `--format <formato>` | Escolhe a [saída](output.md): `text` ou `jsonl`. Sem ela, é o `text`. O `wlbr` está decidido, sem código | Existe |
 | Sem nome definido | O limite de requisições. O valor padrão está em aberto | Decidido, sem código ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)) |
 | Sem nome definido | O timeout, e um cabeçalho para páginas com login | Planejado |
@@ -106,9 +163,13 @@ proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arqui
 
 ## Códigos de saída
 
-**Situação:** Existe para as páginas salvas
+**Situação:** Existe para as páginas salvas e para as navegações gravadas
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
 A página examinada em parte existe para os frameworks que o programa lê. O formato `wlbr` não tem código.
+
+**Com o `--har`, cada resposta examinada vale como uma página.** Uma que se perdeu, veio cortada ou está num formato que
+o programa ainda não lê vale como uma página não lida. Um problema do arquivo inteiro, como um corte, vale como mais uma
+não lida.
 
 | Código | Quando |
 | --- | --- |
@@ -123,6 +184,11 @@ A página examinada em parte existe para os frameworks que o programa lê. O for
   precise disso lê o `jsonl` e decide por ele, como no [exemplo](#parar-só-com-um-achado-high).
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
+- **O que o `--har` não examina não muda o código.** Um CSV, um PDF ou um JavaScript só entra na [conta por
+  tipo](output.md#o-text-de-uma-navegação), e uma imagem, nem isso. Um arquivo que só tem essas respostas dá 2. Um
+  pedido que [ficou sem resposta](how-it-works.md#o-que-falta-no-arquivo-sem-aviso) também não muda.
+- **Uma navegação longa quase sempre sai com 1 ou 2.** O token na resposta do login, por exemplo, é apontado, e ali ele
+  é esperado.
 - **Um framework que o programa conhece e ainda não lê conta como página não lida.** Vale também para uma página do
   Inertia que tem um componente do Livewire 2: os achados do Inertia saem, e sem nenhum o código é 2.
 - **O 0 tem limites,** que estão em
@@ -139,10 +205,10 @@ script, decida pelo código de saída ou pelo `jsonl`, e não pelo texto da mens
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo e o motivo: o nome ou o endereço dos dados que faltam, ou o aviso de que a página parece cortada | Existe |
+| `examinada em parte:`, com o arquivo ou a resposta, e o motivo: o nome ou o endereço dos dados que faltam, ou o aviso de que a página parece cortada | Existe |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
-| `não lida:`, com o arquivo e o motivo | Existe |
-| `sem framework conhecido:`, com o arquivo | Existe |
+| `não lida:`, com o arquivo ou a resposta, e o motivo | Existe |
+| `sem framework conhecido:`, com o arquivo ou a resposta | Existe |
 
 Um comando com vários problemas dá uma linha para cada página:
 
@@ -151,6 +217,7 @@ não lida: pedidos.html: 1 de 1 payload do Inertia não foi lido (cortado)
 não lida: vazio.html: o arquivo está vazio
 não lida: metade.html: nenhum framework foi reconhecido, e a página parece cortada, porque não tem </html>
 não lida: paginas: é uma pasta; passe os arquivos dela
+não lida: sessao.har: é um arquivo HAR; examine-o com --har
 não lida: angular.html: Angular ainda não é lido por esta versão
 não lida: antigo.html: Nuxt (payload em JavaScript) ainda não é lido por esta versão
 examinada em parte: conta.html: o Inertia busca depois: orders, stats
@@ -162,16 +229,55 @@ examinada em parte: loja.html: a página parece cortada, porque não tem </html>
 sem framework conhecido: sobre.html
 ```
 
+Com o `--har`, no lugar do arquivo saem a posição da resposta nele, a contar de 1, o método e o endereço, só com [a
+rota](output.md#o-que-sai-de-um-endereço):
+
+```text
+não lida: resposta 2, GET https://loja.exemplo/v1/lista: o JSON não foi lido (cortado)
+não lida: resposta 3, GET https://loja.exemplo/v1/errada: o JSON não foi lido (JSON inválido)
+não lida: resposta 4, GET https://loja.exemplo/v1/tudo: o JSON não foi lido (grande demais)
+não lida: resposta 5, GET https://loja.exemplo/v1/exportar: o corpo passa de 50 MiB
+não lida: resposta 6, GET https://loja.exemplo/v1/foto: o corpo está num base64 inválido
+não lida: resposta 7, GET https://loja.exemplo/painel: Next.js (App Router) ainda não é lido por esta versão
+não lida: resposta 8, GET https://loja.exemplo/livewire/update: o update do Livewire ainda não é lido por esta versão
+não lida: resposta 9, GET https://loja.exemplo/v1/linhas: o JSON por linha ainda não é lido por esta versão
+sem framework conhecido: resposta 11, GET https://loja.exemplo/ajuda
+não lida: resposta 1, GET https://api.loja.exemplo/v1/pedidos: o corpo se perdeu, e o arquivo mostra que havia um
+examinada em parte: resposta 10, GET https://loja.exemplo/pedidos/…: o Inertia busca depois: total
+```
+
+- **Com mais de um arquivo no comando, o nome dele vem antes:** `não lida: loja.har, resposta 2, GET ...`.
+- **A mensagem de um corpo perdido, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no fim
+  do arquivo.** Com um service worker, o navegador pode gravar a mesma resposta duas vezes, e só uma com o corpo. Nesse
+  caso, a outra não ganha mensagem.
+
+Um problema do arquivo inteiro sai só com o nome dele:
+
+```text
+não lida: vazio.har: o arquivo está vazio
+não lida: outro.har: o arquivo não é um HAR
+não lida: cortado.har: o arquivo está cortado, e só o que veio antes foi examinado
+não lida: enorme.har: o arquivo passa de 512 MiB, e só o começo foi examinado
+não lida: utf16.har: o arquivo está em UTF-16; exporte-o de novo pelo navegador
+não lida: com-erro.har: o arquivo tem um erro no JSON, e só o que veio antes foi examinado
+não lida: editado.har: um campo do arquivo não tem a forma de um HAR, e só o que veio antes foi examinado
+não lida: sem-resposta.har: o arquivo não tem nenhuma resposta; confira se o site abriu e grave de novo, com a aba de rede aberta antes dele
+não lida: so-planilhas.har: nenhuma resposta é de um tipo que esta versão examina
+não lida: copiado.har: nenhuma resposta tem corpo; exporte de novo pelo botão de exportar da aba de rede, porque o Copy all as HAR do Chrome não leva os corpos
+```
+
+No último caso, as mensagens de cada resposta perdida não saem.
+
 O motivo de um payload é um destes: `cortado`, `JSON inválido`, `forma inesperada`, `grande demais` ou `aninhado
 demais`.
 
-**Trate as mensagens como o resultado.** Uma delas pode trazer a URL, com o token que ela levar, ou o nome ou o endereço
-dos dados que faltam. O que não deve aparecer, e o que pode, está em [o que não deve
+**Trate as mensagens como o resultado.** Uma delas pode trazer a URL, com o token que ela levar, o host e a rota de uma
+resposta, ou o nome ou o endereço dos dados que faltam. O que não deve aparecer, e o que pode, está em [o que não deve
 sair](output.md#o-que-não-deve-sair).
 
 ## Exemplos num terminal
 
-**Situação:** Os três primeiros existem. Os outros estão decididos, sem código
+**Situação:** Os quatro primeiros existem. Os outros estão decididos, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#decisão)).
 
 ```bash
@@ -183,6 +289,9 @@ curl --fail --silent --show-error https://loja.exemplo/conta | hydraleak --html 
 
 # O resultado para outro programa
 hydraleak --html conta.html --format jsonl > achados.jsonl
+
+# As respostas de uma navegação gravada
+hydraleak --har sessao.har
 
 # Uma lista de URLs
 hydraleak < urls.txt

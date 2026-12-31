@@ -196,3 +196,22 @@ pub fn read_pieces<'h>(html: &'h str, mut see: impl FnMut(Piece<'h>)) {
 fn is_drawing(tag_name: &[u8]) -> bool {
     DRAWINGS.iter().any(|name| *tag_name == *name.as_bytes())
 }
+
+pub fn starts_as_a_page(text: &str) -> bool {
+    let mut rest = text.trim_start();
+    while let Some(after) = skip_what_comes_before_a_page(rest) {
+        rest = after.trim_start();
+    }
+    ["<!doctype html", "<html"].iter().any(|start| {
+        rest.get(..start.len())
+            .is_some_and(|written| written.eq_ignore_ascii_case(start))
+    })
+}
+
+fn skip_what_comes_before_a_page(text: &str) -> Option<&str> {
+    let (inside, end) = match text.strip_prefix("<!--") {
+        Some(comment) => (comment, "-->"),
+        None => (text.strip_prefix("<?")?, ">"),
+    };
+    inside.split_once(end).map(|(_, after)| after)
+}

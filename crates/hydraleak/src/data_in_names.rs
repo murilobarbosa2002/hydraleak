@@ -12,6 +12,12 @@ pub fn looks_like_data(name: &str) -> bool {
     has_an_address(name) || has_an_identifier(name) || has_a_uuid(name) || has_a_random_text(name)
 }
 
+pub fn may_name_a_person(name: &str) -> bool {
+    let decoded = decode_percents(name);
+    let name = decoded.as_deref().unwrap_or(name);
+    name.trim().contains(char::is_whitespace) || has_an_address(name)
+}
+
 pub fn decode_percents(name: &str) -> Option<String> {
     if !name.contains('%') {
         return None;
@@ -36,7 +42,7 @@ fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
     u8::try_from(digit(high)? * 16 + digit(low)?).ok()
 }
 
-pub fn has_an_address(name: &str) -> bool {
+fn has_an_address(name: &str) -> bool {
     let is_text = |sign: char| sign.is_alphanumeric() || !sign.is_ascii();
     name.match_indices('@').any(|(at, sign)| {
         let (before, after) = (&name[..at], &name[at + sign.len()..]);
@@ -45,14 +51,14 @@ pub fn has_an_address(name: &str) -> bool {
     })
 }
 
-fn has_an_identifier(name: &str) -> bool {
+pub fn has_an_identifier(name: &str) -> bool {
     name.split(char::is_alphabetic).any(|between_letters| {
         let digits = between_letters.chars().filter(|sign| sign.is_numeric());
         digits.count() >= FEWEST_DIGITS_OF_AN_IDENTIFIER
     })
 }
 
-fn has_a_uuid(name: &str) -> bool {
+pub fn has_a_uuid(name: &str) -> bool {
     let hyphens = GROUPS_OF_A_UUID.len() - 1;
     let length = GROUPS_OF_A_UUID.iter().sum::<usize>() + hyphens;
     name.as_bytes().windows(length).any(|window| {

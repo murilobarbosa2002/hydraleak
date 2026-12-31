@@ -10,6 +10,7 @@ const MARK: &str = "data-page";
 const JSON_TYPE: &str = "application/json";
 const COMPONENT: &str = "component";
 const PROPS: &str = "props";
+const URL: &str = "url";
 const NAMES_ASKED_FOR_LATER: &str = "deferredProps";
 const NAMES_THAT_FAILED_ON_THE_SERVER: &str = "rescuedProps";
 const WHERE_THE_DATA_STARTS: &[&[&str]] = &[&[PROPS], &["flash"]];
@@ -52,13 +53,21 @@ fn holds_a_page_object(script: &Tag) -> bool {
             .is_some_and(|script_type| script_type.eq_ignore_ascii_case(JSON_TYPE))
 }
 
-fn read_payload(mut content: Value) -> Result<Payload, Unreadable> {
+pub fn is_a_page_object(content: &Value) -> bool {
+    has_a_component_with_props(content) && content[URL].is_string()
+}
+
+fn has_a_component_with_props(content: &Value) -> bool {
     let props = &content[PROPS];
     let has_props = props.is_object() || props.as_array().is_some_and(Vec::is_empty);
-    if !content[COMPONENT].is_string() || !has_props {
+    content[COMPONENT].is_string() && has_props
+}
+
+pub fn read_payload(mut content: Value) -> Result<Payload, Unreadable> {
+    if !has_a_component_with_props(&content) {
         return Err(Unreadable::UnexpectedShape);
     }
-    let route = content["url"].as_str().map(str::to_owned);
+    let route = content[URL].as_str().map(str::to_owned);
     let mut left_out = LeftOut::default();
     gather_names(
         &content[NAMES_THAT_FAILED_ON_THE_SERVER],
@@ -75,6 +84,23 @@ fn read_payload(mut content: Value) -> Result<Payload, Unreadable> {
         route,
         data_starts_at: WHERE_THE_DATA_STARTS,
         left_out,
+        address_of_the_data: None,
+    })
+}
+
+pub fn component(page_object: &Value) -> Option<&str> {
+    page_object[COMPONENT].as_str()
+}
+
+pub fn has_the_prop(page_object: &Value, name: &str) -> bool {
+    find_prop(page_object, name).is_some()
+}
+
+fn find_prop<'v>(page_object: &'v Value, name: &str) -> Option<&'v Value> {
+    let props = &page_object[PROPS];
+    props.get(name).or_else(|| {
+        name.split('.')
+            .try_fold(props, |inside, step| inside.get(step))
     })
 }
 

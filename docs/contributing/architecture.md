@@ -4,20 +4,25 @@ Esta página diz onde entra o código novo. O que o projeto faz, e como usar o C
 [`README.md`](../../README.md).
 
 **Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
-com `--html`, e aplica as regras. O que está marcado como planejado não tem código.
+com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`, e aplica as regras. O que está
+marcado como planejado não tem código.
 
 ## O fluxo de dados
 
-O caminho de cada página. Falta código para baixar, para extrair os outros frameworks e para o formato `wlbr`:
+O caminho de cada página e de cada resposta de um HAR. Falta código para baixar, para extrair os outros frameworks e para
+o formato `wlbr`:
 
 ```text
-ler a entrada      programa     a lista de URLs, uma por linha, ou as páginas salvas de --html
-baixar             programa     só as URLs recebidas. Com --html, nada
-reconhecer         biblioteca   que framework gerou a página, pelo HTML
-extrair            biblioteca   o payload, no formato daquele framework
+ler a entrada      programa     a lista de URLs, uma por linha, as páginas salvas de --html ou o arquivo de --har
+baixar             programa     só as URLs recebidas. Com --html e com --har, nada
+separar            biblioteca   só com --har: as respostas do arquivo, uma por vez
+reconhecer         biblioteca   que framework gerou a página, pelo HTML. Numa resposta, antes, se ela é uma página,
+                                um JSON, um formato sem leitor ou um tipo que não é examinado
+extrair            biblioteca   o payload, no formato daquele framework. Um JSON comum é o próprio payload
 percorrer          biblioteca   cada chave e cada item de lista, com o caminho dela
 aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados
 relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade.
+                                Com --har, também o método, a rota e a posição da resposta.
                                 Ou as linhas para o wlbr: rotas e nomes de campo
 ```
 
@@ -27,7 +32,13 @@ relatar            programa     texto ou JSONL: página, framework, caminho da c
   de API ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). O que fazer com um redirecionamento
   para outro host [está em
   aberto](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecionamento-para-outro-host).
-- **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página.
+- **O arquivo HAR não é lido de uma vez.** O programa o abre, e o `har.rs` entrega cada resposta a `examine_navigation`,
+  que a examina e a relata antes de receber a próxima. Só esperam o fim do arquivo as linhas do `text`, que saem juntas,
+  um corpo perdido, que outra resposta pode ter, e uma página do Inertia ou do Nuxt que deixou dados para depois, que
+  outra resposta pode completar
+  ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
+- **O valor achado não faz parte do relatório.** Ele diz onde o dado está, e quem testa o vê na própria página ou na
+  resposta do arquivo.
 - **Uma página que falha não é uma página sem achado,** e não para as outras. As opções `--html` e `--format`, o código
   de saída de cada caso e o que sai quando o HTML só traz o nome ou o endereço dos dados estão no
   [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
@@ -52,24 +63,35 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como a lista do Nuxt vira o dado, ou os limites da montagem | `src/devalue.rs`: `Unfolder` |
 | O que é um literal JavaScript simples | `src/javascript_literal.rs`: `write_as_json` |
 | O limite de tamanho dos payloads em JSON, ou o motivo de um JSON não ser lido | `src/json_reader.rs`: `JsonReader` |
-| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
+| Como um arquivo HAR é lido ou reconhecido pelo começo, o que se guarda de cada resposta ou os limites dele | `src/har.rs`: `read_har` e `starts_as_a_har` |
+| O caminho de uma navegação gravada, do arquivo ao relatório, ou a mensagem de um arquivo que não foi lido inteiro | `src/bin/hydraleak/navigation.rs`: `examine_navigation` e `describe_the_end` |
+| O que aparece de um endereço ou de um método gravado no HAR | `src/address.rs`: `show_address` e `show_method` ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)) |
+| Quando uma resposta de um HAR é examinada, se perdeu, veio cortada ou é de um formato sem leitor | `src/response.rs`: `examine_response`, com `starts_as_a_page`, em `src/html_pieces.rs`, e `has_a_whole_field`, em `src/whole_field.rs`. Um corpo perdido que a outra resposta do service worker tem não conta: `src/lost_bodies.rs`, `LostBodies` |
+| Quando uma página que deixou dados para depois é completada por outra resposta do arquivo | `src/later_data.rs`: `LaterData`. Quem espera o fim do arquivo é `Navigation`, em `src/bin/hydraleak/navigation.rs` |
+| Como o JSON que o Inertia ou o Nuxt busca depois é reconhecido e lido | `src/inertia.rs`: `is_a_page_object` e `read_payload`. `src/nuxt.rs`: `is_a_file_of_the_data` e `read_file`. Quem os chama é `examine_json`, em `src/response.rs` |
+| Quando uma resposta conta como texto de tela, por ser uma tradução ou um formulário recusado | `src/text_of_the_screen.rs`: `find_text_of_the_screen` |
+| O que o tipo declarado de uma resposta quer dizer, que formato conhecido ainda não tem leitor, ou o nome de um tipo na conta do que não foi examinado | `src/media_type.rs`: `MediaType::of`, `UnreadFormat` e `Kind`. O `update` do Livewire é reconhecido pelo corpo: `is_an_update`, em `src/livewire.rs` |
+| Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam. O que está na raiz, sem nenhuma chave, é olhado por `PageSearch`, em `src/findings.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
-| Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of` |
+| Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of`. Uma resposta de um HAR passa antes por `Verdict::of`, que separa as que não contam |
 | Que caractere sai escapado na tela | `src/visible_text.rs` |
-| Como um arquivo é lido, ou o tamanho máximo dele | `src/bin/hydraleak/reading.rs`: `read_page` |
-| As linhas do `text`, a conta final, a mensagem de uma página não lida ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |
+| Como um arquivo é aberto, e uma página, lida | `src/bin/hydraleak/reading.rs`: `open` e `read_page` |
+| O tamanho máximo de uma página, que vale também para o corpo de uma resposta de um HAR | `src/examination.rs`: `LARGEST_PAGE_IN_MEBIBYTES` |
+| As linhas do `text`, a conta final, a mensagem de uma página ou de uma resposta não lida, ou o código de saída | `src/bin/hydraleak/report.rs`: `Report` |
+| Como o arquivo e a resposta aparecem numa linha, numa mensagem ou no `jsonl` | `src/bin/hydraleak/source.rs`: `Source` e `PlaceInAFile` |
+| Que achados de um HAR viram uma linha só no `text`, ou o teto das linhas guardadas | `src/bin/hydraleak/joined_lines.rs`: `JoinedLines` |
 | Os campos do `jsonl`, o código de um motivo ou o que sai escapado nele | `src/bin/hydraleak/json_lines.rs`: `Line` e `Cause` |
 | Que chave uma regra acha, ou a severidade dela | `rules/rules.yaml`, na raiz do repositório |
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
-| Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
+| Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, `may_name_a_person`, com o que nunca faz texto de tela, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
 | Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |
-| O que é conferido no programa inteiro | `tests/cli.rs`, para os argumentos, e `tests/saved_pages.rs`, para o `--html` |
+| O que é conferido no programa inteiro | `tests/cli.rs`, para os argumentos, `tests/saved_pages.rs`, para o `--html`, e `tests/navigations.rs`, para o `--har`. O que os dois últimos dividem fica em `tests/running/mod.rs` |
 | Uma dependência | `Cargo.toml` do pacote, e o `deny.toml`, na raiz, se a licença não estiver na lista ([segurança](security.md#dependências)) |
 | O número da versão | Nada à mão: o `just release` muda o `Cargo.toml` da raiz ([versões](../releases/README.md#fechar-uma-versão)) |
 
@@ -88,8 +110,8 @@ valores, inclusive um extrator. Uma regra de detecção é uma entrada de `rules
 
 | Camada | Guarda | Pode usar |
 | --- | --- | --- |
-| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras e o exame de uma página inteira | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
-| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `report.rs` (a saída e o código) e `json_lines.rs` (as linhas do `jsonl`) | Tudo |
+| Regras | A biblioteca, em `src/`: o `lib.rs`, com as travas, o que um extrator devolve, a lista dos frameworks, a dos conhecidos e ainda não lidos, os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, o passo que percorre as chaves, as regras, o exame de uma página inteira, a leitura de um arquivo HAR, o exame de cada resposta dele e o que aparece de um endereço | A biblioteca padrão, sem disco, tela, rede, ambiente nem relógio, e crates que só transformam dados |
+| Programa | `src/bin/hydraleak/`: `main.rs` (o ponto de entrada), `cli.rs` (os argumentos), `reading.rs` (a leitura), `navigation.rs` (uma navegação gravada, do arquivo ao relatório), `report.rs` (a saída e o código), `source.rs` (o nome do arquivo e da resposta na saída), `joined_lines.rs` (as linhas juntas do `text`) e `json_lines.rs` (as linhas do `jsonl`) | Tudo |
 
 A biblioteca não consegue importar o programa, porque os dois são crates diferentes. E o `clippy` recusa o disco, a
 tela, a rede, o ambiente e o relógio dentro dela:
@@ -150,7 +172,7 @@ até o extrator devolver o payload ([segurança](security.md#a-resposta-é-dado-
 | Os apps que geram o HTML de teste | `labs/<framework>/` | Sim, com dados fictícios |
 | O HTML de teste | `testdata/<framework>/` | Sim, mas **gerado** pelos apps de `labs/`: ninguém o edita |
 | O que mudou | `docs/releases/` | Sim. O `CHANGELOG.md` é gerado a partir dela |
-| O que a ferramenta achou, e a lista de URLs de um teste | Fora do repositório, com quem testa | **Nunca** ([privacidade](privacy.md)) |
+| O que a ferramenta achou, a lista de URLs de um teste, as páginas que quem testa salvou e os arquivos HAR | Fora do repositório, com quem testa | **Nunca** ([privacidade](privacy.md)) |
 
 O programa não guarda nada entre uma execução e outra: não há cache, banco nem arquivo de configuração. Um cache ou um
 banco guardaria dado de um alvo na máquina de quem testa, e pede uma issue que diga onde ele fica e por quanto tempo.
@@ -161,8 +183,8 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 
 ## Arquivos grandes
 
-O maior arquivo de `src/` é o `devalue.rs`, com cerca de 400 linhas de código, fora os testes. O `wlbr`, o CLI do
-projeto irmão, mostra como um cresce: o
+O maior arquivo de `src/` é o `har.rs`, com cerca de 550 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
+irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
 leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
 
@@ -179,4 +201,5 @@ leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divis
 
 Um módulo novo tem um motivo para mudar, descrito pelo nome. Se o nome precisa de "e", são dois. A biblioteca continua
 sem entrada nem saída: se a regra nova precisa de um arquivo ou de uma página, quem lê ou baixa é o programa, em
-`src/bin/hydraleak/`.
+`src/bin/hydraleak/`. A exceção é o arquivo HAR, que o programa abre e o `har.rs` lê aos poucos
+([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md#decisão)).

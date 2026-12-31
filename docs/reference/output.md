@@ -3,15 +3,15 @@
 O que cada formato entrega, o que não deve sair e como guardar o resultado. O `text` e o `jsonl` existem, e o `wlbr` não
 tem código. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
-Os exemplos usam a página `conta.html`, de [como funciona](how-it-works.md#um-exemplo). Os do `text` e do `jsonl` são o
-que o programa deu. O do `wlbr` foi escrito à mão, e pode mudar.
+Os exemplos usam a página `conta.html`, de [como funciona](how-it-works.md#um-exemplo), e navegações gravadas
+inventadas. Os do `text` e do `jsonl` são o que o programa deu. O do `wlbr` foi escrito à mão, e pode mudar.
 
 ## Qual formato usar
 
 **Situação:** O `text` e o `jsonl` existem. Sem a opção `--format`, sai o `text`. O `wlbr` está decidido, sem código
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 
-| `--format` | Para quê | Traz os achados? | Registra a página que não foi lida? |
+| `--format` | Para quê | Traz os achados? | Registra a página ou a resposta que não foi lida? |
 | --- | --- | --- | --- |
 | `text` | Ler no terminal | Sim | Não. Ela sai nas [mensagens](command-line.md#mensagens) |
 | `jsonl` | Guardar, ou ler com outro programa | Sim | Sim, e também a que foi |
@@ -50,6 +50,74 @@ high    password             Inertia  conta.html  props.user.password
 
 Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`.
 
+### O `text` de uma navegação
+
+**Situação:** Existe
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
+
+O `sessao.har` do exemplo tem a resposta do login, duas de uma lista de clientes, uma que se perdeu, um CSV e uma
+imagem:
+
+```text
+$ hydraleak --har sessao.har
+não lida: resposta 4, GET https://api.loja.exemplo/v1/pedidos: o corpo se perdeu, e o arquivo mostra que havia um
+medium  token                JSON  resposta 1  POST https://loja.exemplo/api/entrar  token
+medium  cpf-value            JSON  resposta 2  GET https://api.loja.exemplo/v1/lojas/…/clientes  data[0].document (4 lugares, em 2 respostas)
+high    password             JSON  resposta 2  GET https://api.loja.exemplo/v1/lojas/…/clientes  data[0].password (4 lugares, em 2 respostas)
+não examinadas: 1 de CSV
+4 respostas: 3 lidas, 0 em parte, 1 não lida, 0 sem framework conhecido. 9 achados: 4 high, 5 medium
+```
+
+- **No lugar do arquivo saem a posição da resposta nele,** a contar de 1, o método e o endereço, só com [a
+  rota](#o-que-sai-de-um-endereço). O nome do arquivo só aparece, antes da posição, se há mais de um no comando. `JSON`
+  é uma resposta em JSON que não é de nenhum framework, ou um texto que é inteiro um dado, como um JWT.
+- **Uma linha pode valer por vários lugares.** Ela junta os achados da mesma regra, no mesmo framework, com o mesmo
+  método e o mesmo endereço mostrado, em que o caminho só muda no número do item de uma lista ou na posição de um nome
+  trocado por `…`. Saem o primeiro caminho, a posição da primeira resposta e a conta: `(4 lugares, em 2 respostas)`, ou
+  `(50 lugares)` se eles estão numa resposta só. Sem a conta, é um lugar só.
+- **Juntar pode esconder uma diferença.** Se um dos clientes não tem senha, a conta diz um lugar a menos, e não
+  qual. Dois endereços que ficam iguais sem o dado, como o de duas lojas, contam como um. O `jsonl` mostra cada lugar.
+- **Uma lista só de textos conta como um lugar,** com quantos itens tiver: 500 e-mails em `{"inscritos": [...]}` dão um
+  achado da regra `email-value`, em `inscritos`. O `jsonl` faz o mesmo
+  ([regras](rules.md#as-regras-de-hoje)).
+- **`(raiz)`** no lugar do caminho quer dizer que o dado não tem chave: a resposta é só um texto, como um token, ou uma
+  lista com textos.
+- **`não examinadas`** conta as respostas de um tipo que o programa não examina: CSV, XML, PDF, formulário, texto,
+  JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo. Sem nenhuma, a linha não sai. Uma
+  imagem, uma fonte, um áudio, um vídeo e um CSS não entram na conta.
+- **A última linha conta as respostas examinadas.** Um problema do arquivo inteiro, como um corte, conta como mais uma
+  não lida.
+- **Os achados de um arquivo saem quando ele acaba,** ou antes, se as linhas guardadas passam de 32 MiB. Aí, um achado
+  que se repete pode sair em mais de uma linha.
+
+### Como achar a resposta
+
+**Situação:** Existe. O comando foi testado em 2026-12-30, com o `jq` 1.8.1.
+
+O endereço pode sair incompleto, e a posição leva à resposta. O [`jq`](https://jqlang.org/) conta a partir de 0: a
+`resposta 2` é a `entries[1]`, e a `resposta 37`, a `entries[36]`.
+
+```text
+$ jq '.log.entries[1].request.url' sessao.har
+"https://api.loja.exemplo/v1/lojas/1001/clientes?pagina=1"
+```
+
+O corpo é um texto dentro do arquivo. Se o caminho de um achado tem a posição de um nome trocado, como em
+`clientes["…0"].password`, o comando abaixo mostra o nome, se o corpo é um JSON. Se a resposta tem
+`"encoding": "base64"`, ponha `@base64d |` antes do `fromjson`:
+
+```text
+$ jq '.log.entries[0].response.content.text | fromjson | .clientes | keys[0]' sessao.har
+"ana@loja.exemplo"
+```
+
+Se a resposta é uma página HTML, salve o corpo num arquivo, com
+`jq -r '.log.entries[0].response.content.text' sessao.har`, e siga [o que vale para uma página salva](#o-formato-text).
+
+Sem o `.request.url`, saem a requisição e a resposta inteiras, com os cookies e todos os valores. Nos dois casos, o que
+sai é dado de terceiro. Numa linha que junta várias respostas, a posição é a da primeira: as outras estão no `entry` do
+`jsonl`.
+
 ## O formato `jsonl`
 
 **Situação:** Existe
@@ -72,9 +140,9 @@ Cada linha é um objeto JSON, e o `type` diz qual:
 
 | `type` | O que é | Campos |
 | --- | --- | --- |
-| `finding` | Um achado | `source`, o arquivo; `framework`; `payload`, a ordem do payload entre os daquele framework, a partir de 1; `rule`; `severity`; e `key_path`, o [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) |
-| `page` | Uma página, depois dos achados dela | `source`; `status`; e `reasons`, os motivos de ela não ter sido lida por inteiro |
-| `summary` | A última linha | `format`, o número do formato; `version`, a do programa; e as contas: `pages`, `read`, `partial`, `unread`, `unknown` e `findings` |
+| `finding` | Um achado | `source`, o arquivo; `framework`; `payload`, a ordem do payload entre os daquele framework, a partir de 1; `rule`; `severity`; e `key_path`, o [caminho da chave](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md). Com o `--har`, também [`method`, `url` e `entry`](#o-jsonl-de-uma-navegação) |
+| `page` | Uma página ou, com o `--har`, uma resposta, depois dos achados dela | `source`; `status`; e `reasons`, os motivos de ela não ter sido lida por inteiro. Com o `--har`, também `method`, `url` e `entry` |
+| `summary` | A última linha | `format`, o número do formato; `version`, a do programa; e as contas: `pages`, `read`, `partial`, `unread`, `unknown` e `findings`. Com o `--har`, também `not_examined` |
 
 - **Toda página tem uma linha,** também a que foi lida sem achado. Entre duas execuções, um achado que sumiu de uma
   página `read` não está mais naquele caminho. Se o caminho tem uma posição, como `[0]` ou `[\"\u20263\"]`, o dado pode
@@ -91,7 +159,8 @@ Cada linha é um objeto JSON, e o `type` diz qual:
   jeito.
 - **Num `key_path` com `[\"\u20263\"]`,** o nome da chave parece um dado, e saiu a posição dela: `\u2026` é o `…`. O
   mesmo sinal aparece em `names`, no lugar do nome ou do pedaço de endereço.
-- **O `framework` é um nome fixo:** `inertia`, `livewire`, `next-pages-router` ou `nuxt`.
+- **O `framework` é um nome fixo:** `inertia`, `livewire`, `next-pages-router` ou `nuxt`. Com o `--har`, também `json`,
+  numa resposta em JSON que não é de nenhum deles e num texto que é inteiro um dado, como um JWT.
 - **O arquivo só tem ASCII.** Um acento sai como `\u00e1`, e qualquer leitor de JSON o desfaz. O `jq` desfaz também o de
   um caractere que o terminal obedece: para mostrar um nome que veio da página, use `jq --ascii-output`.
 
@@ -99,12 +168,13 @@ O `status` é um destes:
 
 | `status` | Quer dizer |
 | --- | --- |
-| `read` | A página foi lida por inteiro |
+| `read` | A página ou a resposta foi lida por inteiro |
 | `partial` | O que veio foi lido, e [falta uma parte](how-it-works.md#uma-página-examinada-em-parte) |
-| `unread` | A página, ou um payload dela, não foi lida. Um achado do que foi lido sai do mesmo jeito |
+| `unread` | A página, a resposta ou um payload dela não foi lido. Um achado do que foi lido sai do mesmo jeito |
 | `unknown` | Nenhum framework conhecido, e a página não parece cortada |
 
-Cada item de `reasons` tem um `code`. O `framework`, o `payload` e o `names` só aparecem onde a tabela os cita:
+Cada item de `reasons` tem um `code`. Os outros campos só aparecem onde a tabela os cita. Numa resposta em JSON comum, o
+payload é o corpo dela: o `framework` é `json`, e o `payload`, 1.
 
 | `code` | Quando | Leva também |
 | --- | --- | --- |
@@ -116,21 +186,68 @@ Cada item de `reasons` tem um `code`. O `framework`, o `payload` e o `names` só
 | `unexpected-shape` | O payload não tem a forma que o framework escreve | `framework` e `payload` |
 | `payload-too-large` | Os payloads daquele framework passam de 10 MiB. No Nuxt, também quando a lista montada passa disso | `framework` e `payload` |
 | `too-deep` | O payload passa de 127 níveis depois de montado. No Nuxt, também com mais de 100 tipos em volta de um valor | `framework` e `payload` |
-| `framework-not-supported` | A página tem um framework que o programa conhece e ainda não lê | `framework`, com um item para cada um |
+| `framework-not-supported` | A página ou a resposta é de um framework que o programa conhece e ainda não lê | `framework`, com um item para cada um |
+| `format-not-supported` | A resposta está em outro formato que o programa conhece e ainda não lê | `format`, que é `livewire-update` ou `json-lines` |
+| `body-lost` | A resposta está sem o corpo, e o arquivo mostra que havia um | |
+| `body-too-large` | O corpo da resposta passa de 50 MiB | |
+| `invalid-base64` | O corpo da resposta está num base64 inválido | |
 | `empty` | O arquivo está vazio | |
 | `not-text` | Nenhum framework foi reconhecido, e há bytes que não são texto | |
 | `is-a-folder` | É uma pasta | |
 | `not-found` | O arquivo não existe | |
 | `without-permission` | Falta permissão para ler o arquivo | |
-| `file-too-large` | O arquivo passa de 50 MiB | |
+| `file-too-large` | O arquivo de `--html` passa de 50 MiB, ou o de `--har`, de 512 MiB. No segundo caso, o começo foi examinado | |
 | `read-failed` | Outro erro ao ler o arquivo. A mensagem do sistema sai só na saída de erro | |
+| `is-a-har` | Um arquivo HAR foi passado ao `--html` | |
+| `not-a-har` | O arquivo de `--har` não é um HAR, como uma página ou outro JSON | |
+| `har-cut` | O HAR acaba no meio, e só o que veio antes foi examinado | |
+| `invalid-har` | O HAR tem um erro no JSON, e só o que veio antes foi examinado | |
+| `unexpected-har` | Um campo do arquivo não tem a forma de um HAR, e só o que veio antes foi examinado | |
+| `har-in-utf16` | O HAR está em UTF-16 | |
+| `without-responses` | O HAR não tem nenhuma resposta, ou só pedidos que ficaram sem ela | |
+| `nothing-examined` | Nenhuma resposta do HAR é de um tipo que o programa examina | |
+| `without-bodies` | Nenhuma resposta do HAR tem corpo | |
 
 Em `framework-not-supported`, o `framework` é `next-app-router`, `nuxt-in-javascript`, `old-livewire`, `sveltekit`,
 `angular`, `solidstart`, `leptos`, `remix-and-react-router`, `astro` ou `react-on-rails`.
 
-**O que pode mudar.** A partir da primeira versão publicada, um campo, um `type` ou um `code` novos podem aparecer sem
-aviso: ignore o que você não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em
-`format`.
+### O `jsonl` de uma navegação
+
+**Situação:** Existe
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
+
+O `clientes.har` do exemplo tem uma lista com um cliente, uma resposta que se perdeu e um CSV:
+
+```text
+$ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
+{"type":"finding","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/lojas/\u2026/clientes","entry":1,"framework":"json","payload":1,"rule":"cpf-value","severity":"medium","key_path":"data[0].document"}
+{"type":"finding","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/lojas/\u2026/clientes","entry":1,"framework":"json","payload":1,"rule":"password","severity":"high","key_path":"data[0].password"}
+{"type":"page","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/lojas/\u2026/clientes","entry":1,"status":"read","reasons":[]}
+{"type":"page","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/pedidos","entry":2,"status":"unread","reasons":[{"code":"body-lost"}]}
+{"type":"summary","format":1,"version":"0.0.0","pages":2,"read":1,"partial":0,"unread":1,"unknown":0,"findings":2,"not_examined":{"csv":1}}
+```
+
+- **O achado e a linha `page` de uma resposta ganham três campos:** `method`; `url`, só com o host e [a
+  rota](#o-que-sai-de-um-endereço); e `entry`, a posição da resposta no arquivo, a contar de 1. O `source` é o arquivo.
+  Com o `--html`, esses campos não existem.
+- **O `method` ou o `url` é `null`** se o arquivo não o traz, e `…` se não tem a forma de um método ou de um endereço.
+- **Nada é juntado:** cada lugar tem a sua linha. Uma lista só de textos é um lugar.
+- **O `not_examined` conta por tipo o que não foi examinado.** As chaves são `csv`, `xml`, `pdf`, `form`, `text`,
+  `javascript`, `piece-of-html`, `websocket`, `event-source` e `other`, e só vem a que tem alguma resposta. Essas
+  respostas não têm linha `page`. Uma imagem, uma fonte, um áudio, um vídeo e um CSS não aparecem em lugar nenhum.
+- **Uma linha `page` sem `method`, `url` e `entry` fala do arquivo inteiro,** como de um que está cortado. Ela conta em
+  `pages` e em `unread`.
+- **A linha de uma resposta perdida, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no
+  fim do arquivo.** As outras saem na hora. Com um service worker, o navegador pode gravar a mesma resposta duas vezes,
+  e só uma com o corpo: nesse caso, a outra não ganha linha.
+- **Um `key_path` vazio, `""`,** é um dado sem chave, o `(raiz)` do `text`.
+- **Para comparar duas gravações,** use `method`, `url`, `rule` e `key_path`, e não o `entry`: a posição muda de uma
+  gravação para a outra.
+
+### O que pode mudar
+
+A partir da primeira versão publicada, um campo, um `type` ou um `code` novos podem aparecer sem aviso: ignore o que você
+não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`.
 
 Um exemplo que lê este formato num CI está em [linha de comando](command-line.md#parar-só-com-um-achado-high).
 
@@ -173,11 +290,15 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O e-mail, o CPF, o UUID ou o token que é, ele mesmo, um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
+| Um cookie, o valor de um cabeçalho e o corpo de uma requisição, como a senha digitada no login, que estão num arquivo HAR | Em nenhuma saída nem mensagem | Existe |
+| O `usuario:senha@` e o que vem depois do `?`, do `#` e do `;`, no endereço de uma resposta | Em nenhuma saída nem mensagem | Existe |
+| Um pedaço que não parece rota, no endereço de uma resposta | Em nenhuma saída nem mensagem | Existe, com [os limites da regra](#o-que-sai-de-um-endereço) |
 | Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
 
 **O que pode sair mesmo assim,** no resultado ou nas mensagens:
 
-- **A URL,** com o token, o documento ou o `usuario:senha@` que ela levar.
+- **A URL de uma lista,** que ainda não tem código, com o token, o documento ou o `usuario:senha@` que ela levar.
+- **O host e a rota de uma resposta,** com o `--har`, e o dado que [parece rota](#o-que-sai-de-um-endereço).
 - **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
 - **O caminho da chave,** quando a aplicação usa como nome de chave um dado que o programa não reconhece: um nome de
   pessoa, um nome de usuário, uma placa, um código curto ou um token só de minúsculas. Os casos conhecidos estão no
@@ -187,9 +308,44 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite. O endereço sai sem o que vem
   depois do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra,
   como um CNPJ, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
-  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro.
+  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da
+  próxima seção.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
+
+### O que sai de um endereço
+
+**Situação:** Existe
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
+
+Com o `--har`, só saem o host e os pedaços do caminho que parecem rota. O resto vira `…`. Vale no `text`, no `jsonl` e
+nas mensagens:
+
+| No arquivo | Na saída |
+| --- | --- |
+| `https://api.loja.exemplo/v1/clientes/52998224725` | `https://api.loja.exemplo/v1/clientes/…` |
+| `https://loja.exemplo/reset-password/9f86d081884c7d65?email=ana%40loja.exemplo` | `https://loja.exemplo/reset-password/…` |
+| `https://loja.exemplo/clientes;cpf=52998224725/pedidos#ana` | `https://loja.exemplo/clientes/pedidos` |
+| `https://ana:segredo@api.loja.exemplo/v1/conta` | `https://api.loja.exemplo/v1/conta` |
+| `https://52998224725.clientes.loja.exemplo/api/me` | `https://….clientes.loja.exemplo/api/me` |
+| `https://loja.exemplo/usuarios/ana.exemplo/ana90` | O mesmo endereço, com o nome da pessoa |
+| `data:application/json;base64,eyJ9` | `data:…` |
+
+- **Parece rota** uma palavra de até 40 letras, sem acento, uma versão, como `v1` ou `v2.10.3`, e uma palavra de até 12
+  letras com até 3 algarismos no fim, como `oauth2`. Também contam as que `-`, `_`, `.` ou `:` ligam, como
+  `meus-pedidos.json`.
+- **Some uma rota que não tem essa forma,** como `2fa` e `events.k8s.io`, e um pedaço com uma palavra de 12 letras ou
+  mais que parece sorteada, como a de um token. Um nome feito de palavras muito curtas, como `getAllByOrgId`, some junto.
+  Duas rotas assim saem iguais, e o `text` as junta. Ache o endereço inteiro [pela posição](#como-achar-a-resposta).
+- **Ainda sai um dado que parece palavra:** um nome de pessoa ou de usuário, como `ana.exemplo` e `ana90`, um assunto,
+  como em `/exames/hiv`, e um token que só tem letras. Em 20 mil tokens sorteados de 20 letras e algarismos, saíram 88.
+- **O host diz de que sistema é a resposta.** Nele, viram `…` os pedaços de um número com 7 algarismos ou mais, também
+  com ponto ou hífen no meio, como o de um CPF ou o de `ec2-203-0-113-25`, um UUID e um pedaço com mais de 40 letras. Um
+  IP sai inteiro. Um nome ou um token mais curto no subdomínio ainda sai.
+- **O caminho da chave segue outra regra,** a [das
+  chaves](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Se o corpo usa um endereço
+  como nome de chave, ele sai no caminho com o que vem depois do `?`.
+- **Um endereço longo para perto de 300 bytes,** com `…` no fim.
 
 ## Como guardar o resultado
 
@@ -202,9 +358,12 @@ echo "$?" > codigo.txt
 
 - **Guarde os três.** O código diz se há achado ou, sem achado, se algo falhou. O que não foi lido está no `jsonl`, e as
   mensagens dizem o mesmo em português. Com o `text`, só elas dizem.
-- **Guarde-os com os dados do teste,** fora de qualquer repositório, inclusive um privado. O `alvo.txt` do `wlbr` e a
-  página salva, que traz todos os valores, vão junto. Por quanto tempo guardar está em
+- **Guarde-os com os dados do teste,** fora de qualquer repositório, inclusive um privado. O `alvo.txt` do `wlbr`, a
+  página salva, que traz todos os valores, e o arquivo HAR vão junto. Por quanto tempo guardar está em
   [aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados).
+- **O arquivo HAR é o mais perigoso deles.** Quem o recebe pode entrar na conta de quem gravou, com [a senha do login ou
+  um token](command-line.md#como-gravar-uma-navegação). Não o envie a ninguém, nem o anexe numa issue, num pull request
+  ou no resultado de um CI. Apague-o no prazo combinado com o dono do sistema.
 - **No PowerShell,** grave o código com `$LASTEXITCODE > codigo.txt`: o `$?` só diz `True` ou `False`. No Windows
   PowerShell 5.1, o `>` grava em UTF-16 ([documentação][powershell-encoding]), e o PowerShell 7, em UTF-8. No 5.1, rode
   antes `[Console]::OutputEncoding = [Text.Encoding]::UTF8`: sem isso, um acento no caminho da chave pode sair trocado

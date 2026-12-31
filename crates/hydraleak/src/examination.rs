@@ -1,12 +1,14 @@
+use std::borrow::Cow;
 use std::str::from_utf8;
 
-use crate::extraction::{Extraction, LeftOut, Unreadable};
+use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::findings::{Finding, PageSearch};
 use crate::framework::Framework;
 use crate::html_pieces::find_closing_tag;
 use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
+pub const LARGEST_PAGE_IN_MEBIBYTES: usize = 50;
 const TAG_OF_THE_WHOLE_PAGE: &[u8] = b"html";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -35,8 +37,18 @@ pub struct FrameworkInPage<'r> {
     pub left_out: LeftOut,
 }
 
+impl FrameworkInPage<'_> {
+    pub(crate) fn forget_the_findings(&mut self) {
+        for found in self.payloads.iter_mut().flatten() {
+            *found = Vec::new();
+        }
+    }
+}
+
+pub(crate) type SeePayload<'s> = &'s mut dyn FnMut(Framework, &Payload);
+
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Bytes {
+pub(crate) enum Bytes {
     AllRead,
     LastLetterCut,
     SomeInvalid,
@@ -45,16 +57,25 @@ enum Bytes {
 #[must_use]
 pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
     let (html, bytes) = decode(page);
+    examine_text(&html, bytes, rules, &mut |_, _| {})
+}
+
+pub(crate) fn examine_text<'r>(
+    html: &str,
+    bytes: Bytes,
+    rules: &'r Rules,
+    see: SeePayload,
+) -> Examination<'r> {
     if html.trim().is_empty() {
         return Examination::Empty;
     }
     let mut search = PageSearch::new(rules);
     let read: Vec<_> = Framework::ALL
         .into_iter()
-        .filter_map(|framework| examine_framework(framework, &html, rules, &mut search))
+        .filter_map(|framework| examine_framework(framework, html, &mut search, see))
         .collect();
-    let unread = find_unread_frameworks(&html);
-    let end = find_the_end_of_the_page(&html);
+    let unread = find_unread_frameworks(html);
+    let end = find_the_end_of_the_page(html);
     if !read.is_empty() || !unread.is_empty() {
         return Examination::Recognized { read, unread, end };
     }
@@ -78,29 +99,47 @@ fn find_the_end_of_the_page(html: &str) -> EndOfThePage {
 fn examine_framework<'r>(
     framework: Framework,
     html: &str,
-    rules: &'r Rules,
     search: &mut PageSearch<'r>,
+    see: SeePayload,
 ) -> Option<FrameworkInPage<'r>> {
-    let Extraction::Recognized(readings) = framework.extract(html) else {
-        return None;
-    };
-    let mut left_out = LeftOut::default();
-    let payloads = readings
-        .into_iter()
-        .map(|reading| {
-            let payload = reading?;
-            left_out.append(payload.left_out);
-            search.find_in(&payload.content, payload.data_starts_at)
+    match framework.extract(html) {
+        Extraction::AnotherFramework => None,
+        Extraction::Recognized(readings) => {
+            Some(examine_readings(framework, readings, search, see))
+        }
+    }
+}
+
+pub(crate) fn examine_readings<'r>(
+    framework: Framework,
+    readings: Vec<Result<Payload, Unreadable>>,
+    search: &mut PageSearch<'r>,
+    see: SeePayload,
+) -> FrameworkInPage<'r> {
+    let payloads: Vec<_> = readings
+        .iter()
+        .map(|reading| match reading {
+            Ok(payload) => search.find_in(&payload.content, payload.data_starts_at),
+            Err(reason) => Err(*reason),
         })
         .collect();
-    Some(FrameworkInPage {
+    let were_all_read = payloads.iter().all(Result::is_ok);
+    let rules = search.rules();
+    let mut left_out = LeftOut::default();
+    for payload in readings.into_iter().flatten() {
+        if were_all_read {
+            see(framework, &payload);
+        }
+        left_out.append(payload.left_out);
+    }
+    FrameworkInPage {
         framework,
         payloads,
         left_out: left_out.hiding(|name| rules.take_for_data(name)),
-    })
+    }
 }
 
-fn decode(page: &[u8]) -> (String, Bytes) {
+pub(crate) fn decode(page: &[u8]) -> (Cow<'_, str>, Bytes) {
     match page {
         [0xff, 0xfe, rest @ ..] => decode_utf_16(rest, u16::from_le_bytes),
         [0xfe, 0xff, rest @ ..] => decode_utf_16(rest, u16::from_be_bytes),
@@ -109,21 +148,21 @@ fn decode(page: &[u8]) -> (String, Bytes) {
     }
 }
 
-fn decode_utf_8(page: &[u8]) -> (String, Bytes) {
+fn decode_utf_8(page: &[u8]) -> (Cow<'_, str>, Bytes) {
     match from_utf8(page) {
-        Ok(html) => (html.to_owned(), Bytes::AllRead),
+        Ok(html) => (Cow::Borrowed(html), Bytes::AllRead),
         Err(error) => {
             let bytes = if error.error_len().is_none() {
                 Bytes::LastLetterCut
             } else {
                 Bytes::SomeInvalid
             };
-            (String::from_utf8_lossy(page).into_owned(), bytes)
+            (String::from_utf8_lossy(page), bytes)
         }
     }
 }
 
-fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (String, Bytes) {
+fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (Cow<'static, str>, Bytes) {
     let pairs = page.chunks_exact(2);
     let mut bytes = if pairs.remainder().is_empty() {
         Bytes::AllRead

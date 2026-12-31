@@ -44,7 +44,9 @@ Ao escrever ou rever, pergunte:
   ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md)) é trabalho de quem baixa.
 - **O teste desta regra precisa de um servidor ou de uma pasta temporária?** Então ela está presa à rede ou ao disco. O
   de um extrator precisa só do texto da página.
-- **A função pura recebe outra que baixa ou lê?** Passe a página já baixada.
+- **A função pura recebe outra que baixa ou lê?** Passe a página já baixada. A exceção é um arquivo HAR, grande demais
+  para isso: o `har.rs` recebe um `Read`, que um teste troca por um texto
+  ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md#decisão)).
 
 Não junte tudo de uma vez só para caber no molde. Uma lista de URLs pode ser grande, e baixar todas as páginas antes de
 examinar a primeira guardaria todas na memória. O programa baixa e entrega uma página por vez, e a regra recebe o texto

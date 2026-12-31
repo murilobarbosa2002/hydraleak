@@ -1,8 +1,11 @@
 use std::collections::BTreeSet;
+use std::slice;
 
 use crate::examination::{EndOfThePage, Examination, FrameworkInPage};
-use crate::extraction::LeftOut;
+use crate::extraction::{LeftOut, Unreadable};
 use crate::framework::Framework;
+use crate::media_type::{Kind, UnreadFormat};
+use crate::response::{NotRead, ResponseExamination};
 use crate::unread_framework::UnreadFramework;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -23,6 +26,44 @@ pub enum Reason<'e> {
     LoadedLater(Framework, &'e BTreeSet<String>),
     FailedOnTheServer(Framework, &'e BTreeSet<String>),
     MissingEnd,
+    JsonNotRead(Unreadable),
+    BodyLost,
+    BodyTooLarge,
+    BodyInInvalidBase64,
+    FormatNotReadYet(UnreadFormat),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Verdict<'e> {
+    Counted(Outcome<'e>),
+    NotExamined(Kind),
+    Nothing,
+}
+
+impl<'e> Verdict<'e> {
+    #[must_use]
+    pub fn of(examination: &'e ResponseExamination<'e>) -> Self {
+        Self::Counted(match examination {
+            ResponseExamination::Json(Ok(_)) => Outcome {
+                status: Status::Read,
+                reasons: Vec::new(),
+            },
+            ResponseExamination::Json(Err(reason)) => Outcome::unread(Reason::JsonNotRead(*reason)),
+            ResponseExamination::Framework(examined) => {
+                let read = slice::from_ref(examined);
+                Outcome::of_the_recognized(read, &[], EndOfThePage::Found)
+            }
+            ResponseExamination::Html(examination) => Outcome::of(examination),
+            ResponseExamination::NotRead(reason) => Outcome::unread(match reason {
+                NotRead::LostBody => Reason::BodyLost,
+                NotRead::LargeBody => Reason::BodyTooLarge,
+                NotRead::InvalidBase64 => Reason::BodyInInvalidBase64,
+                NotRead::Format(format) => Reason::FormatNotReadYet(*format),
+            }),
+            ResponseExamination::NotExamined(kind) => return Self::NotExamined(*kind),
+            ResponseExamination::Nothing => return Self::Nothing,
+        })
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -108,6 +149,9 @@ impl<'e> Outcome<'e> {
 mod tests {
     use super::*;
     use crate::examination::examine_page;
+    use crate::har::{Body, Response};
+    use crate::later_data::LaterData;
+    use crate::response::examine_response;
     use crate::rules::Rules;
 
     const CLEAN: &str =
@@ -138,8 +182,84 @@ mod tests {
                 format!("failed: {framework:?} {names:?}")
             }
             Reason::MissingEnd => "missing end".to_owned(),
+            Reason::JsonNotRead(_)
+            | Reason::BodyLost
+            | Reason::BodyTooLarge
+            | Reason::BodyInInvalidBase64
+            | Reason::FormatNotReadYet(_) => panic!("não é o motivo de uma página: {reason:?}"),
         });
         (outcome.status, reasons.collect())
+    }
+
+    #[test]
+    fn each_response_counts_as_a_page_or_by_its_type_or_not_at_all() {
+        let rules = Rules::of_the_project().unwrap();
+        let of = |media_type: &str, body: Body| Response {
+            url: Some("https://loja.exemplo/a".to_owned()),
+            status: Some(200),
+            media_type: Some(media_type.to_owned()),
+            size: Some(9),
+            body,
+            ..Response::default()
+        };
+        let read = |media_type: &str, body: &str| of(media_type, Body::Read(body.into()));
+        let page = [CLEAN, END].concat();
+        let part = r#"{"component":"A","props":{},"url":"/","deferredProps":{"a":["b"]}}"#;
+        for (response, status, reasons) in [
+            (read("application/json", "{}"), Status::Read, "[]"),
+            (
+                read("application/json", "{"),
+                Status::Unread,
+                "[JsonNotRead(CutShort)]",
+            ),
+            (
+                read("application/json", part),
+                Status::InPart,
+                r#"[LoadedLater(Inertia, {"b"})]"#,
+            ),
+            (read("text/html", &page), Status::Read, "[]"),
+            (read("text/html", CLEAN), Status::InPart, "[MissingEnd]"),
+            (
+                read("text/html", "<p></p></html>"),
+                Status::UnknownFramework,
+                "[]",
+            ),
+            (
+                of("application/json", Body::Absent),
+                Status::Unread,
+                "[BodyLost]",
+            ),
+            (
+                of("application/json", Body::TooLarge),
+                Status::Unread,
+                "[BodyTooLarge]",
+            ),
+            (
+                of("application/json", Body::InvalidBase64),
+                Status::Unread,
+                "[BodyInInvalidBase64]",
+            ),
+            (
+                read("application/x-ndjson", "{}"),
+                Status::Unread,
+                "[FormatNotReadYet(JsonLines)]",
+            ),
+        ] {
+            let examination = examine_response(&response, &rules, &mut LaterData::default());
+            let Verdict::Counted(outcome) = Verdict::of(&examination) else {
+                panic!("não conta: {examination:?}");
+            };
+            let found = (outcome.status, format!("{:?}", outcome.reasons));
+            assert_eq!(found, (status, reasons.to_owned()));
+        }
+        for (media_type, verdict) in [
+            ("text/csv", Verdict::NotExamined(Kind::Csv)),
+            ("image/png", Verdict::Nothing),
+        ] {
+            let examination =
+                examine_response(&read(media_type, "a"), &rules, &mut LaterData::default());
+            assert_eq!(Verdict::of(&examination), verdict);
+        }
     }
 
     #[test]

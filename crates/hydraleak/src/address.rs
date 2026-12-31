@@ -1,0 +1,373 @@
+use crate::data_in_names::{has_a_uuid, has_an_identifier, looks_like_data};
+use crate::extraction::HIDDEN_NAME;
+
+const SCHEMES_WITH_A_HOST: [&str; 4] = ["http", "https", "ws", "wss"];
+const SIGNS_BETWEEN_WORDS: [char; 4] = ['-', '_', '.', ':'];
+const MOST_DIGITS_AFTER_A_WORD: usize = 3;
+const LONGEST_WORD: usize = 40;
+const LONGEST_WORD_WITH_DIGITS: usize = 12;
+const LONGEST_HOST: usize = 253;
+const LONGEST_PART_OF_A_HOST: usize = 40;
+const MOST_DIGITS_OF_A_PORT: usize = 5;
+const MOST_BYTES_SHOWN: usize = 300;
+const LONGEST_METHOD: usize = 20;
+const DIGIT_OF_A_LONG_NUMBER: &str = "#";
+const STAGES_OF_A_VERSION: [&str; 3] = ["alpha", "beta", "rc"];
+
+#[must_use]
+pub fn show_address(url: &str) -> String {
+    let url = url.split(['?', '#']).next().unwrap_or_default();
+    if url.starts_with('/') {
+        return show_path(url, String::new());
+    }
+    let Some((scheme, rest)) = url.split_once(':') else {
+        return HIDDEN_NAME.to_owned();
+    };
+    let scheme = scheme.to_ascii_lowercase();
+    if !SCHEMES_WITH_A_HOST.contains(&scheme.as_str()) {
+        let is_a_word = is_a_word(&scheme);
+        return format!(
+            "{}:{HIDDEN_NAME}",
+            if is_a_word { &scheme } else { HIDDEN_NAME }
+        );
+    }
+    let rest = rest.trim_start_matches('/');
+    let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+    let host = authority.rsplit('@').next().unwrap_or_default();
+    show_path(path, format!("{scheme}://{}", show_host(host)))
+}
+
+#[must_use]
+pub fn show_method(method: &str) -> &str {
+    let is_a_method = !method.is_empty()
+        && method.len() <= LONGEST_METHOD
+        && method.bytes().all(|letter| letter.is_ascii_alphabetic());
+    if is_a_method { method } else { HIDDEN_NAME }
+}
+
+fn show_host(host: &str) -> String {
+    if host.len() > LONGEST_HOST {
+        return HIDDEN_NAME.to_owned();
+    }
+    let (name, port) = match host.rsplit_once(':') {
+        Some((name, port)) if is_a_port(port) => (name, Some(port)),
+        Some(_) | None => (host, None),
+    };
+    let is_an_ipv6 = name.starts_with('[')
+        && name.ends_with(']')
+        && name[1..name.len() - 1]
+            .bytes()
+            .all(|sign| sign.is_ascii_hexdigit() || sign == b':' || sign == b'.');
+    let shown = if is_an_ipv6 {
+        name.to_owned()
+    } else {
+        let marked = mark_long_numbers(name);
+        let parts: Vec<_> = name
+            .split('.')
+            .zip(marked.split('.'))
+            .map(|(part, marked)| {
+                if marked.contains(DIGIT_OF_A_LONG_NUMBER) {
+                    HIDDEN_NAME
+                } else {
+                    show_part_of_a_host(part)
+                }
+            })
+            .collect();
+        parts.join(".")
+    };
+    match port {
+        Some(port) => format!("{shown}:{port}"),
+        None => shown,
+    }
+}
+
+fn mark_long_numbers(host: &str) -> String {
+    if is_an_ipv4(host) {
+        return host.to_owned();
+    }
+    host.split_inclusive(char::is_alphabetic)
+        .map(|up_to_a_letter| {
+            if has_an_identifier(up_to_a_letter) {
+                up_to_a_letter.replace(char::is_numeric, DIGIT_OF_A_LONG_NUMBER)
+            } else {
+                up_to_a_letter.to_owned()
+            }
+        })
+        .collect()
+}
+
+fn is_an_ipv4(name: &str) -> bool {
+    name.split('.').count() == 4
+        && name.split('.').all(|part| {
+            (1..=3).contains(&part.len()) && part.bytes().all(|sign| sign.is_ascii_digit())
+        })
+}
+
+fn is_a_port(port: &str) -> bool {
+    (1..=MOST_DIGITS_OF_A_PORT).contains(&port.len())
+        && port.bytes().all(|sign| sign.is_ascii_digit())
+}
+
+fn show_part_of_a_host(part: &str) -> &str {
+    let may_be_in_a_host = |sign: u8| sign.is_ascii_alphanumeric() || sign == b'-' || sign == b'_';
+    let is_shown = part.len() <= LONGEST_PART_OF_A_HOST
+        && part.bytes().all(may_be_in_a_host)
+        && !has_a_uuid(part);
+    if is_shown { part } else { HIDDEN_NAME }
+}
+
+fn show_path(path: &str, start: String) -> String {
+    let mut shown = start;
+    for (position, part) in path.split('/').enumerate() {
+        if position > 0 {
+            shown.push('/');
+        }
+        if shown.len() + part.len() > MOST_BYTES_SHOWN {
+            shown.push_str(HIDDEN_NAME);
+            break;
+        }
+        let name = part.split(';').next().unwrap_or_default();
+        shown.push_str(if looks_like_a_route(name) && !looks_like_data(name) {
+            name
+        } else {
+            HIDDEN_NAME
+        });
+    }
+    shown
+}
+
+fn looks_like_a_route(name: &str) -> bool {
+    is_a_version(name)
+        || name.split(SIGNS_BETWEEN_WORDS).all(|word| {
+            word.is_empty() || is_a_word(word) || is_a_word_with_digits(word) || is_a_version(word)
+        })
+}
+
+fn is_a_word(word: &str) -> bool {
+    (1..=LONGEST_WORD).contains(&word.len()) && word.bytes().all(|sign| sign.is_ascii_alphabetic())
+}
+
+fn is_a_word_with_digits(word: &str) -> bool {
+    let letters = word.trim_end_matches(|sign: char| sign.is_ascii_digit());
+    letters.len() <= LONGEST_WORD_WITH_DIGITS
+        && word.len() - letters.len() <= MOST_DIGITS_AFTER_A_WORD
+        && is_a_word(letters)
+}
+
+fn is_a_version(name: &str) -> bool {
+    let Some(numbers) = name.strip_prefix(['v', 'V']) else {
+        return false;
+    };
+    let is_a_number = |text: &str| {
+        (1..=MOST_DIGITS_AFTER_A_WORD).contains(&text.len())
+            && text.bytes().all(|sign| sign.is_ascii_digit())
+    };
+    let has_a_stage = STAGES_OF_A_VERSION.iter().any(|stage| {
+        numbers.split_once(stage).is_some_and(|(number, after)| {
+            is_a_number(number) && (after.is_empty() || is_a_number(after))
+        })
+    });
+    let has_few_numbers = numbers.split('.').count() <= 3;
+    has_a_stage || has_few_numbers && numbers.split('.').all(is_a_number)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_what_looks_like_a_route_is_shown() {
+        for (url, shown) in [
+            (
+                "https://api.loja.exemplo/v1/clientes/52998224725",
+                "https://api.loja.exemplo/v1/clientes/…",
+            ),
+            (
+                "https://api.loja.exemplo/v1/clientes/529.982.247-25/pedidos/88121",
+                "https://api.loja.exemplo/v1/clientes/…/pedidos/…",
+            ),
+            (
+                "https://api.loja.exemplo/v1/empresas/11.222.333%2F0001-81",
+                "https://api.loja.exemplo/v1/empresas/…",
+            ),
+            (
+                "https://pix.banco.exemplo/api/v2/entries/ana@loja.exemplo",
+                "https://pix.banco.exemplo/api/v2/entries/…",
+            ),
+            (
+                "https://pix.banco.exemplo/api/v2/entries/ana%40loja.exemplo",
+                "https://pix.banco.exemplo/api/v2/entries/…",
+            ),
+            (
+                "https://pix.banco.exemplo/api/v2/entries/+5511900000000",
+                "https://pix.banco.exemplo/api/v2/entries/…",
+            ),
+            (
+                "https://loja.exemplo/veiculos/ABC1D23/multas",
+                "https://loja.exemplo/veiculos/…/multas",
+            ),
+            (
+                "https://loja.exemplo/documentos/3f0c8a52-1111-2222-3333-444455556666",
+                "https://loja.exemplo/documentos/…",
+            ),
+            (
+                "https://loja.exemplo/reset-password/9f86d081884c7d659a2feaa0c55ad015?email=ana%40loja.exemplo",
+                "https://loja.exemplo/reset-password/…",
+            ),
+            (
+                "https://loja.exemplo/conta;jsessionid=1A2B3C4D5E6F",
+                "https://loja.exemplo/conta",
+            ),
+            (
+                "https://loja.exemplo/clientes;cpf=52998224725/pedidos#ana",
+                "https://loja.exemplo/clientes/pedidos",
+            ),
+            (
+                "https://loja.exemplo/v1.0/users('ana@loja.exemplo')/messages",
+                "https://loja.exemplo/v1.0/…/messages",
+            ),
+            (
+                "https://ana:segredo@api.loja.exemplo/v1/conta",
+                "https://api.loja.exemplo/v1/conta",
+            ),
+            (
+                "https://loja.exemplo/redefinir-senha/AbCdEfGhIjKlMnOpQrStUv",
+                "https://loja.exemplo/redefinir-senha/…",
+            ),
+            (
+                "https://loja.exemplo/pacientes/Jo%C3%A3o%20Exemplo",
+                "https://loja.exemplo/pacientes/…",
+            ),
+            (
+                "https://loja.exemplo/a\u{1b}[2Kb/c",
+                "https://loja.exemplo/…/c",
+            ),
+            ("https://lo\u{1b}ja.exemplo/c", "https://….exemplo/c"),
+            (
+                "data:application/json;base64,eyJzZW5oYSI6ImExIn0=",
+                "data:…",
+            ),
+            ("blob:https://loja.exemplo/3f0c8a52", "blob:…"),
+            ("file:///C:/Users/ana/sessao.html", "file:…"),
+            ("a\u{1b}b:c", "…:…"),
+            ("ana", "…"),
+            ("", "…"),
+            (
+                "/clientes/52998224725/_payload.json?_b=lab",
+                "/clientes/…/_payload.json",
+            ),
+            (
+                "/clientes/11.222.333/0001-81/_payload.json",
+                "/clientes/…/…/_payload.json",
+            ),
+        ] {
+            assert_eq!(show_address(url), shown, "{url}");
+        }
+    }
+
+    #[test]
+    fn a_host_only_loses_what_is_a_long_number_or_an_identifier() {
+        for (url, shown) in [
+            (
+                "https://52998224725.clientes.loja.exemplo/api/me",
+                "https://….clientes.loja.exemplo/api/me",
+            ),
+            (
+                "https://a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6.loja.exemplo/",
+                "https://….loja.exemplo/",
+            ),
+            (
+                "https://529.982.247-25.loja.exemplo:8443/api",
+                "https://….….….loja.exemplo:8443/api",
+            ),
+            (
+                "https://3f0c8a52-1111-2222-3333-444455556666.loja.exemplo/",
+                "https://….loja.exemplo/",
+            ),
+            (
+                "https://loja-20261230.s3.us-east-1.nuvem.exemplo/a",
+                "https://….s3.us-east-1.nuvem.exemplo/a",
+            ),
+            (
+                "https://api.529.982.247-25.api1.loja.exemplo/a",
+                "https://api.….….….api1.loja.exemplo/a",
+            ),
+            (
+                "https://ec2-203-0-113-25.sa-east-1.compute.exemplo/a",
+                "https://….sa-east-1.compute.exemplo/a",
+            ),
+            ("https://10.20.30.40:3000/a", "https://10.20.30.40:3000/a"),
+        ] {
+            assert_eq!(show_address(url), shown, "{url}");
+        }
+    }
+
+    #[test]
+    fn a_route_keeps_its_words_and_its_version() {
+        for url in [
+            "https://loja.exemplo",
+            "https://loja.exemplo/",
+            "https://loja.exemplo//a//b/",
+            "http://192.168.0.10:8080/api/v1/usuarios",
+            "http://[::1]:3000/api",
+            "wss://loja.exemplo/ws",
+            "https://loja.exemplo/oauth2/token",
+            "https://loja.exemplo/api/v1.0/v2.10.3/v1beta1/v2alpha/v1rc2",
+            "https://loja.exemplo/_next/data/meus-pedidos.json",
+            "https://loja.exemplo/.well-known/openid-configuration",
+            "https://loja.exemplo/v1/accounts:lookup",
+            "https://loja.exemplo/usuarios/ana.exemplo/ana90",
+        ] {
+            assert_eq!(show_address(url), url);
+        }
+    }
+
+    #[test]
+    fn a_word_has_a_limit_of_letters_and_of_digits() {
+        let word = |letters: usize, digits: &str| format!("/{}{digits}", "a".repeat(letters));
+        for (path, is_shown) in [
+            (word(40, ""), true),
+            (word(41, ""), false),
+            (word(12, "123"), true),
+            (word(13, "1"), false),
+            (word(1, "1234"), false),
+            ("/v1234".to_owned(), false),
+            ("/v1.2.3.4".to_owned(), false),
+            ("/v1.".to_owned(), true),
+            ("/v1beta1234".to_owned(), false),
+            ("/v1gama1".to_owned(), false),
+            ("/7".to_owned(), false),
+            ("/2fa".to_owned(), false),
+        ] {
+            let shown = show_address(&path);
+            assert_eq!(shown == path, is_shown, "{path}");
+            assert_eq!(shown == "/…", !is_shown, "{path}");
+        }
+    }
+
+    #[test]
+    fn a_huge_address_is_cut_between_two_parts() {
+        let shown = show_address(&format!(
+            "https://loja.exemplo{}",
+            "/pedidos".repeat(100_000)
+        ));
+        assert!(shown.ends_with("/pedidos/…"), "{shown}");
+        assert!((280..=304).contains(&shown.len()), "{}", shown.len());
+        let host = show_address(&format!("https://{}/a", "a.".repeat(100_000)));
+        assert_eq!(host, "https://…/a");
+    }
+
+    #[test]
+    fn a_method_is_a_word_or_is_hidden() {
+        for (method, shown) in [
+            ("GET", "GET"),
+            ("PROPFIND", "PROPFIND"),
+            ("", "…"),
+            ("GET\u{1b}[2K", "…"),
+            ("ana@loja.exemplo", "…"),
+            ("ABCDEFGHIJKLMNOPQRSTU", "…"),
+        ] {
+            assert_eq!(show_method(method), shown);
+        }
+    }
+}

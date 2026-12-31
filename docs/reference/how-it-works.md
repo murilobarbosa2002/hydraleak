@@ -1,7 +1,7 @@
 # Como funciona
 
-O caminho de uma página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer. O que cada
-situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+O caminho de uma página ou de uma resposta até o achado, o que a ferramenta não vê e o que um resultado vazio quer
+dizer. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 ## O caminho de uma página
 
@@ -81,6 +81,96 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
 O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada framework está no
 [`README.md`](../../README.md#frameworks).
 
+## O caminho de uma resposta
+
+**Situação:** Existe
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#decisão)). Testado
+até 2026-12-30 com arquivos do Chrome 159 e do Firefox 162, com e sem janela ([o que foi
+testado](command-line.md#como-gravar-uma-navegação)).
+
+Um arquivo HAR é a navegação que a aba de rede do navegador gravou. O `--har` examina as respostas dele, uma por vez, e
+nenhum endereço do arquivo vira requisição:
+
+1. **Ler.** O programa guarda de cada resposta o corpo e o que ajuda a entendê-lo, como o método, o endereço, o status,
+   o tipo e o tamanho. Os cookies, o corpo das requisições e o valor dos cabeçalhos são pulados. A exceção é o
+   `Content-Length`, que mostra um corpo que se perdeu.
+2. **Reconhecer.** O começo do corpo decide antes do tipo que o servidor declarou: um JSON chamado de `text/html` é lido
+   como JSON. Há duas exceções. O que o servidor chama de imagem, fonte, áudio, vídeo, CSS ou JavaScript nunca é
+   examinado. E um formato sem leitor é reconhecido antes, quase sempre pelo tipo ou pelo endereço, e sai como não lido.
+3. **Examinar,** conforme a tabela abaixo.
+4. **Relatar.** Cada achado sai com o método, o endereço e a posição da resposta no arquivo, a contar de 1. Do endereço,
+   só sai o que parece rota, e o resto vira `…` ([o que sai de um endereço](output.md#o-que-sai-de-um-endereço)).
+
+| A resposta | O que o programa faz | Na conta final |
+| --- | --- | --- |
+| Uma página, ou um pedaço de HTML com um framework que o programa conhece | O mesmo que com uma [página salva](#o-caminho-de-uma-página) | Lida, em parte, não lida ou sem framework conhecido |
+| O JSON que o Inertia busca ao navegar, ou o `_payload.json` do Nuxt | Passa pelo leitor da página ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Lida, em parte ou não lida |
+| Outro JSON | Aplica as [regras](rules.md) a cada chave e a cada valor | Lida, ou não lida, se está cortado, tem um erro ou passa de 10 MiB |
+| Um texto de até 64 KiB que é inteiro um dado, como um JWT, um CPF ou um e-mail | Aplica as regras que olham o valor | Lida |
+| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha, reconhecido [pelo tipo](../framework-sources.md#o-que-o-navegador-busca-depois) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
+| Uma página, um JSON, um `text/plain`, um `application/octet-stream` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
+| CSV, XML, PDF, formulário, outro texto, JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo | Não examina | Não entra. A linha `não examinadas`, antes dela, diz quantas são de cada tipo |
+| Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |
+
+**Um pedaço de HTML com um framework não tem `</html>`,** mesmo inteiro. Ele sai como examinado em parte, com o aviso de
+que parece cortado, e sem achado o código é 2. O que veio foi todo examinado.
+
+Um arquivo cortado, com um erro no meio ou com mais de 512 MiB é examinado até ali, e conta como mais uma resposta não
+lida.
+
+### Uma navegação inteira
+
+O arquivo `loja.har` é inventado. Nele, alguém entra na loja e abre a tela de clientes, que só mostra o nome de cada
+um:
+
+| Posição | A resposta | O que acontece com ela |
+| --- | --- | --- |
+| 1 | A página `/clientes`, quase vazia, que monta a tela com o JavaScript | Sai como sem framework conhecido |
+| 2 e 3 | `/app.js` e `/logo.png` | Não são examinados. O JavaScript entra na conta por tipo, e a imagem, não |
+| 4 | `/locales/pt.json`, com `{"login":{"password":"Senha"}}` | É lida, e o rótulo é [calado](rules.md#as-regras-de-hoje) |
+| 5 | O login, que devolve `{"token":"t1-inventado"}` | O token é achado, e ali ele é [esperado](rules.md#como-conferir-um-achado). A senha digitada vai no corpo da requisição, que é pulado |
+| 6 e 7 | Duas páginas da lista de clientes, com 50 em cada uma, o CPF e o hash da senha | São 200 achados, que o `text` junta em duas linhas |
+| 8 | A mesma lista em CSV | Não é examinada, mesmo com um CPF dentro |
+
+```text
+$ hydraleak --har loja.har
+sem framework conhecido: resposta 1, GET https://loja.exemplo/clientes
+medium  token                JSON  resposta 5  POST https://api.loja.exemplo/v1/login  token
+medium  cpf-value            JSON  resposta 6  GET https://api.loja.exemplo/v1/lojas/…/clientes  data[0].document (100 lugares, em 2 respostas)
+high    password             JSON  resposta 6  GET https://api.loja.exemplo/v1/lojas/…/clientes  data[0].password (100 lugares, em 2 respostas)
+não examinadas: 1 de CSV, 1 de JavaScript
+5 respostas: 4 lidas, 0 em parte, 0 não lidas, 1 sem framework conhecido. 201 achados: 100 high, 101 medium
+```
+
+O conserto é na API: devolver de cada cliente só o que a tela usa.
+
+### O que falta no arquivo sem aviso
+
+O navegador não grava todos os corpos. O programa dá um deles como perdido quando o arquivo traz um sinal de que ele
+existia: um tamanho diferente de zero, um erro do navegador ou um `Content-Length` de mais de 32 bytes. O
+`net::ERR_ABORTED` não conta como sinal, porque o Chrome o grava também numa resposta inteira.
+
+**Sem sinal, o programa não avisa,** e a resposta não entra em nenhuma conta. É o que pode acontecer com estas, vistas
+em 2026-12-29 no Chrome 159 e no Firefox 162:
+
+- **Nos dois,** o corpo de um redirecionamento, que nunca é dado como perdido, mesmo com um sinal.
+- **No Chrome,** a resposta que a página pediu e nunca leu, a de outro site pedida com `no-cors`, a de um `prefetch`, um
+  CSV baixado e o que um SharedWorker pede.
+- **No Firefox,** o que o service worker busca sozinho.
+
+**Um pedido que ficou sem resposta também passa sem aviso.** O navegador o grava com o `status` 0, quando a rede falha
+ou o próprio navegador o barra, e o programa não o conta, mesmo que o erro esteja gravado. Se a chamada principal da API
+falhou, o código pode ser 0. Este comando mostra quais foram:
+
+```bash
+jq -r '.log.entries[] | select(.response.status == 0) | .request.url' sessao.har
+```
+
+O endereço sai inteiro, com o que vem depois do `?`: é [dado de terceiro](output.md#como-achar-a-resposta).
+
+Também não há aviso das páginas anteriores, se o navegador não estava configurado para mantê-las ([como
+gravar](command-line.md#como-gravar-uma-navegação)).
+
 ## Uma página examinada em parte
 
 **Situação:** Existe para os frameworks que o programa lê (ADR-0017, para [o
@@ -98,7 +188,8 @@ em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Nesses casos, o pro
 
 - diz que a página foi "examinada em parte" e mostra o nome, o endereço ou que ela parece cortada. No Next.js, o nome é
   sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço sai sem o que vem depois do `?`, que pode
-  levar um token;
+  levar um token. Se a página está num arquivo HAR, do endereço só sai [o que parece
+  rota](output.md#o-que-sai-de-um-endereço);
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -120,11 +211,46 @@ nenhuma busca traz o endereço do mesmo jeito, e sai em parte sem que falte nada
 
 ### Como ver o resto
 
+**Numa navegação gravada,** se a página terminou de carregar antes da exportação, o navegador já buscou o que faltava, e
+a resposta está no mesmo arquivo. O `--har` lê a do Inertia e a do Nuxt e completa a página com elas. Se vieram todos os
+dados que faltavam, a página conta como lida. Se faltou algum, a mensagem diz só o que faltou, como o `stats` deste
+exemplo:
+
+```text
+$ hydraleak --har conta.har
+examinada em parte: resposta 1, GET https://loja.exemplo/conta: o Inertia busca depois: stats
+medium  cpf-value            Inertia  resposta 2  GET https://loja.exemplo/conta  props.orders[0].document
+2 respostas: 1 lida, 1 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 medium
+```
+
+- **No Inertia, a resposta tem de ser da mesma página:** o mesmo site, o mesmo `component` e o mesmo `url`, com o nome
+  que faltava em `props`.
+- **No Nuxt, ela tem de vir do endereço que a página cita,** com o que vem depois do `?`, e ser a lista do Nuxt, com
+  `data`. Um erro do servidor nesse endereço não completa a página.
+- **Só vale o que vem depois da página no arquivo e pôde ser lido.** Um corpo perdido, um JSON cortado e uma resposta
+  com um payload daquele framework que não foi lido não completam nada. Uma que sai em parte por outro motivo, como a
+  falta do `</html>`, completa.
+- **Se a mesma página foi aberta duas vezes e o dado só veio na segunda, as duas contam como lidas.** O que a primeira
+  deixou de receber ninguém examinou. O mesmo vale para uma resposta que só traz um pedaço do dado, sem a página dizer
+  isso.
+- **A página continua em parte** se falta outra coisa, como o `</html>`, se ela espera um dado e também um pedaço dele,
+  como `auth` e `auth.notes`, ou se, somada às visitas anteriores que ainda esperam, ela passa de 100 nomes.
+- **Uma página em que um payload do mesmo framework não foi lido não espera.** Ela sai na hora, e a mensagem cita todos
+  os dados que ela deixou para depois, tenham vindo ou não. Se o que não foi lido é de outro framework, ela espera como
+  as outras, e continua não lida.
+- **A do Next.js com Pages Router é lida à parte,** e a do Livewire sai como não lida. Nos dois, a página continua
+  examinada em parte.
+
+O exemplo é inventado. As respostas de um Inertia e de um Nuxt de verdade foram conferidas fora do repositório, nos dois
+navegadores ([fontes](../framework-sources.md#o-que-o-navegador-busca-depois)). Os jeitos abaixo são para uma página
+salva.
+
 **Numa página que parece cortada,** salve-a de novo, com o `curl --fail`, e confira o código dele. Se ela está inteira,
 e o site só não escreve o `</html>`, o que veio foi todo examinado, e o código continua 2 se não houver achado.
 
-**No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço. Se a página tem uma query string,
-o arquivo pode depender dela: o endereço inteiro está no `data-src` da tag, no código-fonte.
+**No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço. Salvo sozinho, ele não serve de
+entrada. Se a página tem uma query string, o arquivo pode depender dela: o endereço inteiro está no `data-src` da tag,
+no código-fonte.
 
 **No Inertia,** salve a mesma URL, [do mesmo jeito](command-line.md#entrada), com um cabeçalho a mais, que traz o nome
 do componente da página:
@@ -167,7 +293,7 @@ curl --fail --silent --show-error --output pedido-inteiro.html https://loja.exem
   no caminho, e isso não foi testado.
 - **O segundo jeito pede outro endereço:** só o use se a sua autorização o inclui. O primeiro pede a mesma URL, mas
   aparece nos registros do site como um buscador.
-- **O JSON salvo não serve de entrada:** o `hydraleak` lê a página, e não o `.json`.
+- **O JSON salvo sozinho não serve de entrada:** o `hydraleak` lê uma página ou um arquivo HAR, e não o `.json`.
 - **Os dois fazem o servidor calcular os dados,** e ele pode guardar a página pronta no cache, para todos.
 - **Confira que `isFallback` é `false`** no arquivo novo. Um site na frente pode recusar o nome de um robô ou responder
   de outro jeito.
@@ -196,23 +322,24 @@ as mesmas opções, e não foi testado.
 **Situação:** Existe ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída),
 [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão),
-[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)). O `--format wlbr` ainda não tem
-código.
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md),
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) e
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado)). O
+`--format wlbr` ainda não tem código.
 
 | Fica de fora | Por quê | O que fazer |
 | --- | --- | --- |
-| Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página. O arquivo de dados, leia à mão |
-| O dado que a página busca depois, numa API | Ele não está no HTML | Leia a resposta da API com outra ferramenta |
+| Uma página que você não passou, ou um arquivo que ela só aponta | O programa não segue links, não adivinha caminhos e não busca o que está na página | Passe também a outra página, ou [grave a navegação](command-line.md#como-gravar-uma-navegação) e use o `--har`, que lê o que o navegador buscou |
+| Numa página salva, o dado que ela busca depois, numa API | Ele não está no HTML | [Grave a navegação](command-line.md#como-gravar-uma-navegação) e use o `--har` |
 | Um dado opcional do Inertia, de `Inertia::optional()` | A página não diz que ele existe, e o programa não tem como avisar | [Salve a página com o cabeçalho a mais](#como-ver-o-resto), que o traz |
-| O que uma ilha do Livewire 4 com `lazy` ou `defer`, ou um `wire:init`, busca depois | A página não diz se chega um dado novo, e sai como lida | Leia na aba de rede do navegador a resposta da requisição `update` do Livewire |
-| No Nuxt, o que o navegador busca depois: tudo numa rota com `ssr: false`, e um `useFetch` com `server: false` | A página sai como lida. Com `ssr: false`, a tag só diz `data-ssr="false"`. Com `server: false`, o nome da busca fica em `_errors`, também quando nada falta | Leia a resposta da API com outra ferramenta |
+| O que uma ilha do Livewire 4 com `lazy` ou `defer`, ou um `wire:init`, busca depois | A página não diz se chega um dado novo, e sai como lida | Leia na aba de rede do navegador a resposta da requisição `update` do Livewire. O `--har` só diz que ela existe |
+| No Nuxt, o que o navegador busca depois: tudo numa rota com `ssr: false`, e um `useFetch` com `server: false` | A página sai como lida. Com `ssr: false`, a tag só diz `data-ssr="false"`. Com `server: false`, o nome da busca fica em `_errors`, também quando nada falta | [Grave a navegação](command-line.md#como-gravar-uma-navegação) e use o `--har` |
 | No Nuxt, o segundo lugar em que um mesmo objeto aparece | Ele sai uma vez, no caminho mais curto ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt)) | Depois do conserto, rode de novo |
 | No Nuxt 3.5.0 à 3.9.1, as propriedades de um `slot` num componente de servidor | Elas ficam num atributo do HTML, `nuxt-ssr-slot-data`, fora do payload | Leia o atributo no código-fonte |
-| Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | Leia a resposta da API com outra ferramenta |
+| Os dados de uma página estática do Next.js, que busca tudo numa API | A página não diz que faltam dados, e sai como lida | [Grave a navegação](command-line.md#como-gravar-uma-navegação) e use o `--har` |
 | Que a página é a que você queria | Uma página de erro do Next.js, como a 404, tem payload e sai como lida | Salve com `curl --fail`, que recusa uma resposta com erro |
 | Os dados depois de alguns desenhos em SVG: com uma tag sem fechar ou fora de ordem, ou com um `</svg>` escrito dentro de um texto | O programa não monta a página como o navegador, e ela pode sair como sem framework conhecido | Leia as mensagens de cada página, mesmo com o código 0 |
-| Um JSON guardado como texto dentro do payload, menos os dois que o próprio Nuxt escreve assim | Para as regras, ele é um texto só | Leia o payload à mão |
+| Um JSON guardado como texto dentro do payload ou da resposta de uma API, menos os dois que o próprio Nuxt escreve assim | Para as regras, ele é um texto só | Leia o payload ou a resposta à mão |
 | O resto do HTML: o texto da tela, os comentários e os outros scripts | Só o payload de hidratação é examinado | Leia o código-fonte da página |
 | Na v0.1, uma página do Next.js com App Router | O leitor do payload RSC está planejado para a v0.2 | Leia o payload à mão. A página sai como não lida, e o [código](command-line.md#códigos-de-saída) é 2 se nenhuma outra tiver achado. Com `--format wlbr`, é sempre 2 |
 | A página de um framework que a ferramenta conhece e ainda não lê | Falta o extrator dele | Leia o payload à mão. A página sai como não lida, com o mesmo código da linha anterior ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)) |
@@ -220,26 +347,53 @@ código.
 | O que viria depois do corte, numa página cortada que tem um `</html>` antes do corte, como num script, num comentário ou no `srcdoc` de um `<iframe>`, ou que foi salva por um navegador | O programa procura a tag no texto da página, e a toma pelo fim. O navegador escreve a que falta | Salve a página de novo, com o `curl --fail`, e confira o código dele |
 | Um nome de chave ou um formato que nenhuma regra conhece | Uma regra só acha o que alguém escreveu nela | Leia você o payload das páginas mais importantes |
 | Um dado que é só uma parte do nome de uma chave, como em `pedidos de ana@loja.exemplo` | Uma regra que olha o valor só acha um nome que tenha a forma inteira ([regras](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
-| Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors` | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
+| Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors`, num arquivo de tradução ou na resposta a um formulário recusado | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
 | No Livewire, um dado usado como nome, como um e-mail no `wire:key` de um componente filho, e a chave de um model com a opção `legacy_model_binding` | Os nomes do `memo` dariam achados falsos, e a chave se perde com o tipo do valor ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia o `wire:snapshot` à mão |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 
+**Num arquivo HAR,** além do que está na tabela, fica de fora:
+
+| Fica de fora | Por quê | O que fazer |
+| --- | --- | --- |
+| Uma tela que você não abriu, ou o que só outra conta recebe | O arquivo só tem as respostas daquela navegação | Abra cada tela do teste antes de exportar, e grave de novo com cada conta |
+| Um corpo que se perdeu sem deixar sinal | [O navegador não o gravou](#o-que-falta-no-arquivo-sem-aviso) | Salve a resposta com o `curl`, se a sua autorização inclui o endereço, e leia-a à mão |
+| O dado que vai num CSV, num PDF, numa mensagem de WebSocket ou em outro tipo que o programa não examina | Falta um leitor para cada um | Veja na linha `não examinadas` que tipos há, e procure-os no arquivo |
+| A resposta num formato conhecido e sem leitor, como o `update` do Livewire | Falta o leitor dele | Leia à mão a resposta da posição que a mensagem diz |
+| O que o navegador mandou, como um token no endereço ou a senha digitada, e os cookies e os cabeçalhos | As regras só olham o corpo da resposta | Leia-os na aba de rede |
+
 ## O que um resultado vazio quer dizer
 
 **Situação:** Existe para as páginas salvas
-([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
+([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída))
+e para um arquivo HAR
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
 
 **Olhe o [código de saída](command-line.md#códigos-de-saída) antes.** Sem nenhum achado, ele é 0 ou 2:
 
-- **O 0 não prova que a página é segura.** Vale para o que foi lido, com as regras daquela versão, e tudo o que está na
-  tabela anterior continua de fora.
+- **O 0 não prova que a página é segura.** Vale para o que foi lido, com as regras daquela versão, e tudo o que está nas
+  tabelas anteriores continua de fora.
 - **O 0 numa lista não diz que todas as páginas foram lidas.** Uma página sem framework conhecido não muda o código, se
   ela tem `</html>`, mesmo num comentário, num script ou num `srcdoc`, e outra foi lida. Como ter certeza de cada uma
   está em [saída](output.md#o-formato-jsonl).
+- **O 0 num arquivo HAR não diz que todas as respostas foram examinadas.** Um CSV, uma página sem framework conhecido e
+  um corpo [perdido sem aviso](#o-que-falta-no-arquivo-sem-aviso) não mudam o código. O comando abaixo sai com 0, e o
+  CSV do arquivo tem um CPF:
+
+  ```text
+  $ hydraleak --har relatorio.har
+  sem framework conhecido: resposta 1, GET https://loja.exemplo/
+  não examinadas: 1 de CSV
+  2 respostas: 1 lida, 0 em parte, 0 não lidas, 1 sem framework conhecido. 0 achados
+  ```
+
+- **O 0 num arquivo HAR não diz que cada visita a uma página foi examinada inteira.** O dado que veio numa visita
+  completa também a outra, à mesma página ([quando](#como-ver-o-resto)).
+
 - **O 0 não diz que a página era a que você queria.** Se a sessão venceu e o servidor mandou a tela de login, o 0 é
-  dela.
+  dela. Num arquivo HAR, um JSON de erro, como o de uma 401, também conta como resposta lida.
 - **Com `--format wlbr`, o 0 não diz que não há achado.** Esse formato não mostra os achados, e um achado não muda o
   código. Para saber se há achado, use `text` ou `jsonl`.
-- **O 2 nunca é uma página limpa.** Trate-o como um teste que não terminou.
+- **O 2 nunca é uma página limpa.** Trate-o como um teste que não terminou. Num arquivo HAR, basta uma resposta não lida
+  ou examinada em parte.

@@ -2,15 +2,16 @@
 
 Este documento diz em que condições o `hydraleak` pode ser usado, o que a lei diz sobre os dados que ele mostra e o que o projeto distribui. É a leitura do projeto, e não um parecer jurídico. Nenhum advogado foi consultado.
 
-O programa examina páginas salvas, e ainda não baixa nenhuma. O que está abaixo sobre requisições e páginas baixadas descreve o que está planejado.
+O programa examina páginas salvas e navegações gravadas pelo navegador num arquivo HAR, e ainda não baixa nenhuma página. O que está abaixo sobre requisições e páginas baixadas descreve o que está planejado.
 
 ## Uso permitido
 
 **Só em sistema próprio ou com autorização por escrito.** Uma página pública não é uma autorização: o fato de qualquer navegador abrir a URL não diz que o dono aceita um teste nela.
 
 - **A autorização é de quem roda.** O programa não confere se ela existe nem o que ela cobre. Antes de começar, confira se a autorização inclui cada endereço da entrada, as contas usadas e o que fazer com um dado pessoal que aparecer.
-- **O `hydraleak` só requisita as URLs que recebe,** sem crawling e sem varredura em massa ([ADR-0016](adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Isso limita o alcance e não substitui a autorização.
-- **Achar não autoriza a usar.** Uma senha, um token ou uma conta que apareça na página não é usado para entrar no sistema, a não ser que a autorização diga isso.
+- **Numa navegação gravada, a autorização precisa cobrir cada site do arquivo.** Um arquivo HAR traz as respostas de todos os que a aba abriu, como o de um pagamento, e o `--har` examina todas: nenhuma opção escolhe um site só. Grave só o que a autorização cobre.
+- **O `hydraleak` só requisita as URLs que recebe,** sem crawling e sem varredura em massa ([ADR-0016](adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Isso limita o alcance e não substitui a autorização. Com `--html` e com `--har`, ele não requisita nada: nenhum endereço do arquivo vira requisição ([ADR-0022](adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-arquivo)).
+- **Achar não autoriza a usar.** Uma senha, um token ou uma conta que apareça na página ou numa resposta gravada não é usado para entrar no sistema, a não ser que a autorização diga isso.
 - **O achado é contado a quem é dono do sistema,** pelo canal combinado, e não em público. As issues deste repositório são públicas e não servem para isso ([privacidade](contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 
 O aviso para quem usa está no [README](../README.md).
@@ -33,13 +34,14 @@ Fonte: a [versão compilada do Planalto](https://www.planalto.gov.br/ccivil_03/_
 
 ### As páginas baixadas e os achados
 
-1. **Quem roda o `hydraleak` contra uma página com dado de pessoas trata esses dados,** na própria máquina: a ferramenta baixa a página, ou lê a que já foi salva, examina o payload e aponta onde está um CPF ou um e-mail. A finalidade, a autorização e a guarda são de quem testa.
-2. **Um dado exposto por engano num payload não foi tornado público pelo titular.** Quem o pôs na página foi o site. Por isso o projeto não conta com a dispensa do art. 7º, §4º, para esse dado, e não concluiu qual hipótese do art. 7º vale para cada teste: isso depende do contrato e do caso.
-3. **O achado sem o valor ainda pede cuidado.** A saída diz o arquivo (e, no plano, a URL), o framework, o caminho da chave, a regra e a severidade, e não traz o valor achado nessa lista. O formato `wlbr` traz só rotas e nomes de campo. O programa troca o nome de chave que reconhece como um dado, e não reconhece todos. A URL, a rota e o caminho da chave podem conter, eles mesmos, um dado de uma pessoa, e apontam onde ler o resto.
+1. **Quem roda o `hydraleak` contra uma página ou uma navegação gravada com dado de pessoas trata esses dados,** na própria máquina: a ferramenta baixa a página, ou lê o arquivo que já foi salvo, examina os dados e aponta onde está um CPF ou um e-mail. A finalidade, a autorização e a guarda são de quem testa.
+2. **Um dado exposto por engano num payload ou numa resposta não foi tornado público pelo titular.** Quem o pôs ali foi o site. Por isso o projeto não conta com a dispensa do art. 7º, §4º, para esse dado, e não concluiu qual hipótese do art. 7º vale para cada teste: isso depende do contrato e do caso.
+3. **O achado sem o valor ainda pede cuidado.** A saída diz o arquivo (e, no plano, a URL), o framework, o caminho da chave, a regra e a severidade, e não traz o valor achado nessa lista. Com `--har`, ela diz também o método, o endereço e a posição de cada resposta. Do endereço, só saem o host e o que parece rota, e um nome que parece palavra, como `ana.exemplo`, ainda passa. O formato `wlbr` traz só rotas e nomes de campo. O programa troca o nome de chave que reconhece como um dado, e não reconhece todos. A URL, a rota e o caminho da chave podem conter, eles mesmos, um dado de uma pessoa, e apontam onde ler o resto.
 4. **A página inteira traz mais que o achado.** Quem a guarda fica com todos os dados dela, inclusive os que nenhuma regra apontou. Guarde só o que o relatório do teste precisa, e apague o resto no prazo combinado com o dono do sistema.
-5. **Tirar o nome não basta para publicar.** O projeto trata um achado ou um HTML de site real como dado de terceiro mesmo depois de anonimizado, porque a estrutura da página e os nomes das chaves podem dizer de que sistema ele veio, e a anonimização pode ser revertida. Essa regra é do projeto, mais dura que o art. 12.
-6. **O aviso do art. 48 sobre o site testado** é do controlador dos dados, que é quem decide sobre eles (art. 5º, VI). Quem testa conta o achado ao dono do sistema, para ele avaliar. O projeto não concluiu se um dado exposto num payload é sempre um incidente do art. 48.
-7. **Um dado real que entre neste repositório** segue outro caminho, que está em [privacidade](contributing/privacy.md#avisar-a-pessoa-a-autoridade-ou-o-cliente). O projeto não concluiu se quem o mantém é o controlador desse dado.
+5. **Um arquivo HAR traz mais que a página.** Ele leva todas as respostas da navegação, de todos os sites que a aba abriu, e pode levar os cookies e a senha digitada no login. Quem o recebe pode entrar na conta de quem gravou: não o envie a ninguém, e apague-o no mesmo prazo.
+6. **Tirar o nome não basta para publicar.** O projeto trata um achado, um HTML ou um HAR de site real como dado de terceiro mesmo depois de anonimizado, porque a estrutura da página ou da resposta e os nomes das chaves podem dizer de que sistema ele veio, e a anonimização pode ser revertida. Essa regra é do projeto, mais dura que o art. 12.
+7. **O aviso do art. 48 sobre o site testado** é do controlador dos dados, que é quem decide sobre eles (art. 5º, VI). Quem testa conta o achado ao dono do sistema, para ele avaliar. O projeto não concluiu se um dado exposto num payload ou numa resposta é sempre um incidente do art. 48.
+8. **Um dado real que entre neste repositório** segue outro caminho, que está em [privacidade](contributing/privacy.md#avisar-a-pessoa-a-autoridade-ou-o-cliente). O projeto não concluiu se quem o mantém é o controlador desse dado.
 
 ## Licença do projeto
 

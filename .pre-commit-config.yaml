@@ -64,11 +64,11 @@ repos:
         pass_filenames: false
 
       - id: block-raw-data
-        name: bloquear as pastas data/ e findings/, de uso local
-        description: Arquivos em data/ e findings/ nunca entram no Git (podem conter dado pessoal ou de um teste real).
+        name: bloquear data/, findings/ e arquivos HAR, de uso local
+        description: Eles nunca entram no Git. Podem ter dado pessoal ou de um teste real, e um HAR pode levar senhas e cookies.
         language: fail
-        entry: "data/ e findings/ são de uso local e não podem ser commitadas. Remova do stage: git restore --staged <arquivo>"
-        files: ^(data|findings)/
+        entry: "data/, findings/ e arquivos HAR são de uso local e não podem ser commitados. Remova do stage: git restore --staged <arquivo>"
+        files: ^(data|findings)/|\.[zZ]?[hH][aA][rR][pP]?([^a-zA-Z0-9]|$)
 
       - id: block-client-terms
         name: bloquear nomes de clientes (lista local em .git/blocked-clients.txt)
@@ -114,8 +114,9 @@ repos:
         language: python
         additional_dependencies: [pytest]
         entry: pytest -q scripts
-        # Um teste lê os labs: nenhum pode ouvir fora de 127.0.0.1. Outro compara a versão do gitleaks daqui com a do CI.
-        files: ^(scripts|labs)/|^\.pre-commit-config\.yaml$|^\.github/workflows/ci\.yml$
+        # Um teste lê os labs: nenhum pode ouvir fora de 127.0.0.1. Outro compara a versão do gitleaks daqui com a do CI,
+        # e um terceiro confere o que o .gitignore ignora.
+        files: ^(scripts|labs)/|^\.pre-commit-config\.yaml$|^\.gitignore$|^\.github/workflows/ci\.yml$
         pass_filenames: false
 
       - id: check-commit-message

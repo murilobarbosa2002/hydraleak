@@ -10,7 +10,8 @@ conta como não lida. Emendado (2026-12-29): uma página com um componente do Li
 examinada em parte, e também uma página reconhecida que parece cortada. No mesmo dia: a página do Nuxt que só traz o
 endereço dos dados passa a existir, com o endereço sem a query string, e o nome mostrado pode ter até 500 bytes. Ainda
 no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada página e um resumo no fim. Emendado
-(2026-12-30): o nome e o endereço dos dados que faltam saem sem o que parece um dado.
+(2026-12-30): o nome e o endereço dos dados que faltam saem sem o que parece um dado. No mesmo dia: entra a segunda
+entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-gravada).
 
 ## Contexto
 
@@ -65,18 +66,34 @@ O erro mais caro é uma página que ninguém examinou passar por limpa. Três ca
 
 ## Decisão
 
-**Em código, hoje, estão o `--html` e os formatos `text` e `jsonl`.** A página examinada em parte existe para todos os
-frameworks lidos. A lista de URLs, o formato `wlbr` e a indicação da lista do `wordlists-pt-br` não têm código.
+**Em código, hoje, estão o `--html`, o `--har` e os formatos `text` e `jsonl`.** A página examinada em parte existe para
+todos os frameworks lidos. A lista de URLs, o formato `wlbr` e a indicação da lista do `wordlists-pt-br` não têm código.
 
 ### A página salva
 
 - **`hydraleak --html pagina.html` examina uma página salva.** A opção aceita um ou mais arquivos, e `-` é a entrada
   padrão.
-- **Sem `--html`, a entrada padrão é a lista de URLs,** uma por linha.
+- **Sem `--html` nem `--har`, a entrada padrão é a lista de URLs,** uma por linha.
 - **Com `--html`, o programa não usa a rede.** Uma URL no lugar do arquivo é uso errado, e a mensagem não a repete.
 - **A página é lida em UTF-8, ou em UTF-16 se o arquivo traz a marca dele (BOM),** como o que o `>` do Windows
   PowerShell 5.1 grava. Um byte inválido vira U+FFFD, e a leitura continua.
 - **Uma página com mais de 50 MiB não é lida.** O número é uma escolha.
+
+### A navegação gravada
+
+O `hydraleak --har sessao.har` examina as respostas de um ou mais arquivos HAR, e `-` é a entrada padrão. O que ele lê
+de um arquivo e o que mostra estão no
+[ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md). Aqui está o que vale na
+entrada e no código de saída:
+
+- **O `--html` e o `--har` não vão no mesmo comando.** Os dois juntos são uso errado, e também uma URL no lugar do
+  arquivo. Um HAR passado ao `--html` conta como não lido, e a mensagem manda usar o `--har`.
+- **Cada resposta examinada vale como uma página,** nas contas e no código. Uma que se perdeu, uma cortada e uma de um
+  formato sem leitor valem como uma página não lida.
+- **Um problema do arquivo inteiro vale como mais uma página não lida:** ele não abriu, não é um HAR, está cortado, tem
+  um erro, passa de 512 MiB ou não trouxe nada para examinar. Um HAR só com CSV e imagens dá `2`.
+- **O que não é examinado não muda o código.** Um CSV, um PDF e um JavaScript são contados por tipo, antes da linha
+  final. Uma imagem, nem isso.
 
 ### Os formatos
 
@@ -95,17 +112,23 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 - **No `text`, cada achado é uma linha na saída padrão:** a severidade, a regra, o framework, o arquivo e o caminho. O
   caminho vem por último, sem alinhar nada depois dele, porque o site escolhe o tamanho. Uma linha final conta as
   páginas lidas, as examinadas em parte, as não lidas, as sem framework conhecido e os achados, também quando a conta é
-  zero. O resto vai para a saída de erro.
+  zero. O resto vai para a saída de erro. Com o `--har`, saem a posição da resposta, o método e o endereço no lugar do
+  arquivo, que só aparece se há mais de um. Ali, [uma linha pode valer por vários
+  achados](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 - **O `jsonl` tem três tipos de linha,** no campo `type`: `finding`, um achado; `page`, uma página, depois dos achados
   dela; e `summary`, a última, com as contas, a versão do programa e o número do formato. Os campos estão na [página da
   saída](../reference/output.md#o-formato-jsonl).
+- **Com o `--har`, `finding` e `page` ganham `method`, `url` e `entry`,** a posição da resposta no arquivo, e o
+  `summary` ganha `not_examined`, com a conta por tipo do que não foi examinado. O `framework` de um JSON comum é
+  `json`. Uma resposta e um arquivo têm motivos próprios, como `body-lost` e `har-cut`, e a linha `page` do arquivo
+  inteiro não tem os três campos da resposta. Com o `--html`, nenhum desses campos existe.
 - **Toda página tem uma linha no `jsonl`,** também a que foi lida sem achado e a sem framework conhecido. O arquivo
   cresce: em mil páginas quase todas limpas, 104 KB no lugar de 38.
 - **Sem a linha de resumo, o arquivo está cortado.** Um processo que morre entre duas páginas deixa só linhas inteiras,
   e o código `1` também sai quando a escrita falha.
 - **Os motivos, os frameworks e as situações são códigos fixos, em inglês,** e nenhuma frase feita para uma pessoa entra
-  no JSON. Um caminho que falta é `null`, e um motivo só traz os campos que usa. As mensagens continuam na saída de
-  erro, iguais nos dois formatos.
+  no JSON. Um caminho que falta é `null`, como um método ou um endereço que o HAR não traz, e um motivo só traz os
+  campos que usa. As mensagens continuam na saída de erro, iguais nos dois formatos.
 - **O `jsonl` só tem ASCII.** O resto sai com o escape do próprio JSON: um caractere da página que o terminal obedeceria
   não chega a ele, e o Windows PowerShell 5.1 não troca um acento ao gravar. O que se perde: um `grep` por `usuário` não
   acha nada.
@@ -151,7 +174,8 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 - **Ela sai como "examinada em parte",** com o endereço. O que veio no HTML é examinado como em qualquer página.
 - **O endereço sai sem o que vem depois do `?`.** O Nuxt copia para ele a query string da página, que pode levar um
   token, e a mensagem vai para o log do CI. O que se perde: quem quer ler o arquivo de uma página com query string pega
-  o endereço inteiro no código-fonte.
+  o endereço inteiro no código-fonte. Com o `--har`, dele só sai [o que parece
+  rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 - **O código é `2` se não houver achado.**
 - **O programa nunca busca esse endereço.** Quem escolhe o que é requisitado é quem testa.
 - **Se o HTML traz os dados e também o endereço,** nada falta, e a página conta como lida. Nenhuma versão lida do Nuxt
@@ -202,12 +226,15 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
 - **O `1` não diz se algo também falhou.** Quem precisa saber lê as mensagens ou o resumo do `jsonl`.
 - **Uma página do Inertia que busca dados depois nunca sai com `0`.** Quem a salva com um cabeçalho a mais recebe os
   dados no HTML, e o código volta a valer ([como ver o resto](../reference/how-it-works.md#como-ver-o-resto)). A exceção
-  é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado.
+  é um dado com `rescue` que falhou no servidor: ele não vem, e o código continua `2` se não houver achado. Numa
+  navegação gravada, ela conta como lida se a resposta que traz os dados está no arquivo
+  ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado)).
 - **Uma página de espera do Next.js também nunca sai com `0`.** Uma página estática que busca tudo numa API sai: ela não
   diz que falta algo.
 - **Uma página do Nuxt sem os dados nunca sai com `0`,** e o CI de um site pré-renderizado fica vermelho mesmo sem
   vazamento. Uma rota `swr` sem nenhuma busca também traz o endereço, e sai em parte sem que falte nada. Passar ao
-  programa um `_payload.json` já salvo não está decidido.
+  `--html` um `_payload.json` já salvo não está decidido. Numa navegação gravada, ele é examinado, e a página
+  que o espera [conta como lida](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado).
 - **O HTML permite omitir o `</html>`.** Uma página completa e sem essa tag sai com `2` se não houver achado, e também
   um pedaço de página salvo à mão ou um arquivo que não é HTML, como um JSON. Em 2026-12-29, de 218 projetos públicos no
   GitHub com Livewire ou Inertia, um tinha páginas sem a tag. O Next.js ficou fora dessa conta. Um `</html>` em qualquer
@@ -223,8 +250,8 @@ aberto](0016-hydraleak-only-requests-the-urls-it-receives.md#em-aberto-redirecio
   não reconhecida pode estar na mesma lista.
 - **Que o arquivo é o que o servidor mandou.** O "salvar como" do navegador grava a página depois que o JavaScript
   rodou, e o payload pode ter mudado ou sumido. O programa não percebe a diferença. O `curl` grava a resposta como veio.
-- **Que o `--html` continue sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem confere é a revisão
-  e um teste: um servidor citado na página não recebe conexão.
+- **Que o `--html` e o `--har` continuem sem rede.** O `clippy` só recusa a rede na biblioteca. No programa, quem
+  confere é a revisão e um teste de cada opção: um servidor citado na página ou no HAR não recebe conexão.
 - **Que todo dado fora do HTML seja notado.** O aviso depende de a página dizer que falta algo. Um dado opcional do
   Inertia, sozinho, não deixa nome nenhum nela.
 

@@ -1,81 +1,24 @@
+mod running;
+
 use std::fs;
 use std::io::{ErrorKind, Read};
 use std::net::TcpListener;
-use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use assert_cmd::cargo_bin_cmd;
 use serde_json::{Value, json};
+
+use running::{Answer, folder_of, folder_with, read_json_lines, run};
 
 const CLEAN: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{}}</script></html>"#;
 const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"password":"valor-ficticio"}}</script></html>"#;
 const CUT: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"a":"valor-ficticio"#;
 
-const MOST_TIME: Duration = Duration::from_secs(60);
-
-struct Answer {
-    code: Option<i32>,
-    results: String,
-    messages: String,
-}
-
-struct Folder(PathBuf);
-
-impl Deref for Folder {
-    type Target = Path;
-
-    fn deref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for Folder {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
-    }
-}
-
-fn folder_of(test: &str) -> Folder {
-    let of_this_run = format!("{test}-{}", process::id());
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(of_this_run);
-    fs::create_dir_all(&folder).unwrap();
-    Folder(folder)
-}
-
-fn folder_with(test: &str, pages: &[(&str, &[u8])]) -> Folder {
-    let folder = folder_of(test);
-    for (name, page) in pages {
-        fs::write(folder.join(name), page).unwrap();
-    }
-    folder
-}
-
 fn examine_with_input(folder: &Path, pages: &[&str], input: &[u8]) -> Answer {
     run(folder, &[&["--html"], pages].concat(), input)
-}
-
-fn run(folder: &Path, arguments: &[&str], input: &[u8]) -> Answer {
-    let start = Instant::now();
-    let output = cargo_bin_cmd!("hydraleak")
-        .current_dir(folder)
-        .args(arguments)
-        .write_stdin(input)
-        .timeout(MOST_TIME)
-        .output()
-        .unwrap();
-    assert!(
-        start.elapsed() < MOST_TIME,
-        "o programa passou do limite de tempo do teste, de {MOST_TIME:?}"
-    );
-    Answer {
-        code: output.status.code(),
-        results: String::from_utf8(output.stdout).unwrap(),
-        messages: String::from_utf8(output.stderr).unwrap(),
-    }
 }
 
 fn examine(folder: &Path, pages: &[&str]) -> Answer {
@@ -88,13 +31,6 @@ fn examine_as_json_lines(folder: &Path, pages: &[&str]) -> Answer {
         &[&["--format", "jsonl", "--html"], pages].concat(),
         b"",
     )
-}
-
-fn read_json_lines(results: &str) -> Vec<Value> {
-    results
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect()
 }
 
 fn lab_pages() -> PathBuf {

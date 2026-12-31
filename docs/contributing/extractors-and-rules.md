@@ -7,7 +7,7 @@ e aponta para cá.
 
 **Hoje existem os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,** cada um com o
 lab e as páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os
-dois, com `--html`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
+dois, com `--html` e com `--har`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
 exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
@@ -18,7 +18,7 @@ exemplos são inventados.
 | `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
 | `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
 | Um arquivo Rust por framework, na biblioteca, como `crates/hydraleak/src/inertia.rs` | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
-| [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados no HTML, com a fonte oficial e a data. Esta página já existe |
+| [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados, no HTML ou numa resposta que o navegador busca depois, com a fonte oficial e a data |
 
 **Nunca edite um HTML de `testdata/` à mão.** Mude o app em `labs/` e salve a página de novo. Um HTML ajustado para o
 teste passar prova só que o extrator lê o que foi escrito para ele. O caso que nenhum app produz, como um HTML cortado
@@ -29,10 +29,10 @@ no meio, fica escrito no próprio teste, ou vem do [fuzzing](testing.md#fuzzing)
 A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda, e só então o extrator é escrito.
 
 1. **Abra a issue** com o modelo `.github/ISSUE_TEMPLATE/new-framework.yml`, que serve também para uma regra.
-2. **Ache a fonte oficial.** A documentação do framework ou o código-fonte dele têm de dizer onde os dados ficam no HTML
-   e em que versão. Registre em [`framework-sources.md`](../framework-sources.md) o link e a data da consulta. Se a
-   fonte não diz, escreva "a confirmar" e pare: um extrator feito de memória acha o payload de uma versão que ninguém
-   conferiu.
+2. **Ache a fonte oficial.** A documentação do framework ou o código-fonte dele têm de dizer onde os dados ficam, no
+   HTML ou na resposta que o navegador busca depois, e em que versão. Registre em
+   [`framework-sources.md`](../framework-sources.md) o link e a data da consulta. Se a fonte não diz, escreva "a
+   confirmar" e pare: um extrator feito de memória acha o payload de uma versão que ninguém conferiu.
 3. **Faça o app mínimo em `labs/<framework>/`,** com Docker Compose ouvindo só em `127.0.0.1` e com a versão do
    framework fixada. Ele tem duas páginas:
    - **uma que vaza:** passa um objeto de usuário inteiro para a página, com hash de senha e token fictícios;
@@ -57,7 +57,12 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    cortada. Um payload em JSON é lido com um `JsonReader`, de `json_reader.rs`, um só para a página inteira: ele tem o
    limite de tamanho e diz por que a leitura falhou. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao
    `enum` `Framework` e à lista `ALL`, em `framework.rs`. O `id` dele, que sai no `jsonl`, é o nome da pasta em
-   `testdata/`: um teste confere.
+   `testdata/`: um teste confere. Se o framework busca os dados depois num formato próprio, como o `_payload.json` do
+   Nuxt, o arquivo dele reconhece e lê também essa resposta, e `examine_json`, em `response.rs`, a manda para lá. Sem
+   um leitor, ela tem de continuar saindo como não lida. Se `media_type.rs` já a reconhece, dê a ela uma variante própria
+   em `UnreadFormat`, como a `LivewireUpdate`, em vez de apagar a linha: lida como um JSON comum, ela passaria por limpa
+   ou daria o achado com o caminho errado. Diga também, em `later_data.rs`, que resposta de um arquivo HAR completa a
+   página: sem isso, ela continua em parte.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em
@@ -79,6 +84,7 @@ framework manda. O HTML vai com o extrator: um teste recusa uma pasta de `testda
 | Um payload que o extrator monta, como a lista do Nuxt | Um ciclo, uma citação que dobra a cada nível, uma posição que não existe e um texto longo citado muitas vezes terminam logo. O que foi montado sai, e a falha sai ao lado |
 | Uma página que não traz um dado que ela cita | O nome sai com o payload, em `left_out`, no conjunto do que a página busca depois ou no do que falhou no servidor, e os dados que vieram continuam lá. Sem nenhum nome, os conjuntos saem vazios |
 | Uma lista de nomes que o framework usa para si, como o `deferredProps` do Inertia | Um grupo chamado `password` não é um achado. Dentro de `props`, a mesma chave é dado da aplicação, e fica |
+| A resposta que o navegador busca depois, se há leitor para ela | Ela dá os mesmos achados da página, com os mesmos caminhos. Está em `response.rs` |
 | Uma página sem dados | O payload sai vazio, e não é uma falha. No Laravel, um `props` vazio sai como `[]`, e não como `{}` |
 | Entrada qualquer, por [fuzzing](testing.md#fuzzing) (planejado) | Nenhum HTML derruba a ferramenta |
 
@@ -202,6 +208,7 @@ Nem em `testdata/`, nem em `labs/`, nem em `rules/`, nem num teste, numa issue o
 
 - **O HTML de um site real,** inteiro ou em parte, **nem anonimizado.** O dado que ninguém viu está no payload, e uma
   chave esquecida basta.
+- **Um arquivo HAR,** nem o de um app de `labs/` ([privacidade](privacy.md#dado-pessoal)).
 - **A saída do `hydraleak` contra um site real:** a URL, o caminho da chave ou o valor.
 - Nome de cliente, de empresa ou de pessoa, domínio, IP ou rota de um sistema real, e um nome de chave que só se conhece
   por causa de um teste.

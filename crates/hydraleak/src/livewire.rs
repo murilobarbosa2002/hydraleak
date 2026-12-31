@@ -6,6 +6,8 @@ use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::html_pieces::{Piece, Tag, read_pieces};
 use crate::json_reader::JsonReader;
 
+const COMPONENTS: &str = "components";
+const SNAPSHOT: &str = "snapshot";
 const MARK: &str = "wire:snapshot";
 const EFFECTS_MARK: &str = "wire:effects";
 const ATTRIBUTES_THAT_LOAD_LATER: [&str; 2] = ["x-intersect", "x-init"];
@@ -98,6 +100,13 @@ fn read_json(text: &str, json: &mut JsonReader) -> Result<Value, Unreadable> {
     json.read(text)
 }
 
+pub fn is_an_update(content: &Value) -> bool {
+    content[COMPONENTS].as_array().is_some_and(|components| {
+        let has_a_snapshot = |component: &Value| component[SNAPSHOT].is_string();
+        !components.is_empty() && components.iter().all(has_a_snapshot)
+    })
+}
+
 fn read_component(snapshot: Value, effects: Option<Value>) -> Reading {
     let mut payload = read_snapshot(snapshot, WHERE_THE_DATA_STARTS)?;
     let memo = &mut payload.content[MEMO];
@@ -160,6 +169,7 @@ fn read_snapshot(
         route,
         data_starts_at,
         left_out: LeftOut::default(),
+        address_of_the_data: None,
     })
 }
 

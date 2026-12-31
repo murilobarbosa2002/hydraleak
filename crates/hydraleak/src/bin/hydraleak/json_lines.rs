@@ -1,20 +1,25 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
 
 use hydraleak::extraction::Unreadable;
+use hydraleak::media_type::UnreadFormat;
 use hydraleak::outcome::{Reason, Status};
 use serde::Serialize;
 use serde_json::ser::{Formatter, Serializer};
 
 use crate::reading::UnreadFile;
+use crate::source::PlaceInAFile;
 
 pub const FORMAT: u32 = 1;
+pub const ID_OF_A_JSON: &str = "json";
 
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Line<'l> {
     Finding {
         source: &'l str,
+        #[serde(flatten)]
+        response: Option<&'l PlaceInAFile>,
         framework: &'static str,
         payload: usize,
         rule: &'l str,
@@ -23,6 +28,8 @@ pub enum Line<'l> {
     },
     Page {
         source: &'l str,
+        #[serde(flatten)]
+        response: Option<&'l PlaceInAFile>,
         status: &'static str,
         reasons: &'l [Cause<'l>],
     },
@@ -35,6 +42,8 @@ pub enum Line<'l> {
         unread: usize,
         unknown: usize,
         findings: usize,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        not_examined: Option<BTreeMap<&'static str, usize>>,
     },
 }
 
@@ -45,6 +54,7 @@ pub enum Cause<'l> {
     NotFound,
     WithoutPermission,
     FileTooLarge,
+    IsAHar,
     ReadFailed,
     Empty,
     NotText,
@@ -80,6 +90,20 @@ pub enum Cause<'l> {
         framework: &'static str,
         names: &'l BTreeSet<String>,
     },
+    BodyLost,
+    BodyTooLarge,
+    InvalidBase64,
+    FormatNotSupported {
+        format: &'static str,
+    },
+    HarCut,
+    HarInUtf16,
+    InvalidHar,
+    UnexpectedHar,
+    NotAHar,
+    WithoutResponses,
+    NothingExamined,
+    WithoutBodies,
 }
 
 impl Line<'_> {
@@ -117,6 +141,7 @@ impl From<&UnreadFile> for Cause<'_> {
             UnreadFile::NotFound | UnreadFile::PatternNotExpanded => Self::NotFound,
             UnreadFile::WithoutPermission => Self::WithoutPermission,
             UnreadFile::TooLarge => Self::FileTooLarge,
+            UnreadFile::IsAHar => Self::IsAHar,
             UnreadFile::Failed(_) => Self::ReadFailed,
         }
     }
@@ -154,6 +179,20 @@ impl<'l> Cause<'l> {
             Reason::FailedOnTheServer(framework, names) => vec![Self::FailedOnTheServer {
                 framework: framework.id(),
                 names,
+            }],
+            Reason::JsonNotRead(failure) => vec![Self::of_a_payload(failure, ID_OF_A_JSON, 1)],
+            Reason::BodyLost => vec![Self::BodyLost],
+            Reason::BodyTooLarge => vec![Self::BodyTooLarge],
+            Reason::BodyInInvalidBase64 => vec![Self::InvalidBase64],
+            Reason::FormatNotReadYet(UnreadFormat::Framework(framework)) => {
+                vec![Self::FrameworkNotSupported {
+                    framework: framework.id(),
+                }]
+            }
+            Reason::FormatNotReadYet(
+                format @ (UnreadFormat::LivewireUpdate | UnreadFormat::JsonLines),
+            ) => vec![Self::FormatNotSupported {
+                format: format.id(),
             }],
         }
     }

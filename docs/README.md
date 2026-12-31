@@ -8,6 +8,8 @@ pasta são em inglês; o texto da documentação é em português.**
 ## Por onde começar
 
 - Para usar a ferramenta, ler a saída dela ou auditar o que ela faz: [documentação técnica](reference/README.md).
+- Para gravar uma navegação no navegador e examiná-la: [como gravar uma
+  navegação](reference/command-line.md#como-gravar-uma-navegação).
 - Para montar a máquina e rodar o projeto: [setup](contributing/setup.md).
 - Antes de abrir uma issue ou um pull request: [o fluxo](contributing/issues-branches-and-pull-requests.md).
 - Antes de mudar código: a página da área em [convenções](contributing/README.md).
@@ -21,7 +23,8 @@ pasta são em inglês; o texto da documentação é em português.**
 - Para não repetir um erro que já aconteceu: [registro de bugs](bugs/README.md).
 - Para registrar uma mudança ou saber o que mudou: [versões](releases/README.md).
 - Para saber em que condições a ferramenta pode ser usada: [aspectos legais](legal.md).
-- Para saber onde cada framework põe os dados no HTML: [fontes dos frameworks](framework-sources.md).
+- Para saber onde cada framework põe os dados, no HTML e nas respostas que o navegador busca depois: [fontes dos
+  frameworks](framework-sources.md).
 
 ## Documentação técnica: `reference/`
 
@@ -31,9 +34,9 @@ existe, está decidido ou está planejado.
 | Arquivo | O que é |
 | --- | --- |
 | [`reference/README.md`](reference/README.md) | Índice da pasta, para quem é cada página e o que cada situação quer dizer |
-| [`reference/command-line.md`](reference/command-line.md) | **Linha de comando.** O que funciona hoje, entrada, opções, códigos de saída, mensagens e exemplos |
+| [`reference/command-line.md`](reference/command-line.md) | **Linha de comando.** O que funciona hoje, entrada, como gravar uma navegação, opções, códigos de saída, mensagens e exemplos |
 | [`reference/output.md`](reference/output.md) | **Saída.** Os três formatos, o que não deve sair e como guardar o resultado |
-| [`reference/how-it-works.md`](reference/how-it-works.md) | **Como funciona.** O caminho da página até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer |
+| [`reference/how-it-works.md`](reference/how-it-works.md) | **Como funciona.** O caminho de uma página, ou de uma resposta gravada, até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer |
 | [`reference/rules.md`](reference/rules.md) | **Regras.** O que uma regra olha, como conferir um achado, severidade e o arquivo de regras |
 
 ## Convenções de código: `contributing/`
@@ -57,7 +60,7 @@ da pasta.
 | [`contributing/testing.md`](contributing/testing.md) | **Testes.** O que testar, em que nível, como saber se um teste vale a pena e como refatorar |
 | [`contributing/security.md`](contributing/security.md) | **Segurança.** Em quem confiar, comandos, caminhos, rede, segredos, dependências |
 | [`contributing/extractors-and-rules.md`](contributing/extractors-and-rules.md) | **Extratores e regras.** Como entra um framework, como entra uma regra, os testes de cada um e o que nunca entra |
-| [`contributing/privacy.md`](contributing/privacy.md) | **Privacidade.** O que a ferramenta acha, o HTML salvo, dado pessoal e de cliente, e o que fazer se vazar |
+| [`contributing/privacy.md`](contributing/privacy.md) | **Privacidade.** O que a ferramenta acha, o HTML salvo, o arquivo HAR, dado pessoal e de cliente, e o que fazer se vazar |
 | [`contributing/ci.md`](contributing/ci.md) | **CI.** O que cada job roda, o equivalente local, o que falta ligar no GitHub e as armadilhas conhecidas |
 
 ## Decisões: `adr/`
@@ -99,8 +102,8 @@ Cada versão fechada ganha uma página `X.Y.Z.md`, com a linha dela no `CHANGELO
 
 | Arquivo | O que é |
 | --- | --- |
-| [`legal.md`](legal.md) | Aspectos legais e éticos: uso autorizado, a LGPD aplicada aos achados e às páginas baixadas, a licença do projeto e o código de terceiros no programa |
-| [`framework-sources.md`](framework-sources.md) | Onde cada framework põe os dados no HTML, com a fonte oficial e a data da consulta |
+| [`legal.md`](legal.md) | Aspectos legais e éticos: uso autorizado, a LGPD aplicada aos achados, às páginas baixadas e aos arquivos HAR, a licença do projeto e o código de terceiros no programa |
+| [`framework-sources.md`](framework-sources.md) | Onde cada framework põe os dados, no HTML e nas respostas que o navegador busca depois, com a fonte oficial e a data da consulta |
 
 ## Documentação fora de `docs`
 

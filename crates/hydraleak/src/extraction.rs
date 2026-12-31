@@ -3,6 +3,9 @@ use std::fmt;
 
 use serde_json::Value;
 
+use crate::address::show_address;
+use crate::framework::Framework;
+
 pub const HIDDEN_NAME: &str = "…";
 const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
 
@@ -28,6 +31,7 @@ pub struct Payload {
     pub route: Option<String>,
     pub data_starts_at: &'static [&'static [&'static str]],
     pub left_out: LeftOut,
+    pub address_of_the_data: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -51,6 +55,38 @@ impl LeftOut {
         }
     }
 
+    #[must_use]
+    pub(crate) fn with_only_the_route_of_an_address(self, framework: Framework) -> Self {
+        let cites_addresses = match framework {
+            Framework::Nuxt => true,
+            Framework::Inertia | Framework::Livewire | Framework::NextPagesRouter => false,
+        };
+        let show = |names: BTreeSet<String>, are_addresses: bool| {
+            names
+                .into_iter()
+                .map(|name| {
+                    if are_addresses || is_an_address(&name) {
+                        show_address(&name)
+                    } else {
+                        name
+                    }
+                })
+                .collect()
+        };
+        Self {
+            asked_for_later: show(self.asked_for_later, cites_addresses),
+            failed_on_the_server: show(self.failed_on_the_server, false),
+        }
+    }
+
+    pub(crate) fn bytes(&self, around_a_name: usize) -> usize {
+        self.asked_for_later
+            .iter()
+            .chain(&self.failed_on_the_server)
+            .map(|name| name.len() + around_a_name)
+            .sum()
+    }
+
     pub fn append(&mut self, mut other: Self) {
         self.asked_for_later.append(&mut other.asked_for_later);
         self.failed_on_the_server
@@ -60,15 +96,17 @@ impl LeftOut {
 
 fn hide_data_in(name: &str, is_data: impl Fn(&str) -> bool) -> String {
     let hide = |text| if is_data(text) { HIDDEN_NAME } else { text };
-    let is_an_address = !name.contains('?')
-        && STARTS_OF_AN_ADDRESS
-            .iter()
-            .any(|start| name.starts_with(start));
-    if is_an_address {
+    if !name.contains('?') && is_an_address(name) {
         name.split('/').map(hide).collect::<Vec<_>>().join("/")
     } else {
         hide(name).to_owned()
     }
+}
+
+fn is_an_address(name: &str) -> bool {
+    STARTS_OF_AN_ADDRESS
+        .iter()
+        .any(|start| name.starts_with(start))
 }
 
 impl fmt::Debug for Payload {
@@ -129,6 +167,7 @@ mod tests {
                 asked_for_later: BTreeSet::from(["nome-ficticio".to_owned()]),
                 failed_on_the_server: BTreeSet::from(["falha-ficticia".to_owned()]),
             },
+            address_of_the_data: Some("/dados-ficticios".to_owned()),
         };
         let shown = format!("{:?}", Extraction::Recognized(vec![Ok(payload)]));
         assert!(

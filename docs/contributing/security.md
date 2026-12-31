@@ -31,24 +31,27 @@ uma falha, o [`SECURITY.md`](../../SECURITY.md).
 ## Caminhos
 
 - O programa não grava arquivo, e só lê os que quem o roda indica: as páginas salvas, com `--html`
-  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)) e, no plano, o
-  de regras próprias. Um arquivo é lido até 50 MiB, contados durante a leitura, porque a entrada padrão pode não ter
-  fim.
+  ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md)), as navegações
+  gravadas, com `--har` ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md))
+  e, no plano, o de regras próprias. Uma página é lida até 50 MiB, e um arquivo HAR, até 512 MiB, contados durante a
+  leitura, porque a entrada padrão pode não ter fim.
 - Uma opção que grave em disco, como guardar a página baixada, não está no plano. Ela poria dado de terceiro na máquina
   de quem testa, e pede uma issue que diga onde ele fica.
 - Um dado de fora não compõe um caminho: nem o host, nem a URL, nem uma chave do payload. Se um deles precisar virar
   nome de arquivo, valide antes: letras sem acento, números e hífen, sem ponto nem barra. Isso [já deu errado no
   `wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/collection.md#o-nome-de-um-setor-podia-levar-a-coleta-a-escrever-fora-da-pasta-dela).
-- `data/` e `findings/` são as pastas para o que é só da sua máquina, e o Git as ignora.
+- `data/` e `findings/` são as pastas para o que é só da sua máquina, e o Git as ignora. Ignora também um arquivo HAR,
+  em qualquer pasta.
 
 ## Rede
 
 O `hydraleak` vai usar a rede, e só o programa a usa: a biblioteca recebe o texto da página, e o `clippy` recusa a rede
 nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md)). O cliente HTTP
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
-no ADR-0016, e não usar a rede com `--html`, no ADR-0017. O resto desta seção é a proposta para ele, a confirmar na
-issue que o criar, menos os limites do payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos
-caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs` e `findings.rs`.
+no ADR-0016. Não usar a rede com `--html` está no ADR-0017, e com `--har`, no ADR-0022. O resto desta seção é a proposta
+para ele, a confirmar na issue que o criar, menos o que já tem código: [o arquivo HAR](#um-arquivo-har), os limites do
+payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos caminhos. Os quatro últimos ficam em
+`json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs` e `findings.rs`.
 
 ### Com quem ele fala
 
@@ -56,6 +59,8 @@ caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, 
   links, não adivinha caminhos e não varre endereços. Um endereço achado na página ou no payload é dado, e nunca vira
   requisição, nem quando ele é o dos dados que faltam no HTML
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
+  Os endereços de um arquivo HAR também não: um teste cita nele um servidor em `127.0.0.1` e confere que ninguém o
+  chamou.
 - **Com mais ninguém:** nenhuma telemetria, nenhuma busca de versão nova e nenhuma consulta a serviço de terceiros.
 - **Num ritmo limitado.** O programa pede uma página por vez, e o limite de requisições é configurável
   ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)). O plano é o timeout também ser. Quem
@@ -79,7 +84,8 @@ caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, 
   Um JSON hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
 - **Um payload pequeno não vira um enorme.** Na lista do Nuxt, um valor pode ser citado muitas vezes. O que é copiado
   tem um limite de 10 MiB por página, e cada citação paga antes de ser lida: um payload de 2 MiB, em que a leitura de
-  uma chave repetida não pagava, levou quase três minutos, em 2026-12-29.
+  uma chave repetida não pagava, levou quase três minutos, em 2026-12-29. O limite é de cada página, e um HAR pode ter
+  muitas: esse é um [ponto fraco conhecido](#pontos-fracos-conhecidos).
 - **Uma busca para a frente não recomeça a cada tag.** Procurar o próximo `</svg>` a cada `<script>` levou 38 segundos
   numa página de 480 KB feita para isso, e 0,2 segundo com a posição guardada, medido em 2026-12-28. Quem procura guarda
   a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.
@@ -104,6 +110,52 @@ caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, 
   reconhece todos](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
   `Place::path` devolvem o nome como ele veio: um formato que os use, como o `wlbr`, precisa fazer a troca.
 
+### Um arquivo HAR
+
+O navegador de quem testa grava o arquivo, mas o corpo, o tipo e parte do endereço de cada resposta são escolhidos pelos
+sites. Ele pode trazer também a senha e a sessão de quem gravou
+([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
+
+- **É lido uma resposta por vez,** em `har.rs`, até 512 MiB de arquivo, 50 MiB por corpo e 2 MiB por endereço, tipo ou
+  outro texto. O JSON de cada resposta tem o limite de um payload, 10 MiB. Um arquivo maior, cortado ou com um erro é
+  examinado até ali e conta como não lido.
+- **Os cookies, o corpo das requisições e o valor dos cabeçalhos não são guardados,** menos o do `Content-Length`. Um
+  teste troca todos eles e os valores do corpo das respostas, e confere que a saída não muda um byte. O `Debug` de uma
+  resposta não mostra o corpo nem o endereço dela.
+- **De um endereço só sai o que parece rota,** até cerca de 300 bytes, e de um método, só uma palavra de até 20 letras.
+  O resto vira `…`, e com ele um caractere de controle ou uma sequência de escape do terminal. Quem mostrar um deles usa
+  `show_address` ou `show_method`, de `address.rs`, e nunca o texto do arquivo
+  ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
+- **Um corpo perdido espera o fim do arquivo,** porque outra resposta pode tê-lo. Para isso, `lost_bodies.rs` guarda no
+  máximo 300 mil anotações, que dão para ao menos 100 mil respostas. A partir daí, um corpo perdido conta como perdido
+  na hora.
+- **Uma página que espera dados também espera o fim do arquivo.** O que ela guarda até lá, os nomes, os endereços e um
+  tanto fixo por página, tem um teto de 16 MiB para o arquivo todo, em `later_data.rs`. Passando dele, a página sai na
+  hora, em parte. Cada lugar traz no máximo 100 nomes: acima disso, a página sai no fim, em parte, mesmo que os dados
+  tenham vindo. Os achados não ficam com ela: no `jsonl` já saíram, e no `text` esperam em `joined_lines.rs`. Medido em
+  2026-12-30 com arquivos feitos para gastar isso: de 14 a 100 MiB, levaram de 4 a 79 segundos, com até 66 MiB de
+  memória.
+- **As linhas do `text` também esperam,** para as repetidas saírem numa só. As guardadas têm um teto de 32 MiB juntas,
+  em `joined_lines.rs`. Passando dele, elas saem e a junção recomeça, e o mesmo lugar pode aparecer em duas linhas. Foi
+  o que aconteceu num arquivo inventado com 250 mil chaves diferentes, em 2026-12-30. O `jsonl` não junta linhas.
+- **O `jsonl` pode sair muito maior que o arquivo.** O teto de 10 MiB de caminhos é de cada resposta, e um HAR tem
+  muitas: 30 respostas inventadas de 36 KB, num arquivo de 1,3 MiB, escreveram 308 MiB, em 2026-12-30. A memória não
+  cresce com isso, mas o disco de quem guarda o resultado pode encher.
+
+O tempo e a memória residente do programa no `text`, medidos em 2026-12-30 com arquivos inventados, no Windows, com
+outros programas rodando na mesma máquina. No `jsonl`, a navegação comum levou 32 segundos:
+
+| Arquivo | Tamanho | Tempo | Memória |
+| --- | --- | --- | --- |
+| Uma navegação comum, com 1 milhão de achados | 506 MiB | 21 segundos | 9 MiB |
+| Só listas de clientes | 506 MiB | 106 segundos | 7 MiB |
+| Cada achado com uma chave diferente | 250 MiB | 55 segundos | 42 MiB |
+| 299 mil corpos perdidos | 45 MiB | 3 segundos | 66 MiB |
+| 299 mil corpos perdidos, com endereços de quase 300 bytes | 119 MiB | 5 segundos | 143 MiB |
+
+A leitura tem um caso pior: um arquivo de 512 MiB com um texto só, que a `serde_json` junta antes de entregar. Ele pediu
+517 MiB residentes e 771 reservados.
+
 ## Segredos
 
 - Nenhum segredo no código, em arquivo de configuração versionado, em log, em mensagem de erro ou em argumento de um
@@ -111,8 +163,10 @@ caminhos, que já têm código, em `json_reader.rs`, `devalue.rs`, `places.rs`, 
 - **O cabeçalho que quem testa passa é segredo.** Um `Cookie` ou um `Authorization` abre a sessão de alguém, e o plano é
   aceitar qualquer cabeçalho. O valor nunca aparece em log, em mensagem de erro nem na saída, em nenhum formato. O
   tipo que o guarda não o mostra no `Debug`, e um teste confere que ele não sai. Um erro cita só o nome do cabeçalho.
-- **A URL também pode levar um segredo,** na query ou em `usuario:senha@`. Ela é parte da saída planejada, então quem
-  guarda o resultado guarda esse segredo ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
+- **A URL também pode levar um segredo,** na query, em `usuario:senha@` ou no caminho, como o token de uma troca de
+  senha. Com `--har`, só saem o host e o que parece rota, e um token só de letras ainda passa. A URL de uma página
+  baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
+  ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - O `gitleaks` roda em todo commit local e, no CI, nos commits de cada PR. Nada varre o histórico inteiro ([CI](ci.md)).
   Um achado é tratado como segredo exposto, não como falso positivo, até se provar o contrário.
 
@@ -130,6 +184,11 @@ Não os amplie, e diga no PR se uma mudança toca algum deles.
 
 - **As regras são heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
   Nenhum achado não prova que a página é segura, e a saída e a documentação não podem dizer que prova.
+- **Uma lista pequena do Nuxt ainda prende o programa.** Ela cita muitas vezes a mesma lista, e uma página de 3 KB leva
+  2 segundos para ser montada. O teto de 10 MiB vale para cada `_payload.json` de um arquivo HAR, e nada limita a soma:
+  um de 65 KB, com 20 respostas dessas, levou de 48 a 61 segundos, em 2026-12-30. Por essa conta, um de 10 MB levaria
+  cerca de 2 horas. O defeito está aberto na
+  [issue 92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
 - **Nada confere o que entra em `testdata/`.** Nenhuma ferramenta sabe se um HTML saiu de um app de `labs/` ou de um
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - **Uma trava de rede só existe na biblioteca.** Que o programa fale só com as URLs recebidas depende de teste e de

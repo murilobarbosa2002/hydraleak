@@ -7,17 +7,17 @@ trabalha aqui está neste arquivo.
 
 ## O projeto
 
-`hydraleak`: um CLI em Rust que acha dado sensível exposto nos payloads de hidratação de aplicações web. Ele recebe
-URLs, que baixa, ou páginas já salvas, reconhece o framework, extrai o payload e aponta os campos que não deveriam estar
-ali. O repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma
-página real chegar a ele.
+`hydraleak`: um CLI em Rust que acha dado sensível no que o servidor de uma aplicação web manda ao navegador, nos dados
+que vão no HTML e nas respostas de uma navegação gravada. Ele recebe URLs, que baixa, páginas já salvas ou um arquivo
+HAR, reconhece o framework, extrai os dados e aponta os campos que não deveriam estar ali. O repositório é **público** e
+de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma página real chegar a ele.
 
 **Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
-com `--html`, e aponta dados sensíveis pelo nome da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os
-outros frameworks são só reconhecidos, e a página deles sai como não lida. O resultado sai em texto ou, com `--format
-jsonl`, para outro programa. Baixar páginas, o formato `wlbr` e os outros extratores são planejados, e nenhuma versão
-foi publicada. Uma página que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem
-num texto.
+com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome
+da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a
+página deles sai como não lida. O resultado sai em texto ou, com `--format jsonl`, para outro programa. Baixar páginas,
+o formato `wlbr` e os outros extratores são planejados, e nenhuma versão foi publicada. Uma página que descreve essas
+partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com
 o mesmo fluxo e os mesmos hooks. Os dois só se ligam por texto: com `--format wlbr`, o `hydraleak` vai escrever rotas e
@@ -67,8 +67,8 @@ O formato da linha ainda não foi decidido: pergunte.
   de fonte pública, dos apps de `labs/` ou do que o mantenedor escrever aqui. Se um dado desses aparecer, pare, não faça
   commit e avise.
 - **Nada do que a ferramenta acha entra no repositório,** e `testdata/` só recebe o HTML gerado pelos apps de `labs/`,
-  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` são só da sua
-  máquina: o Git as ignora, e um hook recusa o que estiver nelas.
+  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` e os arquivos
+  HAR são só da sua máquina: o Git os ignora, e um hook os recusa.
 - **O `hydraleak` só requisita as URLs que recebe,** sem crawling e sem varredura em massa, e os testes não usam a rede
   externa ([ADR-0016](./docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma mudança que peça outro
   endereço exige um ADR novo, e o que fazer com um redirecionamento para outro host ainda não foi decidido: pergunte.
@@ -157,8 +157,9 @@ uma página sobre o assunto.
   reportar falha, inclusive dado real achado no repositório: `SECURITY.md`.
 - O que mudou: [`docs/releases/`](./docs/releases/README.md), com `unreleased.md` e uma página por versão.
   `CHANGELOG.md` é só a tabela de índice, gerada por `just changelog-index`: nunca o edite à mão.
-- Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados
-  no HTML, com a fonte oficial e a data da consulta: [`docs/framework-sources.md`](./docs/framework-sources.md).
+- Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados,
+  no HTML ou numa resposta que o navegador busca depois, com a fonte oficial e a data da consulta:
+  [`docs/framework-sources.md`](./docs/framework-sources.md).
 - O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check` e `just hooks`.
 - Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/`, `scripts/writing/` e
   `scripts/bugs/`.

@@ -1,0 +1,118 @@
+# ADR-0022: O hydraleak lê uma navegação gravada com --har e só mostra a rota de cada endereço
+
+## Status
+
+Aceito (2026-12-30).
+
+## Contexto
+
+O `hydraleak` nasceu para o payload que vai no HTML. Num sistema que busca os dados por uma API, o HTML chega quase
+vazio, e o dado sensível vai para o navegador do mesmo jeito: um `GET /v1/clientes` devolve o cliente inteiro, com o CPF
+e o hash da senha, e a tela só mostra o nome.
+
+O navegador já tem essas respostas, e a aba de rede dele as exporta num arquivo HAR. O programa não precisa de rede para
+examiná-las. Mas o arquivo traz mais do que elas: a senha digitada no login, os cookies e o endereço inteiro de cada
+requisição, que pode ter um CPF ou um token no meio.
+
+Um protótipo leu 43 arquivos do Chrome 159 e do Firefox 162 em 2026-12-29, contra um servidor local com dados
+inventados. Ele mostrou três coisas que a decisão precisa tratar: um corpo some sem aviso, o tipo declarado erra, e uma
+lista de clientes pedida sete vezes enche o terminal.
+
+### Os caminhos descartados
+
+- **Passar a resposta salva ao `--html`.** O programa teria de adivinhar o que é cada arquivo, e quem testa teria de
+  salvar uma a uma.
+- **Pedir as respostas à API.** Contraria o
+  [ADR-0016](0016-hydraleak-only-requests-the-urls-it-receives.md), e pede a sessão de quem testa.
+- **Aceitar `--html` e `--har` no mesmo comando.** A conta final misturaria páginas e respostas.
+- **Confiar no tipo declarado.** É mais simples. Um JSON chamado de `text/html` passaria sem exame.
+- **Mostrar o endereço, trocando só o que uma regra de valor acha.** Mostra mais rota. Num teste com 20 mil valores
+  inventados de cada tipo, deixou passar todo UUID, telefone, placa e token.
+- **Mostrar só o host.** Não vaza nada do caminho, e quem testa não sabe que rota consertar.
+- **Uma opção para mostrar o endereço inteiro.** Alguém a deixaria ligada no CI. A posição da resposta leva até ele.
+- **Uma linha para cada achado no `text`.** 1 MiB de clientes deu 13.148 linhas.
+
+## Decisão
+
+### O que a ferramenta diz que faz
+
+**Ela acha dado sensível no que o servidor manda ao navegador:** nos dados que vão no HTML da página e nas respostas de
+uma navegação gravada. O payload de hidratação continua sendo o que ela lê melhor. Ela nunca compara com a tela.
+
+### O arquivo
+
+- **`hydraleak --har sessao.har` examina um ou mais arquivos,** e `-` é a entrada padrão. O programa não usa a rede, e
+  nenhum endereço do arquivo vira requisição.
+- **O arquivo é lido uma resposta por vez,** até 512 MiB. Cada corpo tem o limite de uma página, 50 MiB, e cada JSON, o
+  de um payload, 10 MiB. Um arquivo cortado, com um erro ou grande demais é examinado até ali, e conta como não lido.
+- **Cookies, corpo das requisições e valores de cabeçalho são pulados, sem guardar.** A exceção é o `Content-Length`,
+  que mostra um corpo que se perdeu.
+- **Um HAR passado ao `--html` sai como não lido,** e a mensagem manda usar o `--har`. O programa o conhece pelo começo:
+  um objeto em que o primeiro campo é `log`.
+
+### O que é examinado
+
+- **O começo do corpo decide antes do tipo declarado.** Imagem, fonte, áudio, vídeo, CSS e JavaScript nunca são
+  examinados.
+- **O HTML e o JSON do Inertia e do Nuxt passam pelos leitores que já existem,** e o resto do JSON, só pelas regras.
+- **Um formato conhecido e sem leitor sai como não lido, com o nome.** Lido como um JSON comum, ele passaria por limpo ou
+  daria o achado errado ([os formatos](../framework-sources.md#o-que-o-navegador-busca-depois)).
+- **Uma tradução e um formulário recusado contam como texto de tela**
+  ([quando](../framework-sources.md#um-texto-de-tela-numa-resposta)).
+- **Um corpo que o arquivo mostra que existia e não traz conta como não lido.** Um que não deixou sinal, como o de um
+  redirecionamento, passa sem aviso: a documentação diz quais.
+- **Uma página do Inertia ou do Nuxt que deixou dados para depois é completada pela resposta que os traz,** se ela vem
+  depois no arquivo e os payloads daquele framework nela foram lidos. No Inertia, é a do mesmo site, com o mesmo
+  `component` e o mesmo `url`, e o nome tem de estar em `props`. No Nuxt, é a lista que vem do endereço que a página
+  cita, com o que vem depois do `?`. Se veio tudo, a página conta como lida. Na dúvida, ela continua em parte.
+- **O que não foi examinado é contado por tipo,** como CSV, PDF e JavaScript, e não muda o código de saída.
+
+### O que sai
+
+- **De um endereço, só sai o que parece rota:** palavra, versão, como `v1`, e palavra com até 3 algarismos no fim, como
+  `oauth2`, também ligadas por `-`, `_`, `.` ou `:`. O resto vira `…`. Não saem o que vem depois do `?`, do `#` e do `;`
+  nem o `usuario:senha@`. Vale no `text`, no `jsonl`, nas mensagens e no endereço dos dados que faltam numa página do
+  arquivo. Uma palavra que o programa já toma por dado num nome de chave, como um texto sorteado, também vira `…`.
+- **O host sai,** porque quem testa precisa saber de que sistema é a resposta. Viram `…` os
+  pedaços de um número com 7 algarismos ou mais, também com ponto ou hífen no meio, um UUID e um pedaço com mais de 40
+  letras.
+- **O caminho da chave continua como o [ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) diz.**
+  Um endereço usado como nome de chave no corpo ainda sai com o que vem depois do `?`.
+- **A posição da resposta no arquivo sai junto,** a contar de 1, para achá-la quando o endereço vem incompleto.
+- **O `text` junta numa linha os achados da mesma regra,** no mesmo método e no mesmo endereço mostrado, em que o
+  caminho só muda numa posição: o número do item de uma lista ou a de um nome trocado por `…`. A linha mostra o primeiro
+  caminho e diz quantos lugares são, e em quantas respostas. As linhas de um arquivo só saem depois que ele foi lido, ou
+  quando as guardadas passam de 32 MiB.
+- **O `jsonl` não junta nada.** Cada achado e cada linha `page` ganham `method`, `url` e `entry`, a posição, e o
+  `summary` ganha `not_examined`, com a conta por tipo. O `framework` de um JSON comum é `json`. Com o `--html`, esses
+  campos não existem.
+- **Cada resposta examinada vale como uma página,** no código de saída e nas contas. Um arquivo que não abriu, veio
+  cortado ou não tinha nada para examinar ganha a sua linha `page`, sem `url`, e conta como não lido.
+
+## Consequências
+
+- **A ferramenta fica parecida com outras que leem HAR.** O que a separa são as regras brasileiras, como a do CPF, e a
+  leitura dos payloads de hidratação.
+- **Some um pouco de rota.** Em 20.950 pedaços fixos das rotas de 4.138 APIs públicas, 304 viram `…` sem precisar, como
+  `2fa`, `events.k8s.io` e `2010-04-01`. Um nome feito de palavras muito curtas, como `getAllByOrgId`, também some,
+  porque parece sorteado: nenhum dos 20.950 é assim. Duas rotas escondidas podem sair iguais, e o `text` as junta.
+- **Ainda sai um dado que parece palavra:** `ana.exemplo`, `ana90`, um assunto, como em `/exames/hiv`, um nome ou um
+  token no subdomínio e um token que só tem letras. Em 20 mil tokens sorteados de 20 letras e algarismos, saíram 88, e
+  com 32, 12. O resultado continua sendo dado de terceiro.
+- **Duas linhas do `text` podem esconder uma diferença:** um item da lista que é o único com senha aparece como um lugar
+  a menos na conta. O `jsonl` mostra todos.
+- **Uma linha `page` do `jsonl` passa a ser também uma resposta,** e o `framework` ganha um valor que não é framework.
+  Por isso a opção entra antes da primeira versão publicada.
+- **Uma navegação longa quase sempre sai com 1 ou 2.** O token na resposta do login é apontado, e ali ele é esperado. Um
+  CI que precise de mais lê o `jsonl`.
+- **O arquivo é mais perigoso que a página.** Quem o recebe pode entrar na conta de quem gravou. Ele não entra no
+  repositório ([ADR-0012](0012-client-and-real-test-data-never-enter-the-repository.md)), nem o de um app de `labs/`.
+- **Uma página pode ser completada por uma resposta de outra visita.** Se a mesma página foi aberta duas vezes e só na
+  segunda o dado veio, as duas contam como lidas. O dado da primeira, se era outro, ninguém viu.
+- **A página de espera do Next.js e o componente do Livewire que carrega depois** continuam em parte, mesmo com a
+  resposta no arquivo.
+
+## Rever quando
+
+Um navegador mudar o que grava no arquivo, ou a maioria das respostas de uma navegação comum vier num formato sem
+leitor.

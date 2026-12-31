@@ -10,6 +10,8 @@ framework, e não para os da página. Dentro de um SVG ou de um MathML, uma tag 
 antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por componente, os pares dele são desfeitos, e
 a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com a lista dele desfeita, os limites dela
 e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
+Emendado (2026-12-30): o JSON que o Inertia e o Nuxt buscam depois, numa navegação gravada, passa pelo leitor de cada
+um, e dos cabeçalhos só se lê o `Content-Length`.
 
 ## Contexto
 
@@ -51,6 +53,8 @@ Ela precisa responder a três pontos:
 - **O `Payload` leva também `left_out`,** os nomes que a página cita e não traz, em dois conjuntos: `asked_for_later`, o
   que o navegador busca depois, e `failed_on_the_server`, o que o servidor não conseguiu calcular. Eles ficam separados
   porque a mensagem de cada um é outra. Em cada conjunto, os nomes são textos, sem repetição e em ordem.
+- **No Nuxt, o `Payload` leva também `address_of_the_data`,** o endereço dos dados como a página o escreveu. Ele nunca é
+  mostrado: serve para achar a resposta que os traz numa navegação gravada.
 - **O `rescuedProps` do Inertia continua no conteúdo.** Ele é uma lista simples, em que nenhum nome parece uma chave.
 - **O extrator tira do conteúdo uma lista de nomes que o framework usa para si,** quando a forma dela faz um nome
   parecer uma chave com dado. No Inertia é o `deferredProps`, em que um grupo chamado `password` daria um achado. No
@@ -78,6 +82,16 @@ Ela precisa responder a três pontos:
 - **O framework conhecido e ainda não lido está em `UnreadFramework`,** em `unread_framework.rs`, com o nome e as marcas
   de cada um. `Framework` continua só com os que têm extrator. A marca é procurada também numa página já lida, e só
   conta numa tag, num atributo ou no código de um `<script>`: num texto, num comentário ou num JSON, não.
+- **O JSON que o Inertia e o Nuxt buscam depois da página dá os mesmos itens que ela,** um `Payload` ou um `Unreadable`.
+  Ele chega numa resposta de um arquivo HAR
+  ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado)), e
+  quem o lê são `read_payload`, em `inertia.rs`, e `read_file`, em `nuxt.rs`. O do Inertia é reconhecido pela forma, com
+  `component`, `props` e `url`, e o do Nuxt, pelo fim do endereço, como `/_payload.json`
+  ([fontes](../framework-sources.md#o-que-o-navegador-busca-depois)). O que se perde: um JSON de outra origem com os
+  três campos passa por Inertia, e os nomes de um `deferredProps` nele não são examinados.
+- **O resto do JSON de um HAR vai direto às regras,** sem `Payload`, com o mesmo limite de 10 MiB para cada resposta. Um
+  formato que o programa conhece e não lê, como o `text/x-component` do Next.js, é reconhecido pelo tipo declarado, pelo
+  endereço ou pela forma, em `media_type.rs` e `response.rs`, e não pela marca.
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
   a `serde_json`,** que recusa 128 níveis ou mais. **O base64 do Livewire é lido com a `base64`,** sem as opções padrão:
@@ -88,8 +102,10 @@ Ela precisa responder a três pontos:
 - **O `Debug` de um `Payload` não mostra o conteúdo nem a rota.** Uma mensagem de depuração levaria a senha da página
   para a tela.
 
-Os cabeçalhos da resposta não entram: nenhum framework lido até agora precisa deles, e uma página salva não os tem. O
-primeiro que precisar muda a interface.
+Os cabeçalhos da resposta não entram num extrator: nenhum framework lido até agora precisa deles, e uma página salva não
+os tem. O primeiro que precisar muda a interface. Um HAR os traz, e `har.rs` só lê o valor do `Content-Length`, que
+mostra um corpo que se perdeu ou veio cortado. O `X-Inertia`, com que o cliente do Inertia confere a resposta, fica de
+fora.
 
 ### O payload do Nuxt
 
