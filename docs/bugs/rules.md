@@ -576,3 +576,59 @@ codificado, como `%2Fclientes%3Fpage%3D1%26lang%3Dpt`, e o que a aplicação esc
 programa com os dois casos e falha sem o conserto. `the_parameters_in_a_name_do_not_make_text_of_the_screen` e
 `the_parameters_in_a_name_do_not_turn_a_rule_off`, em `crates/hydraleak/src/findings.rs`, têm as formas de cada
 biblioteca.
+
+## O nome de uma pessoa saía no caminho, dentro dos parâmetros de uma busca
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `e2045d1e`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+O SWR, o Apollo Client e outras bibliotecas escrevem os parâmetros de uma busca no nome da chave. O caminho do achado
+mostrava o nome inteiro, com o que a pessoa tinha buscado:
+
+```text
+high    password             Next.js (Pages Router)  a.html  props.pageProps.fallback["/api/clientes?nome=maria-silva&placa=ABC1D23"].password
+```
+
+O mesmo valia para `clientes({"nome":"maria-silva"})`, do Apollo, e para os nomes do Relay, do Redux Toolkit e do Pinia
+Colada, no `text`, no `jsonl` e nas mensagens.
+
+### Causa raiz
+
+O programa esconde um nome de chave que parece um dado, por cinco sinais, como o `@` de um e-mail e os algarismos de um
+CPF. Um nome de pessoa e uma placa não têm sinal nenhum. A referência já dizia esse limite, e ninguém tinha notado que
+há nomes em que se sabe onde o dado está: depois do `?` ou dentro dos parênteses.
+
+### Como foi encontrado
+
+Ao escrever a regra que mostra só a rota do endereço de uma resposta gravada (#79). O mesmo endereço, como nome de chave
+no corpo, saía inteiro. Virou a issue #94, que falava só de endereços. Rodar os pacotes mostrou as outras formas.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada.
+
+### Correção
+
+`Rules::part_to_show`, em `rules.rs`, deixa sair só o que vem antes dos parâmetros, e `places.rs` põe a posição da chave
+no lugar deles. O porquê está no
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão).
+
+**O que a revisão mostrou:** a primeira versão procurava o sinal de um dado só no pedaço que sobrava do corte. Em
+`https://ana:segredo@servidor/b?filtro={"a":"b"}`, o corte caía no `@`, e a senha, que antes ficava escondida, passava a
+sair. Uma mudança que corta um texto precisa conferir o texto inteiro, e não só o que sobrou. `cut_an_address`, em
+`data_in_names.rs`, faz isso.
+
+**O que não foi feito:** esconder um parâmetro sem a forma conhecida, como `Cliente:maria-silva` e
+`/clientes;nome=maria-silva`. A lista está no ADR.
+
+### Verificação
+
+`the_parameters_in_a_name_come_out_as_its_position` e `a_name_cut_inside_an_email_or_a_password_is_hidden_whole`, em
+`crates/hydraleak/src/findings.rs`, têm as formas de cada biblioteca e as senhas cortadas pelo meio.
+`a_hidden_name_is_written_as_its_position_and_never_as_another_place`, em `places.rs`, confere que dois lugares nunca
+saem iguais. `the_lines_of_two_queries_are_joined_only_if_they_have_the_same_name`, em
+`crates/hydraleak/tests/navigations.rs`, roda o programa inteiro.

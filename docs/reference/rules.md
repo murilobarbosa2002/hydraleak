@@ -120,7 +120,9 @@ do caminho, como `password`.
 
 Se o caminho acaba numa posição, como `props.pedidos["…1"]`, e a regra termina em `-value`, o dado é o nome da chave, o
 valor dela ou os dois. No Inertia e no Next.js, a [saída](output.md#o-formato-text) mostra como voltar ao nome. No
-Livewire e no Nuxt, procure no código-fonte a forma que a regra descreve, como um `@`.
+Livewire e no Nuxt, procure no código-fonte a forma que a regra descreve, como um `@`. Se a regra olha o nome, como a
+`password`, e o caminho acaba em `["entrar…0"]`, a palavra que ela achou, ou o próprio segredo, pode estar nos
+parâmetros que não saíram, como em `entrar({"senha":"a1"})`.
 
 Num achado do `--har`, abra a resposta pela posição que está na linha, como `resposta 37` ([como achar a resposta e
 voltar ao nome de uma chave](output.md#como-achar-a-resposta)), e procure nela. Uma linha que junta vários lugares mostra o primeiro, e o

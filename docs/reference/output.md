@@ -43,6 +43,10 @@ high    password             Inertia  conta.html  props.user.password
   do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
   comando não serve, porque o caminho não é o do JSON cru. Se o caminho acaba na posição e a regra termina em `-value`, o
   dado é o nome da chave, o valor dela ou os dois.
+- **`ROOT_QUERY["clientes…1"].password`** quer dizer que o nome daquela chave tem os parâmetros de uma busca, como
+  `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria`. Sai o que vem antes deles, e a posição da chave no lugar
+  do resto. Se não há nada antes, como em `["clientes",{"page":1}]`, do Pinia Colada, ou numa lista do SWR, sai só a
+  posição, como `["…1"]`. O `keys[1]` do `jq` mostra o nome inteiro, com o mesmo limite no Livewire e no Nuxt.
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
@@ -165,7 +169,8 @@ Cada linha é um objeto JSON, e o `type` diz qual:
 - **O `key_path` é `null`** quando o caminho é grande demais, ou quando os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
-- **Num `key_path` com `[\"\u20263\"]`,** o nome da chave parece um dado, e saiu a posição dela: `\u2026` é o `…`. O
+- **Num `key_path` com `[\"\u20263\"]`,** o nome da chave parece um dado ou começa pelos parâmetros de uma busca, e saiu
+  a posição dela: `\u2026` é o `…`. Em `[\"clientes\u20261\"]`, saiu a posição no lugar dos parâmetros de uma busca. O
   mesmo sinal aparece em `names`, no lugar do nome ou do pedaço de endereço.
 - **O `framework` é um nome fixo:** `inertia`, `livewire`, `next-pages-router` ou `nuxt`. Com o `--har`, também `json`,
   numa resposta em JSON que não é de nenhum deles e num texto que é inteiro um dado, como um JWT.
@@ -297,6 +302,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O valor que está na página | No formato `text` | Existe |
 | O valor que está na página, o tamanho ou um hash dele | No formato `jsonl` | Existe |
 | O e-mail, o CPF, o UUID ou o token que é, ele mesmo, um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
+| Os parâmetros de uma busca, num nome de chave como `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria` | No caminho da chave | Existe, com os limites abaixo |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
 | Um cookie, o valor de um cabeçalho e o corpo de uma requisição, como a senha digitada no login, que estão num arquivo HAR | Em nenhuma saída nem mensagem | Existe |
@@ -310,15 +316,16 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O host e a rota de uma resposta,** com o `--har`, e o dado que [parece rota](#o-que-sai-de-um-endereço).
 - **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
 - **O caminho da chave,** quando a aplicação usa como nome de chave um dado que o programa não reconhece: um nome de
-  pessoa, um nome de usuário, uma placa, um código curto ou um token só de minúsculas. Os casos conhecidos estão no
+  pessoa, um nome de usuário, uma placa, um código curto, um token só de minúsculas ou um parâmetro numa forma
+  desconhecida, como `Cliente:maria-silva` ou `clientes/maria silva?placa=ABC1D23`. Os casos conhecidos estão no
   [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências).
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
-- **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite. O endereço sai sem o que vem
-  depois do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra,
-  como um CNPJ, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
-  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da
-  próxima seção.
+- **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite e mais um: os parâmetros de
+  uma busca num desses nomes ainda aparecem, como em `clientes({"nome":"maria"})`. O endereço sai sem o que vem depois
+  do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra, como um
+  CNPJ, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece: `/clientes/…/0000-00/_payload.json`. Se
+  nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da próxima seção.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 
@@ -353,7 +360,8 @@ nas mensagens:
   IP sai inteiro. Um nome ou um token mais curto no subdomínio ainda sai.
 - **O caminho da chave segue outra regra,** a [das
   chaves](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Se o corpo usa um endereço
-  como nome de chave, ele sai no caminho com o que vem depois do `?`.
+  como nome de chave, ele sai no caminho sem o que vem depois do `?`, mas com um pedaço que não parece rota, como o nome
+  em `/clientes/maria-silva`.
 - **Um endereço longo para perto de 300 bytes,** com `…` no fim.
 
 ## Como guardar o resultado

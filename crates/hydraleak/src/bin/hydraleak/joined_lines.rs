@@ -85,7 +85,7 @@ fn without_positions(path: &str) -> String {
         kept.push_str(before);
         let end = find_the_end_of_a_step(step);
         let (step, after) = step.split_at(end);
-        kept.push_str(if is_a_position(step) { "[]" } else { step });
+        kept.push_str(without_the_position(step));
         rest = after;
     }
     kept.push_str(rest);
@@ -107,15 +107,19 @@ fn find_the_end_of_a_step(step: &str) -> usize {
     step.len()
 }
 
-fn is_a_position(step: &str) -> bool {
-    let inside = step.trim_start_matches('[').trim_end_matches(']');
-    let number = inside
-        .strip_prefix('"')
-        .and_then(|name| name.strip_suffix('"'))
-        .map_or(Some(inside), |name| name.strip_prefix(HIDDEN_NAME));
-    number.is_some_and(|number| {
-        !number.is_empty() && number.bytes().all(|sign| sign.is_ascii_digit())
-    })
+fn without_the_position(step: &str) -> &str {
+    let (start, position) = match step.strip_suffix("\"]") {
+        Some(name) => match name.rfind(HIDDEN_NAME) {
+            Some(mark) => name.split_at(mark + HIDDEN_NAME.len()),
+            None => return step,
+        },
+        None => step.trim_end_matches(']').split_at("[".len()),
+    };
+    if !position.is_empty() && position.bytes().all(|sign| sign.is_ascii_digit()) {
+        start
+    } else {
+        step
+    }
 }
 
 #[cfg(test)]
@@ -125,17 +129,23 @@ mod tests {
     #[test]
     fn only_the_position_in_a_list_and_of_a_hidden_name_are_left_out() {
         for (path, kept) in [
-            ("data[0].document", "data[].document"),
-            ("[12][3].a", "[][].a"),
-            ("clientes[\"…3\"].password", "clientes[].password"),
+            ("data[0].document", "data[.document"),
+            ("[12][3].a", "[[.a"),
+            (r#"clientes["…3"].password"#, r#"clientes["….password"#),
             ("a.b", "a.b"),
             ("", ""),
-            ("[\"0\"].a[1]", "[\"0\"].a[]"),
-            ("[\"a[1]\"].b[2]", "[\"a[1]\"].b[]"),
-            ("[\"a\\\"][1]\"].b", "[\"a\\\"][1]\"].b"),
-            ("[\"a\\\\\"][1].b", "[\"a\\\\\"][].b"),
-            ("[\"\\u{2026}3\"].b", "[\"\\u{2026}3\"].b"),
-            ("[\"…\"].b", "[\"…\"].b"),
+            (r#"["0"].a[1]"#, r#"["0"].a["#),
+            (r#"["a[1]"].b[2]"#, r#"["a[1]"].b["#),
+            (r#"["a\"][1]"].b"#, r#"["a\"][1]"].b"#),
+            (r#"["a\\"][1].b"#, r#"["a\\"][.b"#),
+            (r#"["\u{2026}3"].b"#, r#"["\u{2026}3"].b"#),
+            (r#"["…"].b"#, r#"["…"].b"#),
+            (r#"["clientes…3"].b[1]"#, r#"["clientes….b["#),
+            (r#"["/a[1]…3"].b"#, r#"["/a[1]….b"#),
+            (r#"["a…b…3"].b"#, r#"["a…b….b"#),
+            (r#"["clientes…"].b"#, r#"["clientes…"].b"#),
+            (r#"["clientes\u{2026}3"].b"#, r#"["clientes\u{2026}3"].b"#),
+            (r#"["a…0b"].b"#, r#"["a…0b"].b"#),
         ] {
             assert_eq!(without_positions(path), kept, "{path}");
         }

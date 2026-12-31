@@ -29,14 +29,14 @@ pub enum OnTheScreen {
 
 struct SeenStep {
     around: Surroundings,
-    is_data: OnceCell<bool>,
+    bytes_to_show: OnceCell<usize>,
 }
 
 impl SeenStep {
     fn inside(around: Surroundings) -> Self {
         Self {
             around,
-            is_data: OnceCell::new(),
+            bytes_to_show: OnceCell::new(),
         }
     }
 }
@@ -171,9 +171,9 @@ impl<'r> PageSearch<'r> {
         if self.path_bytes_left == 0 || place.bytes_of_names() > MOST_BYTES_OF_NAMES_IN_A_PATH {
             return None;
         }
-        let path = place.path_hiding(|depth, name| {
-            let is_data = &seen_steps[depth].is_data;
-            *is_data.get_or_init(|| self.rules.take_for_data(name))
+        let path = place.path_showing(|depth, name| {
+            let bytes_to_show = &seen_steps[depth].bytes_to_show;
+            &name[..*bytes_to_show.get_or_init(|| self.rules.part_to_show(name).len())]
         });
         self.path_bytes_left = self.path_bytes_left.saturating_sub(path.len());
         Some(path)
@@ -386,6 +386,113 @@ mod tests {
                 r#"clientes["…1"].contas[0].cpf"#,
                 "clientes.bia.password",
                 r#"["…1"]"#,
+            ]
+        );
+    }
+
+    #[test]
+    fn the_parameters_in_a_name_come_out_as_its_position() {
+        for (name, shown) in [
+            (
+                "/api/clientes?nome=maria&placa=ABC1D23",
+                r#"["/api/clientes…0"]"#,
+            ),
+            ("https://a.exemplo/b?maria", r#"["https://a.exemplo/b…0"]"#),
+            (
+                "$inf$/api/clientes?nome=maria",
+                r#"["$inf$/api/clientes…0"]"#,
+            ),
+            (r#"clientes({"nome":"maria silva"})"#, r#"["clientes…0"]"#),
+            (r#"Cliente:{"placa":"ABC1D23"}"#, r#"["Cliente…0"]"#),
+            (r#"getCliente("maria")"#, r#"["getCliente…0"]"#),
+            (
+                r#"client:root:conta(nome:"maria"):dono"#,
+                r#"["client:root:conta…0"]"#,
+            ),
+            (r#"@"/api/clientes",#nome:"maria",,"#, r#"["…0"]"#),
+            (r#"["clientes",{"nome":"maria"}]"#, r#"["…0"]"#),
+            ("/api/clientes?cpf=52998224725", r#"["/api/clientes…0"]"#),
+            ("/api/52998224725?nome=maria", r#"["…0"]"#),
+            ("https://ana:maria@a.exemplo/b?c=d", r#"["…0"]"#),
+            (
+                "otpauth://totp/Loja:maria?secret=JBSWY3DPEHPK3PXP",
+                r#"["…0"]"#,
+            ),
+            (
+                "/api/maria silva?placa=ABC1D23",
+                r#"["/api/maria silva…0"]"#,
+            ),
+            (r#"#nome completo:"maria","#, r#"["…0"]"#),
+            (
+                "/api/clientes?email=ana@loja.exemplo",
+                r#"["/api/clientes…0"]"#,
+            ),
+            (
+                "https://a.exemplo/b?email=ana@loja.exemplo",
+                r#"["https://a.exemplo/b…0"]"#,
+            ),
+            (
+                r#"Cliente:{"email":"ana@loja.exemplo"}"#,
+                r#"["Cliente…0"]"#,
+            ),
+            ("clientes({})@upper", r#"["clientes…0"]"#),
+            ("/a?import=/@fs/b", r#"["/a…0"]"#),
+            (r#"getCliente("ana@loja.exemplo")"#, r#"["getCliente…0"]"#),
+            ("a\u{1b}\\?nome=maria", r#"["a\u{1b}\\…0"]"#),
+            ("/api/clientes", r#"["/api/clientes"]"#),
+            ("/clientes/{id}", r#"["/clientes/{id}"]"#),
+            ("Esqueceu a senha?", r#"["Esqueceu a senha?"]"#),
+            ("Cliente:7", r#"["Cliente:7"]"#),
+        ] {
+            let found = found_in(&object(name.to_owned(), json!({"cpf": "a1"})));
+            let (_, path) = found.last().unwrap();
+            assert_eq!(*path, format!("{shown}.cpf"), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_name_cut_inside_an_email_or_a_password_is_hidden_whole() {
+        for name in [
+            r#"https://ana:flamengo@a.exemplo/b?filtro={"a":"b"}"#,
+            r#"/api/ana.souza@loja.exemplo?filtro={"a":"b"}"#,
+            "client:ana.souza@loja.exemplo:pedidos(first:10)",
+            r#"ana.souza@loja.exemplo("x")"#,
+            "ana.souza?@loja.exemplo",
+            "ana:flamengo?@loja.exemplo",
+            "ana:flamengo?%40loja.exemplo",
+            "ana:flamengo?a=1@loja.exemplo",
+            "ana%3Aflamengo?a=1@loja.exemplo",
+            "ana:flamengo?(@loja.exemplo",
+            "ana:flamengo?a=/@loja.exemplo",
+            "clientes?/@a,ana@loja.exemplo",
+            "postgres://ana:flamengo?1@db.exemplo/loja",
+            "postgres://ana:flamengo?a=1@db.exemplo/loja",
+            "redis://:flamengo(1@db.exemplo?a=1",
+        ] {
+            let found = found_in(&object(name.to_owned(), json!({"cpf": "a1"})));
+            assert_eq!(found.last().unwrap().1, r#"["…0"].cpf"#, "{name}");
+        }
+    }
+
+    #[test]
+    fn two_queries_of_the_same_name_have_two_paths() {
+        let content = json!({
+            r#"clientes({"nome":"ana"})"#: {"cpf": "a1"},
+            r#"clientes({"nome":"bia"})"#: {"cpf": "a1"},
+            "clientes…0": {"cpf": "a1"},
+            "clientes…1": {"cpf": "a1"},
+        });
+        let paths: Vec<_> = found_in(&content)
+            .into_iter()
+            .map(|(_, path)| path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                r#"["clientes…0"].cpf"#,
+                r#"["clientes…1"].cpf"#,
+                r#"["clientes\u{2026}0"].cpf"#,
+                r#"["clientes\u{2026}1"].cpf"#,
             ]
         );
     }

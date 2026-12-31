@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::cpf;
-use crate::data_in_names::{decode_percents, looks_like_data, may_name_a_person};
+use crate::data_in_names::{cut_an_address, decode_percents, looks_like_data, may_name_a_person};
 use crate::findings::PageSearch;
 use crate::key_words::KeyWords;
 use crate::parameters_in_names::before_the_parameters;
@@ -202,17 +202,31 @@ impl Rules {
         })
     }
 
+    pub(crate) fn part_to_show<'n>(&self, name: &'n str) -> &'n str {
+        let start = before_the_parameters(name);
+        let parameters = &name[start.len()..];
+        let is_hidden = self.take_for_data(start)
+            || !parameters.is_empty()
+                && (self.has_a_known_shape(name) || cut_an_address(start, parameters));
+        if is_hidden { "" } else { start }
+    }
+
     pub(crate) fn take_for_data(&self, name: &str) -> bool {
+        looks_like_data(decode_percents(name).as_deref().unwrap_or(name))
+            || self.has_a_known_shape(name)
+    }
+
+    fn has_a_known_shape(&self, name: &str) -> bool {
         let decoded = decode_percents(name);
-        let has_a_known_shape = |text: &str| {
-            self.list.iter().any(|rule| match &rule.target {
-                Target::Value(shape) => shape.accepts(text),
-                Target::Key(_) | Target::KeyWithValue(..) => false,
+        [Some(name), decoded.as_deref()]
+            .into_iter()
+            .flatten()
+            .any(|text| {
+                self.list.iter().any(|rule| match &rule.target {
+                    Target::Value(shape) => shape.accepts(text),
+                    Target::Key(_) | Target::KeyWithValue(..) => false,
+                })
             })
-        };
-        looks_like_data(decoded.as_deref().unwrap_or(name))
-            || has_a_known_shape(name)
-            || decoded.as_deref().is_some_and(has_a_known_shape)
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, key: &str) -> bool {

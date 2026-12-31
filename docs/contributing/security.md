@@ -109,9 +109,10 @@ payload, o escape do caminho da chave, a troca do nome que é um dado e o teto d
   `places.rs` e em `report.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)). No
   `jsonl`, quem escreve é o serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa
   os que vêm antes do espaço: o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
-- **Um nome de chave que o programa reconhece como um dado é trocado na biblioteca.** Quem reconhece é
-  `Rules::take_for_data`, e a troca é feita em `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Ele [não
-  reconhece todos](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
+- **O dado que o programa reconhece num nome de chave é trocado na biblioteca.** No caminho, quem diz o que pode sair é
+  `Rules::part_to_show`, e no nome dos dados que faltam numa página, `Rules::take_for_data`. A troca é feita em
+  `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
+  [reconhecido](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
   `Place::path` devolvem o nome como ele veio: um formato que os use, como o `wlbr`, precisa fazer a troca.
 
 ### Um arquivo HAR

@@ -1,6 +1,7 @@
 use crate::data_in_names::{has_a_uuid, has_an_identifier, looks_like_data};
 use crate::extraction::HIDDEN_NAME;
 
+const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
 const SCHEMES_WITH_A_HOST: [&str; 4] = ["http", "https", "ws", "wss"];
 const SIGNS_BETWEEN_WORDS: [char; 4] = ['-', '_', '.', ':'];
 const MOST_DIGITS_AFTER_A_WORD: usize = 3;
@@ -13,6 +14,12 @@ const MOST_BYTES_SHOWN: usize = 300;
 const LONGEST_METHOD: usize = 20;
 const DIGIT_OF_A_LONG_NUMBER: &str = "#";
 const STAGES_OF_A_VERSION: [&str; 3] = ["alpha", "beta", "rc"];
+
+pub(crate) fn is_an_address(name: &str) -> bool {
+    STARTS_OF_AN_ADDRESS
+        .iter()
+        .any(|start| name.starts_with(start))
+}
 
 #[must_use]
 pub fn show_address(url: &str) -> String {

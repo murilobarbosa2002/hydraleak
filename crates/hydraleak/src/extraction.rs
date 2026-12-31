@@ -3,11 +3,10 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::address::show_address;
+use crate::address::{is_an_address, show_address};
 use crate::framework::Framework;
 
 pub const HIDDEN_NAME: &str = "…";
-const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Extraction {
@@ -101,12 +100,6 @@ fn hide_data_in(name: &str, is_data: impl Fn(&str) -> bool) -> String {
     } else {
         hide(name).to_owned()
     }
-}
-
-fn is_an_address(name: &str) -> bool {
-    STARTS_OF_AN_ADDRESS
-        .iter()
-        .any(|start| name.starts_with(start))
 }
 
 impl fmt::Debug for Payload {
