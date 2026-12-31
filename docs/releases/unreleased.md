@@ -104,9 +104,9 @@ da senha, vem numa resposta em JSON, que nenhuma página salva traz.
 **Como funciona.** O arquivo é lido uma resposta por vez, até 512 MiB. O começo do corpo decide antes do tipo declarado:
 um JSON que o servidor chama de `text/html` é examinado. O HTML e o JSON que o Inertia e o Nuxt buscam depois passam
 pelos extratores, e o resto do JSON, só pelas regras. A resposta que se perdeu, a que veio cortada e a de um formato sem
-leitor, como o `update` do Livewire e a resposta de um formulário ou de uma função remota do SvelteKit, saem como não
-lidas, com o motivo. Um arquivo cortado ou com um erro é examinado até ali, e conta como não lido. Um arquivo de
-tradução e um formulário recusado contam como texto de tela.
+leitor, como o `update` do Livewire, também com um componente que não mudou, e a resposta de um formulário ou de uma
+função remota do SvelteKit, saem como não lidas, com o motivo. Um arquivo cortado ou com um erro é examinado até ali, e
+conta como não lido. Um arquivo de tradução e um formulário recusado contam como texto de tela.
 
 De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
 linha os lugares em que só muda a posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar

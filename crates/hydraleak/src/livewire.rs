@@ -8,6 +8,7 @@ use crate::json_reader::JsonReader;
 
 const COMPONENTS: &str = "components";
 const SNAPSHOT: &str = "snapshot";
+const SKIP: &str = "skip";
 const MARK: &str = "wire:snapshot";
 const EFFECTS_MARK: &str = "wire:effects";
 const ATTRIBUTES_THAT_LOAD_LATER: [&str; 2] = ["x-intersect", "x-init"];
@@ -103,7 +104,11 @@ fn read_json(text: &str, json: &mut JsonReader) -> Result<Value, Unreadable> {
 pub fn is_an_update(content: &Value) -> bool {
     content[COMPONENTS].as_array().is_some_and(|components| {
         let has_a_snapshot = |component: &Value| component[SNAPSHOT].is_string();
-        !components.is_empty() && components.iter().all(has_a_snapshot)
+        let was_skipped = |component: &Value| component[SKIP] == true;
+        components.iter().any(has_a_snapshot)
+            && components
+                .iter()
+                .all(|component| has_a_snapshot(component) || was_skipped(component))
     })
 }
 

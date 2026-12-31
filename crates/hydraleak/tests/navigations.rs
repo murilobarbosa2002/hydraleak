@@ -355,6 +355,26 @@ fn the_code_is_0_only_if_something_was_read_and_nothing_failed() {
 }
 
 #[test]
+fn a_livewire_answer_with_a_skipped_component_is_not_a_clean_one() {
+    let child = r#"<div wire:snapshot="{&quot;data&quot;:{&quot;password&quot;:&quot;inventada-1&quot;}}">"#;
+    let update = json!({
+        "components": [
+            {"snapshot": r#"{"data":{"total":1}}"#, "effects": {"html": child}},
+            {"skip": true, "id": "b2"},
+        ],
+        "assets": [],
+    });
+    let update = entry("/livewire/update", JSON, &update.to_string());
+    let answer = examine(har(&[update]).as_bytes());
+    assert_eq!(answer.code, Some(2));
+    assert_eq!(
+        answer.messages,
+        "não lida: resposta 1, GET https://loja.exemplo/livewire/update: \
+         o update do Livewire ainda não é lido por esta versão\n"
+    );
+}
+
+#[test]
 fn a_file_that_does_not_open_as_a_navigation_says_why() {
     let whole = har(&[entry("/a", JSON, "{}"), entry("/b", JSON, "{}")]);
     let half = whole.rfind("status").unwrap();

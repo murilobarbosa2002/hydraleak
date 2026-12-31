@@ -58,11 +58,12 @@ A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda
    limite de tamanho e diz por que a leitura falhou. Depois, tire o framework de `unread_framework.rs`, acrescente-o ao
    `enum` `Framework` e à lista `ALL`, em `framework.rs`. O `id` dele, que sai no `jsonl`, é o nome da pasta em
    `testdata/`: um teste confere. Se o framework busca os dados depois num formato próprio, como o `_payload.json` do
-   Nuxt, o arquivo dele reconhece e lê também essa resposta, e `examine_json`, em `response.rs`, a manda para lá. Sem
-   um leitor, ela tem de continuar saindo como não lida. Se `media_type.rs` já a reconhece, dê a ela uma variante própria
+   Nuxt, o arquivo dele reconhece e lê também essa resposta, e `examine_json`, em `response.rs`, a manda para lá. Sem um
+   leitor, ela tem de continuar saindo como não lida. Se `media_type.rs` já a reconhece, dê a ela uma variante própria
    em `UnreadFormat`, como a `LivewireUpdate`, em vez de apagar a linha: lida como um JSON comum, ela passaria por limpa
-   ou daria o achado com o caminho errado. Diga também, em `later_data.rs`, que resposta de um arquivo HAR completa a
-   página: sem isso, ela continua em parte.
+   ou daria o achado com o caminho errado. Leia o código que escreve a resposta em cada versão que a página de fontes
+   cita, e na última: o Livewire 4.3.0 criou uma forma que a 3 não tem. Diga também, em `later_data.rs`, que resposta de
+   um arquivo HAR completa a página: sem isso, ela continua em parte.
 6. **Teste** o que está em [os testes de um extrator](#os-testes-de-um-extrator).
 7. **Atualize os textos** que a linha "Um framework" da tabela de
    [documentação em dia](documentation.md#mudou-isto-atualize-aquilo) cita, e registre a mudança em

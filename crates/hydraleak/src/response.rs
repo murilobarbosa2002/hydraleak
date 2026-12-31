@@ -652,18 +652,6 @@ mod tests {
             };
             assert_eq!(describe(&read), expected, "{media_type} {url}");
         }
-        let update = r#"{"components":[{"snapshot":"{\"data\":{\"password\":\"a1\"}}","effects":{}}],"assets":[]}"#;
-        assert_eq!(
-            describe_body("application/json", update),
-            "não lida, Format(LivewireUpdate)"
-        );
-        for other in [
-            r#"{"components":[]}"#,
-            r#"{"components":[{"snapshot":1}]}"#,
-            r#"{"components":{"snapshot":"a"}}"#,
-        ] {
-            assert_eq!(describe_body("application/json", other), "json, limpo");
-        }
         let action = |data: &str| {
             let data = Value::from(data);
             let action = format!(r#"{{"type":"success","status":200,"data":{data}}}"#);
@@ -672,6 +660,41 @@ mod tests {
         let list = r#"[{"email":1,"password":2},"ana@loja.exemplo","inventada-1"]"#;
         assert_eq!(action(list), "não lida, Format(Framework(SvelteKit))");
         assert_eq!(action("-1"), "json, limpo");
+    }
+
+    #[test]
+    fn an_update_of_livewire_is_not_a_common_json() {
+        let whole = r#"{"snapshot":"{\"data\":{\"password\":\"a1\"}}","effects":{}}"#;
+        let skipped = r#"{"skip":true,"id":"b2"}"#;
+        for components in [
+            whole.to_owned(),
+            format!("{whole},{skipped}"),
+            format!("{skipped},{skipped},{whole}"),
+        ] {
+            let update = format!(r#"{{"components":[{components}],"assets":[]}}"#);
+            assert_eq!(
+                describe_body("application/json", &update),
+                "não lida, Format(LivewireUpdate)",
+                "{components}"
+            );
+        }
+        for other in [
+            r#"{"components":[]}"#,
+            r#"{"components":[{"skip":true,"id":"b2"}]}"#,
+            r#"{"components":[{"snapshot":"a"},{"skip":false,"id":"b2"}]}"#,
+            r#"{"components":[{"snapshot":"a"},{"skip":1,"id":"b2"}]}"#,
+            r#"{"components":[{"snapshot":"a"},{"id":"b2"}]}"#,
+            r#"{"components":[{"snapshot":"a"},{"snapshot":1}]}"#,
+            r#"{"components":[{"snapshot":1}]}"#,
+            r#"{"components":{"snapshot":"a"}}"#,
+        ] {
+            assert_eq!(describe_body("application/json", other), "json, limpo");
+        }
+        let with_a_skip = r#"{"components":[{"skip":true,"password":"inventada-1"}]}"#;
+        assert_eq!(
+            describe_body("application/json", with_a_skip),
+            "json, password=components[0].password"
+        );
     }
 
     const PAYLOAD_OF_NUXT: &str = "/conta/_payload.json?_b=lab";
