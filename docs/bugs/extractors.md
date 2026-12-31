@@ -104,3 +104,51 @@ ainda escapa, e o que se perde, está nas consequências do
 `a_drawing_without_a_closing_tag_does_not_hide_a_leak`, em `tests/saved_pages.rs`, falham sem o conserto, e há um teste
 no Next.js e um nos frameworks ainda não lidos. À mão, a saída foi comparada com a da `parse5` em 140 mil páginas
 inventadas e em 10.157 ícones públicos. O que nada confere: essa comparação não está no CI.
+
+## Uma resposta do Livewire com um componente pulado passava por limpa
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `ff017fb4`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Numa navegação gravada, a resposta do `update` do Livewire 4 contava como lida, sem achado, com uma senha dentro dela:
+
+```text
+$ hydraleak --har sessao.har
+1 resposta: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
+```
+
+O código era 0. Sem o componente pulado, a mesma resposta saía como não lida, com o código 2.
+
+### Causa raiz
+
+O programa só reconhecia o `update` se todos os componentes tinham um `snapshot` em texto. Desde a 4.3.0, um filho que
+não mudou vem só com `skip` e `id`. Bastava um deles para a resposta passar por um JSON comum, em que o HTML de
+`effects.html` é um texto qualquer. A página de fontes dizia "Livewire 3 e 4", e só o código da 3.8.15 tinha sido lido.
+
+### Como foi encontrado
+
+Na leitura da documentação antes da `0.1.0-rc.1`, ao comparar a página de fontes com o código do Livewire 4.4.13.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Quem usasse o `--har` num site com o Livewire 4 poderia tomar a
+resposta por limpa.
+
+### Correção
+
+A resposta é reconhecida se cada componente tem o `snapshot` ou é um pulado, e pelo menos um tem o `snapshot`. A linha
+da página de fontes cita o código das duas versões.
+
+**O que se perde:** uma senha no `snapshot` de um componente, que saía como achado de um JSON comum quando havia um
+pulado, agora só leva a "não lida", como nas outras respostas do Livewire.
+
+### Verificação
+
+`an_update_of_livewire_is_not_a_common_json`, em `crates/hydraleak/src/response.rs`, e
+`a_livewire_answer_with_a_skipped_component_is_not_a_clean_one`, em `crates/hydraleak/tests/navigations.rs`, falham sem
+o conserto. O código do Livewire foi lido na 3.8.15, 4.0.0, 4.2.4, 4.3.0, 4.4.13 e 4.4.14, e só há essas duas formas
+de componente. O que nada confere: uma forma nova que uma versão futura crie, e uma navegação de um app de verdade.
