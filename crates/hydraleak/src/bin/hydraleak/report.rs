@@ -206,7 +206,7 @@ impl<W: Write> Report<W> {
                 findings: self.count_findings(),
                 not_examined: match self.unit {
                     Unit::Page => None,
-                    Unit::Response => Some(self.count_by_type(Kind::id)),
+                    Unit::Response => Some(self.count_by_type()),
                 },
             }
             .write_to(&mut self.results)?,
@@ -214,10 +214,10 @@ impl<W: Write> Report<W> {
         self.results.flush()
     }
 
-    fn count_by_type(&self, name: fn(Kind) -> &'static str) -> BTreeMap<&'static str, usize> {
+    fn count_by_type(&self) -> BTreeMap<&'static str, usize> {
         self.not_examined
             .iter()
-            .map(|(kind, count)| (name(*kind), *count))
+            .map(|(kind, count)| (kind.id(), *count))
             .collect()
     }
 
