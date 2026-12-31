@@ -7,7 +7,7 @@ O índice, as severidades e o modelo de entrada estão no [README](README.md).
 - **Data:** 2026-12-28
 - **Severidade:** média
 - **Commit:** `95939b17`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -54,7 +54,7 @@ outro jeito. Um campo de tipo `bigint` ou `Date` continua com dois achados: no l
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `df539039`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -102,7 +102,7 @@ regra `jwt-value` acha pela forma.
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `f2828b30`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -150,7 +150,7 @@ deixarem de ser achados. O que nada confere: o que esses campos guardam em pági
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `a3db6eec`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -202,7 +202,7 @@ achado: nenhum teste os guarda.
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `9e142c84`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -256,7 +256,7 @@ conserto. Os exemplos de `rules/rules.yaml` recusam o arquivo inteiro se uma das
 - **Data:** 2026-12-30
 - **Severidade:** média
 - **Commit:** `eabef9f1`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -307,7 +307,7 @@ um Firebase ou de um Grafana de verdade, porque as duas foram lidas no código d
 - **Data:** 2026-12-30
 - **Severidade:** média
 - **Commit:** `1929c020`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -363,7 +363,7 @@ frequência um site usa um dado como nome de chave.
 - **Data:** 2026-12-30
 - **Severidade:** média
 - **Commit:** `1929c020`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -412,7 +412,7 @@ falha se a busca ou o caminho deixar de olhar o nome como veio. `a_name_that_a_r
 - **Data:** 2026-12-30
 - **Severidade:** média
 - **Commit:** `b25b262d`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -471,7 +471,7 @@ dado um nome como `translations-1735516800`.
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `813500d4` e `33bebdb7`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -529,7 +529,7 @@ o programa com cada forma e falham sem o conserto. `a_json_that_was_not_read_say
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `4044cb17`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 
@@ -582,7 +582,7 @@ biblioteca.
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `e2045d1e`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 

@@ -8,7 +8,7 @@ está no [registro dele](https://github.com/murilobarbosa2002/wordlists-pt-br/bl
 - **Data:** 2026-12-29
 - **Severidade:** média
 - **Commit:** `a2ac8cbb`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0-rc.1`
 
 ### O que aconteceu
 

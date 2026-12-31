@@ -320,7 +320,7 @@ hydraleak --format wlbr --html conta.html | wlbr target --output alvo.txt
 
 **Situação:** Os códigos existem
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída)).
-Não há versão publicada para [instalar](install.md) no CI.
+Baixar e conferir o programa está em [instalar](install.md), e um comando para o CI ainda não está escrito.
 
 Antes deste script, o job sobe a sua aplicação com dados de teste. O script salva a página, a examina, mostra o motivo e
 devolve o código do `hydraleak`:

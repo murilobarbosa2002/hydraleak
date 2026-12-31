@@ -2,7 +2,7 @@
 
 ## Versões com suporte
 
-Nenhuma versão foi publicada ainda. As correções entram na `main` e saem na próxima versão. Uma versão já publicada não é refeita. Se trouxer um dado de uma pessoa ou de um cliente, ou uma credencial, ela pode ser apagada ([os casos](#dado-real-no-repositório)).
+As correções entram na `main` e saem na próxima versão. Uma versão já publicada não é refeita. Se trouxer um dado de uma pessoa ou de um cliente, ou uma credencial, ela pode ser apagada ([os casos](#dado-real-no-repositório)).
 
 ## Como reportar uma falha
 

@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível no que o servidor de uma aplicação web manda ao navegador: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador. Ele examina os dados que vão no HTML da página e as respostas de uma navegação gravada.
 
-> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. Nenhuma versão foi publicada. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. A versão atual é a [`0.1.0-rc.1`](https://github.com/murilobarbosa2002/hydraleak/releases), um pré-lançamento. O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
@@ -109,7 +109,7 @@ O que fica de fora:
 
 ## Instalar
 
-Não há versão publicada. Para compilar o que existe hoje, use o [Rust](https://rustup.rs) 1.85 ou mais novo:
+O programa pronto, para Windows e Linux, está na [página de versões](https://github.com/murilobarbosa2002/hydraleak/releases): [Instalar](docs/reference/install.md) diz como baixar, conferir e pôr no `PATH`. Para compilar o código de agora, use o [Rust](https://rustup.rs) 1.85 ou mais novo:
 
 ```bash
 git clone https://github.com/murilobarbosa2002/hydraleak.git
@@ -118,7 +118,7 @@ cargo install --locked --path crates/hydraleak
 hydraleak --version
 ```
 
-A página [Instalar](docs/reference/install.md) diz o que a compilação pede, como baixar e conferir uma versão, quando houver uma, e em que sistemas o programa foi testado.
+A mesma página diz o que a compilação pede e em que sistemas o programa foi testado.
 
 ## Aviso legal
 
