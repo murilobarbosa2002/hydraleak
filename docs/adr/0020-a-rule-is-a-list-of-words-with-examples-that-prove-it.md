@@ -209,12 +209,14 @@ CPF só com dígitos numa chave de documento.
   antes. Ele perderia um achado: `entrar({"senha":"a1"})`, com um texto como valor, tem o segredo no próprio nome. Os
   exemplos do arquivo de regras são lidos do mesmo jeito.
 - **Os parâmetros começam** no `?` que tem algo depois ou no primeiro `(`, `{`, `[`, `@`, `#` ou aspa de um nome com
-  argumentos, o que vier antes. Um nome tem argumentos se a primeira aspa dupla vem logo depois de `(`, `{`, `[`, `:`,
-  `,`, `@` ou `$`, se depois do primeiro `(` há uma palavra e `:`, se tem um `({})`, que o Apollo 3 escreve quando
-  nenhuma variável foi passada, ou se acaba em vírgula e depois do primeiro `#` há uma palavra e `:`, como um objeto do
-  SWR. O que vem depois de um espaço não conta, por causa de uma frase como `Esqueceu a senha? Clique aqui`. Em
-  2026-12-31, nenhum dos 53.870 nomes públicos de contratos de API, traduções e tabelas tinha parâmetros por essa regra.
-  O `rules.yaml` não diz nada disso: outro programa que o leia precisa fazer o mesmo.
+  argumentos, o que vier antes. O `:` logo antes deles sai junto: de `Cliente:{"placa":"ABC1D23"}` fica `Cliente`. Um
+  nome tem argumentos se a primeira aspa dupla vem logo depois de `(`, `{`, `[`, `:`, `,`, `@` ou `$`, se depois do
+  primeiro `(` há uma palavra e `:`, se tem um `({})`, que o Apollo 3 escreve quando nenhuma variável foi passada, ou se
+  é uma lista ou um objeto do SWR: começa por `@`, ou por `#` e tem um `:`, com ou sem `$inf$` na frente, e acaba em
+  vírgula. O que vem depois de um espaço não conta, por causa de uma frase como `Esqueceu a senha? Clique aqui`, menos
+  numa lista ou num objeto do SWR e no `?` de um nome que começa por `/`, `http://` ou `https://`, com ou sem `$inf$` na
+  frente. Em 2026-12-31, nenhum dos 53.870 nomes públicos de contratos de API, traduções e tabelas tinha parâmetros por
+  essa regra. O `rules.yaml` não diz nada disso: outro programa que o leia precisa fazer o mesmo.
 - **Os outros sinais de que um nome é um dado não contam aqui.** Eles tomam por dado nomes que são mesmo de tradução,
   como `defaultI18nKey`, um campo da API da Okta, ou um pacote com um número, como `translations-1735516800`. O que se
   perde: o que está debaixo de um identificador com uma palavra de tela, como `cliente_1234567_lang`, ainda passa

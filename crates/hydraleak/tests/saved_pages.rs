@@ -892,8 +892,8 @@ fn a_password_under_a_query_with_arguments_is_never_a_clean_page() {
     assert_eq!(answer.code, Some(1));
     assert_eq!(
         answer.results,
-        r#"high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["clientes({\"lang\":\"pt\"})"].password
-high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["password({\"type\":\"hash\"})"]
+        r#"high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["clientes…0"].password
+high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["password…1"]
 1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high
 "#
     );

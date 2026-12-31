@@ -3,7 +3,7 @@
 ## Status
 
 Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto também numa resposta, que pode sair
-examinada em parte.
+examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`.
 
 ## Contexto
 
@@ -81,12 +81,13 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   pedaços de um número com 7 algarismos ou mais, também com ponto ou hífen no meio, um UUID e um pedaço com mais de 40
   letras.
 - **O caminho da chave continua como o [ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) diz.**
-  Um endereço usado como nome de chave no corpo ainda sai com o que vem depois do `?`.
+  Um endereço usado como nome de chave no corpo sai sem o que vem depois do `?`, com os limites de lá, e o resto dele
+  não passa pela regra da rota.
 - **A posição da resposta no arquivo sai junto,** a contar de 1, para achá-la quando o endereço vem incompleto.
 - **O `text` junta numa linha os achados da mesma regra,** no mesmo método e no mesmo endereço mostrado, em que o
-  caminho só muda numa posição: o número do item de uma lista ou a de um nome trocado por `…`. A linha mostra o primeiro
-  caminho e diz quantos lugares são, e em quantas respostas. As linhas de um arquivo só saem depois que ele foi lido, ou
-  quando as guardadas passam de 32 MiB.
+  caminho só muda numa posição: o número do item de uma lista ou a de um nome trocado por `…`, no todo ou em parte. A
+  linha mostra o primeiro caminho e diz quantos lugares são, e em quantas respostas. As linhas de um arquivo só saem
+  depois que ele foi lido, ou quando as guardadas passam de 32 MiB.
 - **O `jsonl` não junta nada.** Cada achado e cada linha `page` ganham `method`, `url` e `entry`, a posição, e o
   `summary` ganha `not_examined`, com a conta por tipo. O `framework` de um JSON comum é `json`. Com o `--html`, esses
   campos não existem.

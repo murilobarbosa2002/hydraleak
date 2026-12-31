@@ -2,6 +2,9 @@ use crate::key_words::KeyWords;
 
 const SIGNS_OF_AN_EMAIL_BEFORE_THE_AT: &str = ".!#$%&'*+-=?^_`{|}~";
 const START_OF_AN_IPV6: char = '[';
+const END_OF_A_SCHEME: &str = "://";
+const SIGN_BEFORE_A_PASSWORD: char = ':';
+const SIGNS_OF_A_PARAMETER: [char; 2] = ['=', '"'];
 const FEWEST_DIGITS_OF_AN_IDENTIFIER: usize = 7;
 const GROUPS_OF_A_UUID: [usize; 5] = [8, 4, 4, 4, 12];
 const SHORTEST_RANDOM_TEXT: usize = 12;
@@ -16,6 +19,19 @@ pub fn may_name_a_person(name: &str) -> bool {
     let decoded = decode_percents(name);
     let name = decoded.as_deref().unwrap_or(name);
     name.trim().contains(char::is_whitespace) || has_an_address(name)
+}
+
+pub fn cut_an_address(start: &str, rest: &str) -> bool {
+    let [start, rest] = [start, rest].map(|part| decode_percents(part).unwrap_or(part.to_owned()));
+    let name = [start.as_str(), &rest].concat();
+    let host_or_path = start
+        .split_once(END_OF_A_SCHEME)
+        .map_or(start.as_str(), |(_, after)| after);
+    let has_a_password = host_or_path.contains(SIGN_BEFORE_A_PASSWORD) && rest.contains('@');
+    has_a_password
+        || find_the_addresses(&name)
+            .find(|at| *at >= start.len())
+            .is_some_and(|at| !name[start.len()..at].contains(SIGNS_OF_A_PARAMETER))
 }
 
 pub fn decode_percents(name: &str) -> Option<String> {
@@ -43,12 +59,18 @@ fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
 }
 
 fn has_an_address(name: &str) -> bool {
+    find_the_addresses(name).next().is_some()
+}
+
+fn find_the_addresses(name: &str) -> impl Iterator<Item = usize> {
     let is_text = |sign: char| sign.is_alphanumeric() || !sign.is_ascii();
-    name.match_indices('@').any(|(at, sign)| {
-        let (before, after) = (&name[..at], &name[at + sign.len()..]);
-        before.ends_with(|last| is_text(last) || SIGNS_OF_AN_EMAIL_BEFORE_THE_AT.contains(last))
-            && after.starts_with(|first| is_text(first) || first == START_OF_AN_IPV6)
-    })
+    name.match_indices('@')
+        .filter(move |(at, sign)| {
+            let (before, after) = (&name[..*at], &name[at + sign.len()..]);
+            before.ends_with(|last| is_text(last) || SIGNS_OF_AN_EMAIL_BEFORE_THE_AT.contains(last))
+                && after.starts_with(|first| is_text(first) || first == START_OF_AN_IPV6)
+        })
+        .map(|(at, _)| at)
 }
 
 pub fn has_an_identifier(name: &str) -> bool {

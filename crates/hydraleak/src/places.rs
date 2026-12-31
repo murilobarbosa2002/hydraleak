@@ -35,20 +35,26 @@ impl<'a> Place<'a, '_> {
 
     #[must_use]
     pub fn path(&self) -> String {
-        self.path_hiding(|_, _| false)
+        self.path_showing(|_, name| name)
     }
 
-    pub(crate) fn path_hiding(&self, is_data: impl Fn(usize, &str) -> bool) -> String {
+    pub(crate) fn path_showing(&self, part_to_show: impl Fn(usize, &'a str) -> &'a str) -> String {
         self.steps
             .iter()
             .enumerate()
             .map(|(depth, step)| match step {
-                Step::Key { name, position } if is_data(depth, name) => {
-                    format!("[\"{HIDDEN_NAME}{position}\"]")
+                Step::Key { name, position } => {
+                    let shown = part_to_show(depth, name);
+                    if shown.len() < name.len() {
+                        format!("[\"{}{HIDDEN_NAME}{position}\"]", escape(shown))
+                    } else if !is_plain_name(name) {
+                        format!("[\"{}\"]", escape(name))
+                    } else if depth == 0 {
+                        (*name).to_owned()
+                    } else {
+                        format!(".{name}")
+                    }
                 }
-                Step::Key { name, .. } if !is_plain_name(name) => format!("[\"{}\"]", escape(name)),
-                Step::Key { name, .. } if depth == 0 => (*name).to_owned(),
-                Step::Key { name, .. } => format!(".{name}"),
                 Step::Item(item) => format!("[{item}]"),
             })
             .collect()
@@ -153,16 +159,24 @@ fn is_plain_name(key: &str) -> bool {
 }
 
 fn escape(name: &str) -> String {
-    let (mark, rest) = match name.strip_prefix(HIDDEN_NAME) {
-        Some(rest) => (HIDDEN_NAME.escape_unicode().to_string(), rest),
-        None => (String::new(), name),
-    };
-    let rest = rest.chars().map(|letter| match letter {
-        '"' | '\\' => format!("\\{letter}"),
-        _ if is_visible(letter) => letter.to_string(),
-        _ => letter.escape_unicode().to_string(),
-    });
-    iter::once(mark).chain(rest).collect()
+    let marks = [
+        name.starts_with(HIDDEN_NAME).then_some(0),
+        find_a_position_at_the_end(name),
+    ];
+    name.char_indices()
+        .map(|(at, letter)| match letter {
+            '"' | '\\' => format!("\\{letter}"),
+            _ if is_visible(letter) && !marks.contains(&Some(at)) => letter.to_string(),
+            _ => letter.escape_unicode().to_string(),
+        })
+        .collect()
+}
+
+fn find_a_position_at_the_end(name: &str) -> Option<usize> {
+    let (before, position) = name.rsplit_once(HIDDEN_NAME)?;
+    let is_a_position =
+        !position.is_empty() && position.bytes().all(|digit| digit.is_ascii_digit());
+    is_a_position.then_some(before.len())
 }
 
 #[cfg(test)]
@@ -305,6 +319,9 @@ mod tests {
             ("senha\u{2800}", r#"["senha\u{2800}"]"#),
             ("senha\u{13441}", r#"["senha\u{13441}"]"#),
             ("a\u{a0}b", r#"["a\u{a0}b"]"#),
+            ("a…0", r#"["a\u{2026}0"]"#),
+            ("a…0b", r#"["a…0b"]"#),
+            ("a…", r#"["a…"]"#),
         ] {
             assert_eq!(path_of(&[key(name)]), written);
         }
@@ -361,27 +378,37 @@ mod tests {
             "…10",
             "\\u{2026}0",
             "u{2026}0",
+            "a…",
             "a…0",
+            "a…1",
+            "a…10",
+            "a\\u{2026}0",
+            "a…0…1",
+            "a……1",
+            "a…0b",
             "0",
             "a",
         ];
+        let hidden = |name, bytes_to_show| {
+            [0, 1, 10].map(|position| (Step::Key { name, position }, bytes_to_show))
+        };
         let steps: Vec<_> = shown
-            .map(|name| (key(name), false))
+            .map(|name| (key(name), name.len()))
             .into_iter()
-            .chain([0, 1, 10].map(|position| {
-                let name = "ana@loja.exemplo";
-                (Step::Key { name, position }, true)
-            }))
-            .chain([0, 1, 10].map(|item| (Step::Item(item), false)))
+            .chain(hidden("ana@loja.exemplo", 0))
+            .chain(hidden("a?nome=ana", "a".len()))
+            .chain(hidden("a…0?nome=ana", "a…0".len()))
+            .chain(hidden("a…?nome=ana", "a…".len()))
+            .chain([0, 1, 10].map(|item| (Step::Item(item), 0)))
             .collect();
-        let path_of = |chosen: &[(Step, bool)]| {
+        let path_of = |chosen: &[(Step, usize)]| {
             let steps: Vec<_> = chosen.iter().map(|(step, _)| *step).collect();
             let place = Place {
                 steps: &steps,
                 value: &Value::Null,
                 inside: &TextInside::NoJson,
             };
-            place.path_hiding(|depth, _| chosen[depth].1)
+            place.path_showing(|depth, name| &name[..chosen[depth].1])
         };
         let mut paths = HashSet::new();
         for first in &steps {
@@ -396,6 +423,7 @@ mod tests {
             }
         }
         assert!(paths.contains(r#"a["…10"][1]"#));
+        assert!(paths.contains(r#"a["a…10"]["a\u{2026}10"]"#));
     }
 
     #[test]

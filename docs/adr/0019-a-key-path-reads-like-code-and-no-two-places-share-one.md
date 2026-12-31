@@ -7,7 +7,8 @@ Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do p
 ele mesmo, um dado sai como a posição da chave. No mesmo dia: as regras que olham o valor comparam o nome também como
 veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem um caminho vazio. Por fim, no mesmo dia:
 com o `--har`, uma linha do `text` pode valer por vários lugares, e de um endereço só sai a rota. Emendado (2026-12-31):
-o caminho segue por dentro de um texto que é um JSON, sem marca.
+o caminho segue por dentro de um texto que é um JSON, sem marca. No mesmo dia: os parâmetros de uma busca, num nome de
+chave, saem como a posição dela.
 
 ## Contexto
 
@@ -57,8 +58,20 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   `props.clientes["ana@loja.exemplo"].password`. O resultado vai para o log de um CI e para um relatório, e quem o lê
   não espera um dado pessoal ali. A posição conta a partir de 0, na ordem dos bytes do nome, em que as chaves são
   percorridas. No JSON cru, `jq '.props.clientes | keys[3]'` devolve o nome. No Livewire e no Nuxt esse comando não
-  serve, porque o caminho não é o do JSON cru. Um nome de verdade que começa por `…` sai com esse sinal escapado, como
-  `\u{2026}`.
+  serve, porque o caminho não é o do JSON cru. Um nome de verdade que começa por `…`, ou que acaba em `…` e algarismos,
+  sai com esse sinal escapado, como `\u{2026}`.
+- **Os parâmetros de uma busca também saem como a posição da chave,** e o que vem antes deles fica:
+  `ROOT_QUERY["clientes…1"].password`, e não `ROOT_QUERY["clientes({\"nome\":\"maria\"})"].password`. O Apollo, o Relay,
+  o SWR e outras bibliotecas os escrevem no nome ([quem
+  escreve](../framework-sources.md#um-parâmetro-no-nome-de-uma-chave)), e um nome de pessoa ou uma placa ali não tem
+  sinal nenhum. Onde os parâmetros começam está no
+  [ADR-0020](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome). O nome
+  some inteiro em quatro casos: não há nada antes deles, o que há parece um dado, uma regra que só olha o valor acha o
+  nome todo, como num endereço `otpauth://`, ou o corte cai no meio de um e-mail ou de um `usuario:senha@servidor`, como
+  em `ana:segredo?1@loja.exemplo`. O corte cai no meio em dois casos: o que sobrou tem um `:` fora do `://` e há um `@`
+  depois dele, ou depois dele há o `@` de um e-mail, sem `=` nem aspa entre os dois. O `@` conta também escrito `%40`. O
+  outro caminho era sumir sempre com o nome inteiro: no `ROOT_QUERY`, toda consulta com argumentos sairia como `["…1"]`,
+  e ninguém saberia qual vazou.
 - **Cinco sinais dizem que um nome é um dado.** O primeiro é o que uma regra que só olha o valor acharia nele. Os outros
   são um `@` com um texto dos dois lados, contando antes dele os sinais que um e-mail aceita, como `_` e `!`, menos a
   barra, por causa de nomes como `pacotes/@loja`, e depois o `[` de um endereço IPv6; 7 algarismos ou mais, sem nenhuma
@@ -66,15 +79,15 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   de sorteio se troca entre letra e algarismo 4 vezes ou mais, ou se as palavras têm em média menos de 3 caracteres. O
   nome é conferido depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. O primeiro sinal olha também o
   nome como veio: um endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito.
-- **O nome e o endereço dos dados que faltam numa página seguem a mesma regra.** O nome some inteiro, porque não tem
-  posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só some o pedaço entre barras que
-  tem o sinal: `/clientes/…/_payload.json`. Com o `--har`, some mais: [só fica o que parece
-  rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
+- **O nome e o endereço dos dados que faltam numa página seguem a regra dos cinco sinais,** e não a dos parâmetros. O
+  nome some inteiro, porque não tem posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só
+  some o pedaço entre barras que tem o sinal: `/clientes/…/_payload.json`. Com o `--har`, some mais: [só fica o que
+  parece rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 - **Dois lugares do mesmo payload nunca têm o mesmo caminho.** Um teste compara todas as combinações de até três passos
   com os nomes mais difíceis.
 - **Com o `--har`, uma linha do `text` pode valer por vários lugares,** se neles o caminho só muda no número do item de
-  uma lista ou na posição de um nome trocado. Sai o primeiro caminho, com a conta:
-  `data[0].password (350 lugares, em 7 respostas)`. O que mais precisa ser igual está no
+  uma lista ou na posição de um nome trocado. Em `["clientes…1"]`, o `clientes` também tem de ser igual. Sai o primeiro
+  caminho, com a conta: `data[0].password (350 lugares, em 7 respostas)`. O que mais precisa ser igual está no
   [ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai). No `jsonl`,
   cada lugar continua com a sua linha e o seu caminho, e a saída do `--html` não muda.
 - **`pick_from_places`, em `places.rs`, percorre o payload inteiro** e entrega cada chave e cada item de lista,
@@ -94,17 +107,25 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   CNPJ novo com letras e pontos, uma senha que parece palavra, um e-mail com o nome entre aspas ou codificado duas
   vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, um endereço
   `otpauth://` com um acento sem codificar ou com um texto antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos,
-  um código de até 11 letras, um código longo partido por um sinal, como `-`, `_`, `+` ou `/`, e um token só de
-  maiúsculas ou só de minúsculas. De tokens sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12
-  letras e 3% dos de 16. Com `_` e `-` no sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por
-  isso a documentação não promete que nenhum dado aparece ([privacidade](../contributing/privacy.md)).
+  um código de até 11 letras, um código longo partido por um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas
+  ou só de minúsculas, e um parâmetro sem a forma que o programa conhece, como em `Cliente:maria-silva`,
+  `cliente-maria-silva`, `/clientes#maria-silva`, `/clientes;nome=maria-silva`, `%2Fclientes%3Fnome%3Dmaria` e
+  `clientes/maria silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Uma senha com um `?`
+  no meio, numa cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o corte. O que vem antes dos
+  parâmetros segue a mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens
+  sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no
+  sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum
+  dado aparece ([privacidade](../contributing/privacy.md)).
 - **Num endereço, um dado que tem uma barra vira dois pedaços ou mais, e cada um é conferido sozinho.** Um CNPJ em
   `/clientes/00.000.000/0000-00` sai como `/clientes/…/0000-00`. De 1.000 hashes bcrypt sorteados, 569 tinham uma barra,
   e 358 desses deixaram um pedaço à mostra, em 2026-12-30. Se nenhum pedaço tem o sinal, o dado sai inteiro, como em
   `/clientes/529982/24725`. Com a barra escrita como `%2F`, ele some inteiro.
 - **Some também um nome útil,** como uma data, um código de barras, um horário, como `08:00-18:00`, e uma versão, como
   `vue@3.4.1`. No Nuxt, a chave automática do `useFetch` quase sempre vira `data["…0"]`: em 20 mil sorteadas na mesma
-  forma, foram 90% das do Nuxt 4 e 99,6% das do Nuxt 3. A de um componente de servidor perde junto o nome dele.
+  forma, foram 90% das do Nuxt 4 e 99,6% das do Nuxt 3. A de um componente de servidor perde junto o nome dele. Uma
+  lista ou um objeto do SWR ou do Pinia Colada perde a rota, e uma rota escrita como expressão regular, como a
+  `/wp/v2/posts/(?P<id>[\d]+)` do índice do WordPress, o que vem depois do `(`. O mesmo vale para uma rota com um trecho
+  opcional, como `/clientes/:id?/editar`, e para um seletor de CSS, como `&:has(input:checked)`.
 - **Os limites foram medidos em 2026-12-29 e 2026-12-30.** Em 45.657 nomes públicos de contratos de API, traduções e
   tabelas, que não serviram para escolhê-los, 18 são trocados à toa, como `openInANewTab`. Em 249 achados nos exemplos
   de seis APIs públicas, nenhum caminho mudou. Naqueles 45.657 nomes, trocar todo trecho de 32 caracteres seguidos, no

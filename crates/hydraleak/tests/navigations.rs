@@ -636,6 +636,40 @@ medium  token                JSON  resposta 5  GET https://loja.exemplo/c  [\"�
 }
 
 #[test]
+fn the_lines_of_two_queries_are_joined_only_if_they_have_the_same_name() {
+    let client = json!({"password": "inventada-1"});
+    let body = json!({"ROOT_QUERY": {
+        r#"clientes({"nome":"maria"})"#: client,
+        r#"clientes({"nome":"rita"})"#: client,
+        r#"lojistas({"nome":"maria"})"#: client,
+        "lojistas…": client,
+    }});
+    let file = har(&[entry("/v1/a", JSON, &body.to_string())]);
+    let answer = examine(file.as_bytes());
+    assert_eq!(
+        answer.results,
+        "\
+high    password             JSON  resposta 1  GET https://loja.exemplo/v1/a  ROOT_QUERY[\"clientes…0\"].password (2 lugares)
+high    password             JSON  resposta 1  GET https://loja.exemplo/v1/a  ROOT_QUERY[\"lojistas…2\"].password
+high    password             JSON  resposta 1  GET https://loja.exemplo/v1/a  ROOT_QUERY[\"lojistas…\"].password
+1 resposta: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 4 achados: 4 high
+"
+    );
+    let with_brackets = json!({
+        "a?x=1": {"b": {"c?x=1": client}},
+        "a].b[c?x=1": client,
+    });
+    let answer = examine(har(&[entry("/v1/a", JSON, &with_brackets.to_string())]).as_bytes());
+    assert!(!answer.results.contains("lugares"), "{}", answer.results);
+    let lines = examine_as("jsonl", file.as_bytes()).results;
+    assert_eq!(lines.matches("\"finding\"").count(), 4);
+    assert!(
+        !lines.contains("maria") && !lines.contains("rita"),
+        "{lines}"
+    );
+}
+
+#[test]
 fn a_request_that_is_missing_or_hostile_does_not_command_the_terminal() {
     let mut hostile = entry("/a", JSON, r#"{"password":"a1"}"#);
     hostile["request"] =
