@@ -51,14 +51,14 @@ fn has_an_address(name: &str) -> bool {
     })
 }
 
-fn has_an_identifier(name: &str) -> bool {
+pub fn has_an_identifier(name: &str) -> bool {
     name.split(char::is_alphabetic).any(|between_letters| {
         let digits = between_letters.chars().filter(|sign| sign.is_numeric());
         digits.count() >= FEWEST_DIGITS_OF_AN_IDENTIFIER
     })
 }
 
-fn has_a_uuid(name: &str) -> bool {
+pub fn has_a_uuid(name: &str) -> bool {
     let hyphens = GROUPS_OF_A_UUID.len() - 1;
     let length = GROUPS_OF_A_UUID.iter().sum::<usize>() + hyphens;
     name.as_bytes().windows(length).any(|window| {

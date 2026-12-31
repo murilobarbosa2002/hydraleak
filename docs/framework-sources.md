@@ -182,7 +182,7 @@ O lugar depende do produto, da versão e do modo de uso. Todos os nomes foram li
 
 ## O que o navegador busca depois
 
-Depois da primeira página, ao navegar ou ao chamar uma ação, alguns frameworks trocam só os dados, num formato próprio. Lidos como um JSON comum, eles passariam por limpos ou dariam o achado errado. Nenhuma opção do programa lê um arquivo HAR ainda, mas a biblioteca já reconhece essas respostas nele. Consultado em 2026-12-30.
+Depois da primeira página, ao navegar ou ao chamar uma ação, alguns frameworks trocam só os dados, num formato próprio. Lidos como um JSON comum, eles passariam por limpos ou dariam o achado errado. Com `--har`, o programa reconhece essas respostas numa navegação gravada num arquivo HAR. Consultado em 2026-12-30.
 
 **Duas são lidas,** pelo mesmo leitor da página:
 

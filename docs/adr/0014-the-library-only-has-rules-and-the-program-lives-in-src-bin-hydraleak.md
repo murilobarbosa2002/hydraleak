@@ -5,7 +5,8 @@
 Aceito (2026-12-27). Emendado (2026-12-27): o proxy e as páginas simultâneas saem do que está planejado para a v0.1.
 Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem os cabeçalhos da resposta
 ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
-Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre.
+Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre. No mesmo dia: entram os
+arquivos da opção `--har` ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
 
 ## Contexto
 
@@ -71,6 +72,7 @@ crates/hydraleak/
   src/text_of_the_screen.rs   se uma resposta é uma tradução ou um formulário recusado
   src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro
   src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
+  src/address.rs              o que aparece de um endereço, só a rota
   src/inertia.rs              o extrator do Inertia
   src/livewire.rs             o extrator do Livewire 3 e 4
   src/next_pages_router.rs    o extrator do Next.js com Pages Router
@@ -85,16 +87,21 @@ crates/hydraleak/
   src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload
   src/examination.rs          os bytes de uma página, do texto aos achados
-  src/outcome.rs              o estado de uma página examinada, e os motivos dele
+  src/outcome.rs              o estado de uma página ou resposta examinada, e os motivos dele
   src/visible_text.rs         o que o terminal obedeceria ou esconderia
   src/bin/hydraleak/main.rs   o ponto de entrada e o código de saída
   src/bin/hydraleak/cli.rs    os argumentos
   src/bin/hydraleak/reading.rs  a leitura de um arquivo ou da entrada padrão
+  src/bin/hydraleak/navigation.rs  as respostas de um HAR, uma a uma, até o relatório
+  src/bin/hydraleak/source.rs   o arquivo ou a resposta de que uma linha fala
   src/bin/hydraleak/report.rs   as linhas da saída e o código de saída
+  src/bin/hydraleak/joined_lines.rs  os achados que saem numa linha só do text
   src/bin/hydraleak/json_lines.rs  os campos e os códigos do jsonl
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
   tests/extractors.rs         cada extrator contra todas as páginas de testdata
   tests/saved_pages.rs        o programa com --html
+  tests/navigations.rs        o programa com --har
+  tests/running/mod.rs        o que os dois acima usam para rodar o programa
 ```
 
 O que está planejado já tem lado:

@@ -7,17 +7,17 @@ trabalha aqui está neste arquivo.
 
 ## O projeto
 
-`hydraleak`: um CLI em Rust que acha dado sensível exposto nos payloads de hidratação de aplicações web. Ele recebe
-URLs, que baixa, ou páginas já salvas, reconhece o framework, extrai o payload e aponta os campos que não deveriam estar
-ali. O repositório é **público** e de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma
-página real chegar a ele.
+`hydraleak`: um CLI em Rust que acha dado sensível no que o servidor de uma aplicação web manda ao navegador, nos dados
+que vão no HTML e nas respostas de uma navegação gravada. Ele recebe URLs, que baixa, páginas já salvas ou um arquivo
+HAR, reconhece o framework, extrai os dados e aponta os campos que não deveriam estar ali. O repositório é **público** e
+de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou de uma página real chegar a ele.
 
 **Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
-com `--html`, e aponta dados sensíveis pelo nome da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os
-outros frameworks são só reconhecidos, e a página deles sai como não lida. O resultado sai em texto ou, com `--format
-jsonl`, para outro programa. Baixar páginas, o formato `wlbr` e os outros extratores são planejados, e nenhuma versão
-foi publicada. Uma página que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem
-num texto.
+com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome
+da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a
+página deles sai como não lida. O resultado sai em texto ou, com `--format jsonl`, para outro programa. Baixar páginas,
+o formato `wlbr` e os outros extratores são planejados, e nenhuma versão foi publicada. Uma página que descreve essas
+partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com
 o mesmo fluxo e os mesmos hooks. Os dois só se ligam por texto: com `--format wlbr`, o `hydraleak` vai escrever rotas e

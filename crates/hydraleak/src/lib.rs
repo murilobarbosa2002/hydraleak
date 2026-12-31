@@ -7,6 +7,7 @@
     reason = "a biblioteca só tem regras: disco, tela, ambiente, relógio e rede ficam em src/bin/hydraleak"
 )]
 
+pub mod address;
 mod cpf;
 mod data_in_names;
 mod devalue;

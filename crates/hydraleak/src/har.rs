@@ -1,6 +1,7 @@
 use std::fmt;
 use std::io::{self, BufReader, Read};
 use std::marker::PhantomData;
+use std::ops::ControlFlow;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -10,7 +11,10 @@ use serde_json::error::Category;
 
 use crate::examination::LARGEST_PAGE_IN_MEBIBYTES;
 
-const LARGEST_FILE: u64 = 512 * 1024 * 1024;
+pub const LARGEST_FILE_IN_MEBIBYTES: u64 = 512;
+const LARGEST_FILE: u64 = LARGEST_FILE_IN_MEBIBYTES * 1024 * 1024;
+const MOST_BYTES_BEFORE_THE_FIRST_FIELD: usize = 1024;
+const FIRST_FIELD: &[u8] = b"\"log\"";
 const LARGEST_BODY: usize = LARGEST_PAGE_IN_MEBIBYTES * 1024 * 1024;
 const LARGEST_BODY_IN_BASE64: usize = LARGEST_BODY.div_ceil(3) * 4;
 const LARGEST_LABEL: usize = 2 * 1024 * 1024;
@@ -77,6 +81,15 @@ impl Response {
 
 impl Body {
     #[must_use]
+    pub fn came(&self) -> bool {
+        match self {
+            Self::Read(body) => !body.is_empty(),
+            Self::TooLarge | Self::InvalidBase64 => true,
+            Self::Absent => false,
+        }
+    }
+
+    #[must_use]
     pub fn bytes(&self) -> &[u8] {
         match self {
             Self::Read(body) => body,
@@ -121,13 +134,36 @@ pub enum End {
     InvalidJson,
     UnexpectedShape,
     NotAHar,
+    Stopped,
 }
 
-pub fn read_har(source: impl Read, see: impl FnMut(Response)) -> io::Result<End> {
+#[must_use]
+pub fn starts_as_a_har(file: &[u8]) -> bool {
+    let text = MARKS_OF_UTF_16
+        .into_iter()
+        .chain([MARK_OF_UTF_8])
+        .find_map(|mark| file.strip_prefix(mark))
+        .unwrap_or(file);
+    let letters = text.iter().copied().filter(|byte| *byte != 0);
+    let start: Vec<_> = letters.take(MOST_BYTES_BEFORE_THE_FIRST_FIELD).collect();
+    start
+        .trim_ascii_start()
+        .strip_prefix(b"{")
+        .is_some_and(|fields| fields.trim_ascii_start().starts_with(FIRST_FIELD))
+}
+
+pub fn read_har(
+    source: impl Read,
+    see: impl FnMut(Response) -> ControlFlow<()>,
+) -> io::Result<End> {
     read_up_to(LARGEST_FILE, source, see)
 }
 
-fn read_up_to(largest: u64, mut source: impl Read, see: impl FnMut(Response)) -> io::Result<End> {
+fn read_up_to(
+    largest: u64,
+    mut source: impl Read,
+    see: impl FnMut(Response) -> ControlFlow<()>,
+) -> io::Result<End> {
     let mut start = Vec::new();
     source
         .by_ref()
@@ -160,11 +196,15 @@ fn read_up_to(largest: u64, mut source: impl Read, see: impl FnMut(Response)) ->
         Ok(()) if list == List::Found => Ok(End::Whole),
         Ok(()) => Ok(End::NotAHar),
         Err((Category::Io, error)) => Err(error.into()),
-        Err((Category::Data, _)) if list == List::Missing => Ok(End::NotAHar),
-        Err((Category::Data, _)) => Ok(End::UnexpectedShape),
+        Err((Category::Data, _)) => Ok(match list {
+            List::Missing => End::NotAHar,
+            List::Found => End::UnexpectedShape,
+            List::Abandoned => End::Stopped,
+        }),
         Err((Category::Syntax | Category::Eof, _)) => Ok(match source.stop {
-            None => End::InvalidJson,
             Some(Stop::Limit) => End::TooLarge,
+            _ if source.content == Content::Other => End::NotAHar,
+            None => End::InvalidJson,
             Some(Stop::EndOfTheFile) if source.content == Content::Blank => End::Empty,
             Some(Stop::EndOfTheFile) => End::Cut,
         }),
@@ -181,7 +221,8 @@ struct Limited<R> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Content {
     Blank,
-    Written,
+    Object,
+    Other,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -208,8 +249,12 @@ impl<R: Read> Read for Limited<R> {
         if read == 0 {
             self.stop = Some(Stop::EndOfTheFile);
         }
-        if !into[..read].iter().all(u8::is_ascii_whitespace) {
-            self.content = Content::Written;
+        if self.content == Content::Blank {
+            self.content = match into[..read].trim_ascii_start() {
+                [] => Content::Blank,
+                [b'{', ..] => Content::Object,
+                [_, ..] => Content::Other,
+            };
         }
         self.left -= read as u64;
         Ok(read)
@@ -279,9 +324,10 @@ struct Entries<'l, S> {
 enum List {
     Missing,
     Found,
+    Abandoned,
 }
 
-impl<'de, S: FnMut(Response)> DeserializeSeed<'de> for Entries<'_, S> {
+impl<'de, S: FnMut(Response) -> ControlFlow<()>> DeserializeSeed<'de> for Entries<'_, S> {
     type Value = ();
 
     fn deserialize<D: Deserializer<'de>>(self, json: D) -> Result<(), D::Error> {
@@ -289,7 +335,7 @@ impl<'de, S: FnMut(Response)> DeserializeSeed<'de> for Entries<'_, S> {
     }
 }
 
-impl<'de, S: FnMut(Response)> Visitor<'de> for Entries<'_, S> {
+impl<'de, S: FnMut(Response) -> ControlFlow<()>> Visitor<'de> for Entries<'_, S> {
     type Value = ();
 
     fn expecting(&self, into: &mut fmt::Formatter) -> fmt::Result {
@@ -301,7 +347,11 @@ impl<'de, S: FnMut(Response)> Visitor<'de> for Entries<'_, S> {
         let mut position = 0;
         while let Some(entry) = entries.next_element::<Option<Entry>>()? {
             position += 1;
-            (self.see)(entry.unwrap_or_default().into_response(position));
+            let response = entry.unwrap_or_default().into_response(position);
+            if (self.see)(response).is_break() {
+                *self.list = List::Abandoned;
+                return Err(A::Error::custom("quem lia parou"));
+            }
         }
         Ok(())
     }
@@ -604,7 +654,11 @@ mod tests {
 
     fn read_with(largest: u64, file: &[u8]) -> (End, Vec<Response>) {
         let mut seen = Vec::new();
-        let end = read_up_to(largest, file, |response| seen.push(response)).unwrap();
+        let end = read_up_to(largest, file, |response| {
+            seen.push(response);
+            ControlFlow::Continue(())
+        })
+        .unwrap();
         (end, seen)
     }
 
@@ -642,6 +696,45 @@ mod tests {
 
     fn with_content(content: &str) -> Response {
         between_two(&entry("b", content))
+    }
+
+    #[test]
+    fn who_reads_can_stop_and_the_rest_of_the_file_is_not_read() {
+        let file = har(&[&entry("a", OK), &entry("b", OK), &entry("c", OK)]);
+        let mut seen = 0;
+        let end = read_har(&file.as_bytes()[..file.len() - 9], |_| {
+            seen += 1;
+            if seen == 2 {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        });
+        assert_eq!((end.unwrap(), seen), (End::Stopped, 2));
+    }
+
+    #[test]
+    fn a_file_is_known_as_a_har_by_its_first_field() {
+        for file in [
+            har(&[]).as_bytes(),
+            b"{\"log\"",
+            b"\xef\xbb\xbf\r\n { \n\t\"log\" : 7",
+            b"\xff\xfe{\0\n\0\"\0l\0o\0g\0\"\0:\0",
+            b"\xfe\xff\0{\0\"\0l\0o\0g\0\"\0:",
+        ] {
+            assert!(starts_as_a_har(file));
+        }
+        for file in [
+            &b""[..],
+            b"{",
+            b"{\"logs\":{}}",
+            b"{\"a\":1,\"log\":{}}",
+            b"[{\"log\":{}}]",
+            b"\"log\"",
+            b"<html>{\"log\":{}}</html>",
+        ] {
+            assert!(!starts_as_a_har(file));
+        }
     }
 
     #[test]
@@ -793,7 +886,11 @@ mod tests {
             for cut in 1..whole.len() {
                 let mut seen = 0;
                 let source = InBlocks(&whole.as_bytes()[..cut], block);
-                let end = read_har(source, |_| seen += 1).unwrap();
+                let end = read_har(source, |_| {
+                    seen += 1;
+                    ControlFlow::Continue(())
+                })
+                .unwrap();
                 assert_eq!(end, End::Cut, "corte em {cut}");
                 let before = ends.iter().filter(|end| **end <= cut).count();
                 assert_eq!(seen, before, "corte em {cut}");
@@ -881,7 +978,11 @@ mod tests {
             (b"{\"log\":{\"entries\":null}}", End::NotAHar),
             (b"{\"log\":{\"entries\":{}}}", End::NotAHar),
             (b"{\"log\":{\"entries\":[]}}", End::Whole),
-            (b"<!doctype html><html></html>", End::InvalidJson),
+            (b"<!doctype html><html></html>", End::NotAHar),
+            (b"\x89PNG\r\n", End::NotAHar),
+            (b"\"abc", End::NotAHar),
+            (b"nul", End::NotAHar),
+            (b"{<html>", End::InvalidJson),
         ] {
             let (end, seen) = read(file);
             let shown = String::from_utf8_lossy(file);
@@ -1015,7 +1116,7 @@ mod tests {
         let file = har(&[&entry("a", OK)]);
         for start in [0, 2, file.len() / 2] {
             let source = file.as_bytes()[..start].chain(Broken);
-            let failure = read_har(source, |_| {}).unwrap_err();
+            let failure = read_har(source, |_| ControlFlow::Continue(())).unwrap_err();
             assert_eq!(failure.to_string(), "disco", "{start}");
         }
     }

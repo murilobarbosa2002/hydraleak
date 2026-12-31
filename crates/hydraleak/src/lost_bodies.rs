@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{BuildHasher, RandomState};
 
 use crate::har::{Origin, Response};
 use crate::response::{MOST_BYTES_A_COMPRESSION_ADDS, NotRead, ResponseExamination};
@@ -11,6 +11,7 @@ pub struct LostBodies {
     lost: Vec<Lost>,
     sizes: HashSet<u64>,
     largest: HashMap<u64, u64>,
+    keys: RandomState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,7 +35,7 @@ impl LostBodies {
         if *examination == ResponseExamination::NotRead(NotRead::LostBody) {
             self.lost.push(Lost {
                 position: response.position,
-                other_side: mark_the_request(response, the_other_side(response.origin)),
+                other_side: self.mark_the_request(response, the_other_side(response.origin)),
                 size: response.size.filter(|size| *size != 0),
                 content_length: response.content_length,
             });
@@ -42,14 +43,11 @@ impl LostBodies {
         }
         let received = response.body.bytes().len();
         if received > 0 {
-            let request = mark_the_request(response, response.origin);
+            let request = self.mark_the_request(response, response.origin);
             let sizes = [i64::try_from(received).ok(), response.size];
-            self.sizes.extend(
-                sizes
-                    .into_iter()
-                    .flatten()
-                    .map(|size| mark(&(request, size))),
-            );
+            for size in sizes.into_iter().flatten() {
+                self.sizes.insert(self.keys.hash_one((request, size)));
+            }
             let largest = self.largest.entry(request).or_default();
             *largest = (*largest).max(received as u64);
         }
@@ -65,10 +63,20 @@ impl LostBodies {
             .collect()
     }
 
+    fn mark_the_request(&self, response: &Response, origin: Origin) -> u64 {
+        let method = response.method.as_deref().unwrap_or_default();
+        let url = response.url.as_deref().unwrap_or_default();
+        let without_the_fragment = url.split('#').next();
+        self.keys
+            .hash_one((method.to_ascii_uppercase(), without_the_fragment, origin))
+    }
+
     fn is_on_the_other_side(&self, lost: &Lost) -> bool {
         match (lost.size, self.largest.get(&lost.other_side)) {
             (_, None) => false,
-            (Some(size), Some(_)) => self.sizes.contains(&mark(&(lost.other_side, size))),
+            (Some(size), Some(_)) => self
+                .sizes
+                .contains(&self.keys.hash_one((lost.other_side, size))),
             (None, Some(largest)) => lost
                 .content_length
                 .is_none_or(|promised| promised <= largest + MOST_BYTES_A_COMPRESSION_ADDS),
@@ -81,19 +89,6 @@ fn the_other_side(origin: Origin) -> Origin {
         Origin::NotMarked => Origin::ServiceWorker,
         Origin::ServiceWorker => Origin::NotMarked,
     }
-}
-
-fn mark_the_request(response: &Response, origin: Origin) -> u64 {
-    let method = response.method.as_deref().unwrap_or_default();
-    let url = response.url.as_deref().unwrap_or_default();
-    let without_the_fragment = url.split('#').next();
-    mark(&(method.to_ascii_uppercase(), without_the_fragment, origin))
-}
-
-fn mark(what: &impl Hash) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    what.hash(&mut hasher);
-    hasher.finish()
 }
 
 #[cfg(test)]

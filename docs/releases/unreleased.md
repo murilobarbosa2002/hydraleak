@@ -1,9 +1,10 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak` examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com
-  Pages Router e do Nuxt 3 e 4 e aponta dados sensíveis pelo nome da chave e pela forma do valor. Entram também as
-  convenções, os hooks, o CI e a publicação de versões.
+- **Resumo:** A base do projeto: o `hydraleak` acha dado sensível no que o servidor manda ao navegador, pelo nome da
+  chave e pela forma do valor. Ele examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e
+  do Nuxt 3 e 4, e as respostas de uma navegação gravada num arquivo HAR. Entram também as convenções, os hooks, o CI e
+  a publicação de versões.
 
 ## Adicionado
 
@@ -90,6 +91,60 @@ disco cheio no Linux e o `text` e o `jsonl` lado a lado em todas as páginas sal
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
 
 **Para quem usa:** a opção `--format` aceita `text`, que continua o padrão, e `jsonl`.
+
+### `--har` examina uma navegação gravada
+
+`hydraleak --har sessao.har` examina as respostas que o navegador recebeu, no arquivo HAR que a aba de rede dele
+exporta, sem usar a rede. Antes, o programa só lia páginas salvas, e não reconhecia um HAR passado ao `--html`.
+
+**Por quê.** Num sistema que busca os dados por uma API, o HTML chega quase vazio. O cliente inteiro, com o CPF e o hash
+da senha, vem numa resposta em JSON, que nenhuma página salva traz.
+
+**Como funciona.** O arquivo é lido uma resposta por vez, até 512 MiB. O começo do corpo decide antes do tipo declarado:
+um JSON que o servidor chama de `text/html` é examinado. O HTML e o JSON que o Inertia e o Nuxt buscam depois passam
+pelos extratores, e o resto do JSON, só pelas regras. A resposta que se perdeu, a que veio cortada e a de um formato sem
+leitor, como o `update` do Livewire, saem como não lidas, com o motivo. Um arquivo cortado ou com um erro é examinado
+até ali, e conta como não lido. Um arquivo de tradução e um formulário recusado contam como texto de tela.
+
+De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
+linha os lugares em que só muda a posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar
+por linha, com `method`, `url` e `entry`. Cada resposta examinada vale como uma página nas contas e no código de saída.
+O que não é examinado, como CSV e PDF, é contado por tipo e não muda o código. Um HAR passado ao `--html` sai como não
+lido, e a mensagem manda usar o `--har`.
+
+**Onde está.** `navigation.rs`, `source.rs`, `joined_lines.rs`, `report.rs` e `json_lines.rs`, no programa, e `har.rs`,
+`response.rs`, `media_type.rs`, `lost_bodies.rs`, `text_of_the_screen.rs`, `whole_field.rs`, `outcome.rs` e
+`address.rs`, na biblioteca.
+
+**Limites.** O host e um dado que parece palavra, como o `ana90` de `/usuarios/ana90`, ainda aparecem no endereço. O
+corpo de um redirecionamento e o de algumas respostas que a página não leu faltam no arquivo sem deixar sinal, e o
+programa não avisa. Uma página do Inertia ou do Nuxt que deixou dados para depois sai como examinada em parte, mesmo que
+a resposta com eles esteja no mesmo arquivo. Um JSON guardado dentro de um texto não é aberto, e a resposta passa por
+limpa. Numa tradução e num formulário recusado, uma senha só de letras pode passar calada. O token na resposta do login
+é apontado, e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um
+arquivo pode trazer muitos.
+
+Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 505 MiB levou 28 segundos,
+com 8 MiB de memória, e 250 MiB só de listas de clientes, 49 segundos, com 19 MiB. Um arquivo de 512 MiB com um texto só
+pediu 517 MiB. A leitura foi conferida, fora do repositório, com 44 arquivos do Chrome 159 e do Firefox 162, exportados
+sem janela e com dados inventados. Um navegador com janela, o Edge, o Safari, o HTTPS e o HTTP/2 não foram testados.
+
+**Testes.** `tests/navigations.rs` monta as navegações no próprio teste e confere a saída nos dois formatos, os códigos
+de saída, os motivos de um arquivo não ser lido e a saída fechada no meio. Trocar os valores dos corpos, os cookies, os
+outros cabeçalhos e o corpo das requisições não muda um byte da saída, e um servidor citado no arquivo não recebe
+conexão. Os estados de uma resposta estão em `response.rs`, os cortes do arquivo, em `har.rs`, e a tabela dos endereços,
+em `address.rs`.
+
+**Referências.** [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md) e as
+emendas nos ADRs [0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md),
+[0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md),
+[0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-navegação-gravada),
+[0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md),
+[0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
+[0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
+
+**Para quem usa:** o programa examina também as respostas de uma API. Exporte a navegação pela aba de rede do navegador,
+num arquivo HAR, e rode `hydraleak --har sessao.har`. O arquivo leva a senha digitada no login: não o envie a ninguém.
 
 ### O extrator do Inertia
 
@@ -342,8 +397,8 @@ base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em b
 achado no endereço `otpauth://`, também dentro do link de um QR code. Um nome de chave passa pelas mesmas regras, como
 veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da chave, e não o nome. Um JSON que
 é só um texto, ou uma lista com um texto, também passa por elas, com o caminho vazio no `jsonl` e `(raiz)` no `text`:
-nenhuma página lida hoje traz um. As expressões usam só o que Rust, Go e Java leem igual, e o resto é recusado na
-leitura do arquivo. Entra uma dependência, a `regex-lite`.
+nenhuma página lida hoje traz um, e uma resposta de uma navegação gravada pode ser um. As expressões usam só o que Rust,
+Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
 
 **Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
 `crates/hydraleak/src`, e `report.rs`, no programa.
@@ -528,7 +583,7 @@ Dependabot não está configurado para os pacotes dele.
 
 ### As convenções, as decisões e as instruções de trabalho
 
-`docs/` traz as convenções por área, 21 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
+`docs/` traz as convenções por área, 22 decisões registradas, a base legal, onde cada framework põe os dados no HTML e
 os guias do registro de bugs e deste changelog. `CLAUDE.md` e `.claude/` trazem as regras, as skills e os agentes de
 revisão para quem usa o Claude Code. Quem não tem permissão de escrita acha o caminho em "A partir de um fork", em
 `docs/contributing/setup.md`, e quem usa o Ubuntu, em "O Python no Ubuntu".
@@ -580,8 +635,8 @@ uma página que ninguém examinou passaria por limpa.
 patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
 `add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
 
-**Limites.** Só o `--html` e os formatos `text` e `jsonl` têm código. Continua em aberto o formato da linha para o
-`wlbr` e o redirecionamento.
+**Limites.** Só o `--html`, o `--har` e os formatos `text` e `jsonl` têm código. Continua em aberto o formato da linha
+para o `wlbr` e o redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

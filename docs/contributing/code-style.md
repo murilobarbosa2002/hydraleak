@@ -157,14 +157,15 @@ O `clippy` não tem lint para número nem para texto solto. Quem confere é a re
   casos. Use `try_exists` ou `fs::metadata`, que devolvem o erro.
 - A mensagem que uma pessoa lê diz o que aconteceu e o que fazer, em português. O detalhe técnico vem do contexto do
   erro, sem dado pessoal nem segredo: nem o valor achado, nem um cookie, nem um cabeçalho de autenticação, nem o
-  argumento recusado, que pode ser uma URL com um token. O arquivo de `--html` que não abriu não é um argumento
-  recusado: a mensagem diz qual foi. A mensagem pronta de uma biblioteca pode trazer um segredo
-  ([já aconteceu](../bugs/command-line.md)).
+  argumento recusado, que pode ser uma URL com um token. O arquivo de `--html` ou de `--har` que não abriu não é um
+  argumento recusado: a mensagem diz qual foi. A de uma resposta de um HAR diz a posição e só a rota do endereço
+  ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)). A
+  mensagem pronta de uma biblioteca pode trazer um segredo ([já aconteceu](../bugs/command-line.md)).
 - Em stdout vai o resultado que alguém redireciona: os achados e a conta final e, no `jsonl`, também uma linha para cada
-  página. O resto vai para stderr, com `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída de erro
-  está fechada, e o `println!`, se é a padrão que está.
+  página ou resposta. O resto vai para stderr, com `say_if_someone_listens`. O `eprintln!` derruba o programa se a saída
+  de erro está fechada, e o `println!`, se é a padrão que está.
 - Quem chama o CLI distingue sucesso de falha pelo código de saída, nunca pelo texto da mensagem. Eles são `0` sem
-  achado, `1` com achado e `2` para uso errado, página não lida ou examinada em parte, ou nenhuma página reconhecida
+  achado, `1` com achado e `2` para uso errado, página ou resposta não lida ou examinada em parte, ou nenhuma lida
   ([códigos de saída](../reference/command-line.md#códigos-de-saída)).
 
 [read-error-bug]: https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/bugs/lists.md#o-verify-e-o-generate-não-diziam-qual-arquivo-falhou

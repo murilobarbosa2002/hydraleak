@@ -15,6 +15,7 @@ de login suporta, num nome com `values_supported` ou `types_supported`, é calad
 Emendado (2026-12-30): três marcas postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo dia:
 as regras que só olham o valor passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara
 de e-mail não faz texto de tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado.
+Depois, no mesmo dia: numa navegação gravada, uma tradução e um formulário recusado contam como texto de tela.
 
 ## Contexto
 
@@ -196,6 +197,15 @@ CPF só com dígitos numa chave de documento.
   que uma API devolveu, e um e-mail nele passaria calado. O extrator diz onde os dados começam
   ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)). Um `errors` da
   aplicação, dentro deles, continua sendo tela.
+- **Uma tradução e um formulário recusado contam como tela sem nenhuma palavra de `interface_text`,** numa resposta de
+  uma navegação gravada
+  ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-é-examinado)). Sem
+  isso, os dois davam um `high` falso. Na tradução, o corpo só tem textos, o endereço é como `/locales/pt.json`, e tudo
+  conta. Numa resposta 400 ou 422, conta o valor de cada chave da raiz, em texto ou numa lista de textos, como em
+  `{"password": ["Este campo é obrigatório."]}`, e também toda lista só de textos debaixo de uma chave, em qualquer
+  nível. O que se perde: ali, um valor com espaço ou sem algarismo passa calado, como a senha `flamengo`. As condições e
+  o que ainda sai à toa estão em [fontes](../framework-sources.md#um-texto-de-tela-numa-resposta). O `rules.yaml` não
+  diz isso: outro programa que o leia precisa fazer o mesmo.
 
 ### A severidade
 
@@ -208,10 +218,11 @@ outro ataque.
   `secret` em `access_token_secret`.
 - **Uma lista dá um achado por regra,** na chave dela.
 - **Um dado na raiz de um JSON, sem nenhuma chave, também é achado,** como num JSON que é só um JWT entre aspas ou uma
-  lista de e-mails. Nenhum payload que o programa lê hoje tem essa forma. Só as regras que não pedem o nome da chave
-  valem ali. Os textos soltos numa lista na raiz dão um achado por regra, com o [caminho
-  vazio](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o que está num objeto dentro dela
-  tem o achado dele, como em `[2].email`. O `rules.yaml` não diz isso: outro programa que o leia precisa fazer o mesmo.
+  lista de e-mails. Nenhuma página lida hoje tem essa forma, e uma resposta de uma navegação gravada pode ter. Só as
+  regras que não pedem o nome da chave valem ali. Os textos soltos numa lista na raiz dão um achado por regra, com o
+  [caminho vazio](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o que está num objeto
+  dentro dela tem o achado dele, como em `[2].email`. O `rules.yaml` não diz isso: outro programa que o leia precisa
+  fazer o mesmo.
 - **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
   caminhos da página, somando os payloads, já chegaram a 10 MiB. O achado sai com a regra, e com o caminho ausente.
 

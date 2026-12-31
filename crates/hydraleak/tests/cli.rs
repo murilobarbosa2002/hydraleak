@@ -18,9 +18,9 @@ fn help_is_in_portuguese() {
         .assert()
         .success()
         .stdout(
-            predicate::str::starts_with("Acha dado sensível exposto")
+            predicate::str::starts_with("Acha dado sensível no que o servidor manda ao navegador")
                 .and(predicate::str::contains(
-                    "\nUso: hydraleak --html <ARQUIVO>...\n",
+                    "\nUso: hydraleak --html <ARQUIVO>...\n     hydraleak --har <ARQUIVO>...\n",
                 ))
                 .and(predicate::str::contains("\nOpções:\n"))
                 .and(predicate::str::contains("sem usar a rede"))
@@ -83,6 +83,8 @@ fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
         &["--html"],
         &["--html", "https://loja.exemplo/conta?token=ficticio"],
         &["--html=HTTP://loja.exemplo/conta?token=ficticio"],
+        &["--html", "conta.html", "--har", "ficticio.har"],
+        &["--har", "ficticio.har", "--html", "conta.html"],
         &["--html", "conta.html", "--format", "ficticio"],
         &["--html", "conta.html", "--format"],
         &["--html", "conta.html", "--format", "wlbr"],
@@ -117,6 +119,26 @@ fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
 }
 
 #[test]
+fn an_address_instead_of_a_navigation_is_refused_without_repeating_it() {
+    for arguments in [
+        ["--har", "https://loja.exemplo/conta?token=ficticio"].as_slice(),
+        &["--har", "a.har", "HTTP://loja.exemplo/conta?token=ficticio"],
+        &["--har"],
+    ] {
+        cargo_bin_cmd!("hydraleak")
+            .args(arguments)
+            .assert()
+            .code(2)
+            .stdout("")
+            .stderr(
+                predicate::str::starts_with("erro: ")
+                    .and(predicate::str::contains("--har"))
+                    .and(predicate::str::contains("ficticio").not()),
+            );
+    }
+}
+
+#[test]
 fn without_options_it_says_how_to_examine_a_page() {
     cargo_bin_cmd!("hydraleak")
         .assert()
@@ -124,6 +146,7 @@ fn without_options_it_says_how_to_examine_a_page() {
         .stdout("")
         .stderr(
             predicate::str::starts_with("erro: ")
-                .and(predicate::str::contains("--html conta.html")),
+                .and(predicate::str::contains("--html conta.html"))
+                .and(predicate::str::contains("--har sessao.har")),
         );
 }

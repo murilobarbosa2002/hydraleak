@@ -1,69 +1,140 @@
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
-use std::path::Path;
 use std::process::ExitCode;
+use std::slice;
 
 use hydraleak::examination::{Examination, FrameworkInPage, LARGEST_PAGE_IN_MEBIBYTES};
 use hydraleak::extraction::{HIDDEN_NAME, Unreadable};
 use hydraleak::findings::{Finding, PATH_OF_THE_ROOT};
+use hydraleak::media_type::{Kind, UnreadFormat};
 use hydraleak::outcome::{Outcome, Reason, Status};
+use hydraleak::response::ResponseExamination;
 use hydraleak::rules::{Rules, Severity};
 use hydraleak::unread_framework::UnreadFramework;
 use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 
 use crate::EXAMINATION_FAILED;
 use crate::cli::OutputFormat;
-use crate::json_lines::{self, Cause, Line, name_of};
-use crate::reading::{STANDARD_INPUT, UnreadFile};
+use crate::joined_lines::{FoundInAResponse, JoinedLines};
+use crate::json_lines::{self, Cause, ID_OF_A_JSON, Line, name_of};
+use crate::reading::UnreadFile;
+use crate::source::Source;
 
 const LONGEST_SEVERITY: usize = "medium".len();
 const MOST_NAMES_SHOWN: usize = 10;
 const MOST_BYTES_OF_A_NAME_SHOWN: usize = 500;
 const LOOKS_CUT: &str = "a página parece cortada, porque não tem </html>";
-const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8; \
-    se a página veio comprimida, salve-a com curl --compressed";
+const NOT_TEXT: &str = "nenhum framework foi reconhecido, e há bytes que não são texto em UTF-8";
+const SAVE_IT_AGAIN: &str = "se a página veio comprimida, salve-a com curl --compressed";
 
-pub struct Source<'s> {
-    pub name: Cow<'s, str>,
-    pub shown: String,
+#[derive(Clone, Copy)]
+pub enum Unit {
+    Page,
+    Response,
 }
 
-impl<'s> From<&'s Path> for Source<'s> {
-    fn from(file: &'s Path) -> Self {
-        let name = file.to_string_lossy();
-        let shown = if file.as_os_str() == STANDARD_INPUT {
-            "(entrada padrão)".to_owned()
-        } else {
-            escape_what_the_terminal_would_obey(&name)
-        };
-        Self { name, shown }
+#[derive(Clone, Copy)]
+pub enum Voice {
+    Heard,
+    Silent,
+}
+
+pub struct Problem<'p> {
+    pub sentence: String,
+    pub cause: Cause<'p>,
+}
+
+impl From<&UnreadFile> for Problem<'_> {
+    fn from(problem: &UnreadFile) -> Self {
+        Self {
+            sentence: describe_unread_file(problem),
+            cause: problem.into(),
+        }
     }
+}
+
+struct Origin<'o> {
+    name: &'static str,
+    id: &'static str,
+    payloads: &'o [Result<Vec<Finding<'o>>, Unreadable>],
 }
 
 pub struct Report<W> {
     results: W,
     format: OutputFormat,
+    unit: Unit,
     longest_rule: usize,
     pages: BTreeMap<Status, usize>,
     findings: BTreeMap<Severity, usize>,
+    not_examined: BTreeMap<Kind, usize>,
+    joined: JoinedLines,
 }
 
 impl<W: Write> Report<W> {
-    pub fn new(results: W, format: OutputFormat, rules: &Rules) -> Self {
+    pub fn new(results: W, format: OutputFormat, unit: Unit, rules: &Rules) -> Self {
         Self {
             results,
             format,
+            unit,
             longest_rule: rules.longest_id(),
             pages: BTreeMap::new(),
             findings: BTreeMap::new(),
+            not_examined: BTreeMap::new(),
+            joined: JoinedLines::default(),
         }
     }
 
     pub fn add(&mut self, source: &Source, examination: &Examination) -> io::Result<()> {
-        let Outcome { status, reasons } = Outcome::of(examination);
-        let sentences: Vec<_> = reasons.iter().map(describe_reason).collect();
-        say_what_happened(source, status, &sentences);
+        let outcome = Outcome::of(examination);
+        say_what_happened(source, &outcome);
+        self.write_a_page(source, examination)?;
+        self.finish_outcome(source, &outcome)
+    }
+
+    pub fn add_response(
+        &mut self,
+        source: &Source,
+        examination: &ResponseExamination,
+        outcome: &Outcome,
+    ) -> io::Result<()> {
+        say_what_happened(source, outcome);
+        match examination {
+            ResponseExamination::Json(found) => {
+                let json = Origin {
+                    name: "JSON",
+                    id: ID_OF_A_JSON,
+                    payloads: slice::from_ref(found),
+                };
+                self.write_findings(source, &json)?;
+            }
+            ResponseExamination::Framework(examined) => {
+                self.write_findings(source, &examined.into())?;
+            }
+            ResponseExamination::Html(examination) => self.write_a_page(source, examination)?,
+            ResponseExamination::NotRead(_)
+            | ResponseExamination::NotExamined(_)
+            | ResponseExamination::Nothing => {}
+        }
+        self.finish_outcome(source, outcome)
+    }
+
+    pub fn add_lost_body(&mut self, source: &Source, voice: Voice) -> io::Result<()> {
+        let outcome = Outcome {
+            status: Status::Unread,
+            reasons: vec![Reason::BodyLost],
+        };
+        match voice {
+            Voice::Heard => say_what_happened(source, &outcome),
+            Voice::Silent => {}
+        }
+        self.finish_outcome(source, &outcome)
+    }
+
+    pub fn count_not_examined(&mut self, kind: Kind) {
+        *self.not_examined.entry(kind).or_default() += 1;
+    }
+
+    fn write_a_page(&mut self, source: &Source, examination: &Examination) -> io::Result<()> {
         match examination {
             Examination::Empty
             | Examination::NotText
@@ -71,17 +142,31 @@ impl<W: Write> Report<W> {
             | Examination::UnknownFramework => {}
             Examination::Recognized { read, .. } => {
                 for framework in read {
-                    self.write_findings(source, framework)?;
+                    self.write_findings(source, &framework.into())?;
                 }
             }
         }
-        let causes: Vec<_> = reasons.iter().flat_map(Cause::all_of).collect();
-        self.finish_page(source, status, &causes)
+        Ok(())
+    }
+
+    fn finish_outcome(&mut self, source: &Source, outcome: &Outcome) -> io::Result<()> {
+        let causes: Vec<_> = outcome.reasons.iter().flat_map(Cause::all_of).collect();
+        self.finish_page(source, outcome.status, &causes)
     }
 
     pub fn add_unread_file(&mut self, source: &Source, problem: &UnreadFile) -> io::Result<()> {
-        say_what_happened(source, Status::Unread, &[describe_unread_file(problem)]);
-        self.finish_page(source, Status::Unread, &[problem.into()])
+        self.add_problem(source, problem.into())
+    }
+
+    pub fn add_problem(&mut self, source: &Source, problem: Problem) -> io::Result<()> {
+        let Problem { sentence, cause } = problem;
+        say(source, Status::Unread, &[sentence]);
+        self.finish_page(source, Status::Unread, &[cause])
+    }
+
+    pub fn write_what_was_joined(&mut self) -> io::Result<()> {
+        self.joined.write_to(&mut self.results)?;
+        self.results.flush()
     }
 
     fn finish_page(
@@ -95,6 +180,7 @@ impl<W: Write> Report<W> {
             OutputFormat::Text => {}
             OutputFormat::Jsonl => Line::Page {
                 source: &source.name,
+                response: source.response.as_ref(),
                 status: name_of(status),
                 reasons,
             }
@@ -119,13 +205,36 @@ impl<W: Write> Report<W> {
                 unread: self.count_pages(Status::Unread),
                 unknown: self.count_pages(Status::UnknownFramework),
                 findings: self.count_findings(),
+                not_examined: match self.unit {
+                    Unit::Page => None,
+                    Unit::Response => Some(self.count_by_type(Kind::id)),
+                },
             }
             .write_to(&mut self.results)?,
         }
         self.results.flush()
     }
 
+    fn count_by_type(&self, name: fn(Kind) -> &'static str) -> BTreeMap<&'static str, usize> {
+        self.not_examined
+            .iter()
+            .map(|(kind, count)| (name(*kind), *count))
+            .collect()
+    }
+
     fn write_the_count(&mut self) -> io::Result<()> {
+        if !self.not_examined.is_empty() {
+            let by_type: Vec<_> = self
+                .not_examined
+                .iter()
+                .map(|(kind, count)| format!("{count} de {}", kind.name()))
+                .collect();
+            writeln!(self.results, "não examinadas: {}", by_type.join(", "))?;
+        }
+        let (one, many) = match self.unit {
+            Unit::Page => ("página", "páginas"),
+            Unit::Response => ("resposta", "respostas"),
+        };
         let findings = self.count_findings();
         let by_severity: Vec<_> = self
             .findings
@@ -140,7 +249,7 @@ impl<W: Write> Report<W> {
         writeln!(
             self.results,
             "{}: {}, {} em parte, {}, {} sem framework conhecido. {}{detail}",
-            count(self.pages.values().sum(), "página", "páginas"),
+            count(self.pages.values().sum(), one, many),
             count(self.count_pages(Status::Read), "lida", "lidas"),
             self.count_pages(Status::InPart),
             count(self.count_pages(Status::Unread), "não lida", "não lidas"),
@@ -170,21 +279,20 @@ impl<W: Write> Report<W> {
         self.findings.values().sum()
     }
 
-    fn write_findings(&mut self, source: &Source, examined: &FrameworkInPage) -> io::Result<()> {
-        for (findings, payload) in examined.payloads.iter().zip(1..) {
-            let mut framework = examined.framework.name().to_owned();
-            if examined.payloads.len() > 1 {
+    fn write_findings(&mut self, source: &Source, origin: &Origin) -> io::Result<()> {
+        for (findings, payload) in origin.payloads.iter().zip(1..) {
+            let mut framework = origin.name.to_owned();
+            if origin.payloads.len() > 1 {
                 framework = format!("{framework} #{payload}");
             }
             for finding in findings.iter().flatten() {
                 *self.findings.entry(finding.rule.severity).or_default() += 1;
                 match self.format {
-                    OutputFormat::Text => {
-                        self.write_text_line(&source.shown, &framework, finding)?;
-                    }
+                    OutputFormat::Text => self.write_text_line(source, &framework, finding)?,
                     OutputFormat::Jsonl => Line::Finding {
                         source: &source.name,
-                        framework: examined.framework.id(),
+                        response: source.response.as_ref(),
+                        framework: origin.id,
                         payload,
                         rule: &finding.rule.id,
                         severity: finding.rule.severity.name(),
@@ -199,31 +307,65 @@ impl<W: Write> Report<W> {
 
     fn write_text_line(
         &mut self,
-        page: &str,
+        source: &Source,
         framework: &str,
         finding: &Finding,
     ) -> io::Result<()> {
-        writeln!(
-            self.results,
-            "{:<LONGEST_SEVERITY$}  {:<rule_width$}  {framework}  {page}  {}",
-            finding.rule.severity.name(),
-            finding.rule.id,
-            show_path(finding),
-            rule_width = self.longest_rule,
-        )
+        let path = show_path(finding);
+        let rule = finding.rule.id.as_str();
+        let write = || {
+            format!(
+                "{:<LONGEST_SEVERITY$}  {rule:<rule_width$}  {framework}  {}  {path}",
+                finding.rule.severity.name(),
+                source.in_a_line(),
+                rule_width = self.longest_rule,
+            )
+        };
+        let Some(response) = &source.response else {
+            return writeln!(self.results, "{}", write());
+        };
+        let found = FoundInAResponse {
+            rule,
+            framework,
+            path,
+            response,
+        };
+        self.joined.add(&found, write);
+        if self.joined.are_too_many() {
+            self.write_what_was_joined()?;
+        }
+        Ok(())
     }
 }
 
-fn say_what_happened(source: &Source, status: Status, reasons: &[String]) {
+impl<'o> From<&'o FrameworkInPage<'o>> for Origin<'o> {
+    fn from(examined: &'o FrameworkInPage<'o>) -> Self {
+        Self {
+            name: examined.framework.name(),
+            id: examined.framework.id(),
+            payloads: &examined.payloads,
+        }
+    }
+}
+
+fn say_what_happened(source: &Source, outcome: &Outcome) {
+    let sentences: Vec<_> = outcome
+        .reasons
+        .iter()
+        .map(|reason| describe_reason(reason, source))
+        .collect();
+    say(source, outcome.status, &sentences);
+}
+
+fn say(source: &Source, status: Status, reasons: &[String]) {
     let what_happened = match status {
         Status::Read => return,
         Status::InPart => "examinada em parte",
         Status::Unread => "não lida",
         Status::UnknownFramework => "sem framework conhecido",
     };
-    let parts: Vec<_> = [what_happened, &source.shown]
+    let parts: Vec<_> = [what_happened.to_owned(), source.in_a_message()]
         .into_iter()
-        .map(str::to_owned)
         .chain((!reasons.is_empty()).then(|| reasons.join("; ")))
         .collect();
     say_if_someone_listens(&parts.join(": "));
@@ -253,15 +395,17 @@ fn describe_unread_file(problem: &UnreadFile) -> String {
             "o arquivo não existe; o terminal não trocou o * pelos nomes dos arquivos".to_owned()
         }
         UnreadFile::WithoutPermission => "falta permissão para ler o arquivo".to_owned(),
+        UnreadFile::IsAHar => "é um arquivo HAR; examine-o com --har".to_owned(),
         UnreadFile::TooLarge => format!("o arquivo passa de {LARGEST_PAGE_IN_MEBIBYTES} MiB"),
         UnreadFile::Failed(error) => format!("o arquivo não pôde ser lido: {error}"),
     }
 }
 
-fn describe_reason(reason: &Reason) -> String {
+fn describe_reason(reason: &Reason, source: &Source) -> String {
     match reason {
         Reason::Empty => "o arquivo está vazio".to_owned(),
-        Reason::NotText => NOT_TEXT.to_owned(),
+        Reason::NotText if source.response.is_some() => NOT_TEXT.to_owned(),
+        Reason::NotText => format!("{NOT_TEXT}; {SAVE_IT_AGAIN}"),
         Reason::LooksCut => format!("nenhum framework foi reconhecido, e {LOOKS_CUT}"),
         Reason::PayloadsNotRead(examined) => describe_failures(examined),
         Reason::FrameworksNotReadYet(frameworks) => describe_unread(frameworks),
@@ -274,6 +418,21 @@ fn describe_reason(reason: &Reason) -> String {
             show_names(names)
         ),
         Reason::MissingEnd => LOOKS_CUT.to_owned(),
+        Reason::JsonNotRead(failure) => format!("o JSON não foi lido ({})", describe(*failure)),
+        Reason::BodyLost => "o corpo se perdeu, e o arquivo mostra que havia um".to_owned(),
+        Reason::BodyTooLarge => format!("o corpo passa de {LARGEST_PAGE_IN_MEBIBYTES} MiB"),
+        Reason::BodyInInvalidBase64 => "o corpo está num base64 inválido".to_owned(),
+        Reason::FormatNotReadYet(format) => describe_format(*format),
+    }
+}
+
+fn describe_format(format: UnreadFormat) -> String {
+    match format {
+        UnreadFormat::Framework(framework) => describe_unread(&[framework]),
+        UnreadFormat::LivewireUpdate => {
+            "o update do Livewire ainda não é lido por esta versão".to_owned()
+        }
+        UnreadFormat::JsonLines => "o JSON por linha ainda não é lido por esta versão".to_owned(),
     }
 }
 
@@ -350,6 +509,8 @@ fn describe(failure: Unreadable) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use hydraleak::examination::EndOfThePage;
     use hydraleak::extraction::LeftOut;
     use hydraleak::findings::PageSearch;
@@ -371,7 +532,7 @@ mod tests {
             end: EndOfThePage::Found,
         };
         let mut results = Vec::new();
-        Report::new(&mut results, format, &rules)
+        Report::new(&mut results, format, Unit::Page, &rules)
             .add(&Source::from(Path::new("a.html")), &examination)
             .unwrap();
         String::from_utf8(results).unwrap()

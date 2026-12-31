@@ -10,8 +10,9 @@ Quem vai escrever uma regra para o projeto lê
 
 **Situação:** Existe ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 
-Uma regra diz que nome de chave, que forma de valor, ou que nome com que valor, não deveria estar numa página. As mesmas
-regras valem para todos os frameworks. Na página de [como funciona](how-it-works.md#um-exemplo):
+Uma regra diz que nome de chave, que forma de valor, ou que nome com que valor, não deveria estar numa página nem na
+resposta de uma API. As mesmas regras valem para todos os frameworks e para o JSON de um arquivo HAR. Na página de [como
+funciona](how-it-works.md#um-exemplo):
 
 | A regra olha | O que ela acha no exemplo | O que ela não sabe |
 | --- | --- | --- |
@@ -26,8 +27,8 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | Regra | Severidade | O que ela acha | Quando é esperado |
 | --- | --- | --- | --- |
 | `password` | `high` | Senha, ou o hash dela: `password`, `senhaAntiga`, `passwordHash` | Nunca |
-| `access-token` | `high` | Um token que entra no lugar da pessoa: `remember_token`, `accessToken`, `plainTextToken` | Quando o próprio JavaScript da página usa o token para chamar a API, e na tela que mostra o token recém-criado a quem o criou |
-| `token` | `medium` | Uma chave chamada só `token` ou `jwt` | Num formulário, como o de nova senha do Laravel Breeze |
+| `access-token` | `high` | Um token que entra no lugar da pessoa: `remember_token`, `accessToken`, `plainTextToken` | Na resposta do login, quando o próprio JavaScript da página usa o token para chamar a API, e na tela que mostra o token recém-criado a quem o criou |
+| `token` | `medium` | Uma chave chamada só `token` ou `jwt` | Na resposta do login, e num formulário, como o de nova senha do Laravel Breeze |
 | `secret` | `high` | Segredo de servidor, chave privada ou a metade secreta de um token em duas partes: `client_secret`, `private_key`, `tokenSecret` | O `client_secret` de um pagamento da Stripe |
 | `two-factor` | `high` | Segredo ou código de recuperação do segundo fator: `two_factor_secret`, `manualSetupKey`, `recovery_codes` | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
@@ -35,7 +36,7 @@ regras valem para todos os frameworks. Na página de [como funciona](how-it-work
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
 | `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também o base64 desse texto | Nunca |
 | `two-factor-value` | `high` | Um endereço `otpauth://` com o segredo do segundo fator, de ao menos 16 letras. Também dentro do link de uma imagem de QR code | Na tela em que a pessoa ativa o segundo fator |
-| `jwt-value` | `medium` | Um valor que é um JWT | Quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
+| `jwt-value` | `medium` | Um valor que é um JWT | Na resposta do login, quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
 
@@ -75,6 +76,12 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   tela. Uma senha só de letras ali dentro também passa calada. O `error` e o `_errors` do topo do payload do Nuxt não
   contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um
   algarismo para ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro.
+- **Num arquivo HAR, uma tradução e um formulário recusado também são texto de tela.** Uma tradução é um JSON só com
+  textos, num endereço com uma palavra como `locales` ou `i18n`. Um formulário recusado é uma resposta 400 ou 422, e
+  nela contam os textos das chaves da raiz e os das listas só de textos, como em
+  `{"password": ["Este campo é obrigatório."]}`. O que se perde: ali, `flamengo`, `flamengo 81` e um e-mail sem
+  algarismo passam calados. `flamengo81` e um CPF são achados. As palavras do endereço e o que ainda sai à toa estão nas
+  [fontes](../framework-sources.md#um-texto-de-tela-numa-resposta).
 - **Uma chave com espaço ou com cara de e-mail não conta como de tradução,** mesmo que tenha uma palavra como `lang`. Em
   `{"Ana Lang": {"password": "flamengo"}}`, a senha é achada. Debaixo de `ana_lang`, sem espaço, ela ainda passa calada.
   O outro lado: em `{"Error messages": {"password": "Senha"}}`, o rótulo é achado à toa, se não há um `translations`
@@ -84,13 +91,18 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   endereço `otpauth://` também.
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
   por causa dele.
+- **O token na resposta do login é achado,** e ali ele é esperado. O programa não sabe que endereço é o do login. Um
+  arquivo HAR que tem um login assim sai com o código 1 por causa dele.
+- **Uma resposta que é inteira um dado também é achada,** mesmo sem nenhuma chave, como um JWT ou um CPF sozinho. Só
+  valem as regras que terminam em `-value`, e o `text` mostra `(raiz)` no lugar do caminho.
 
 O que elas deixam passar está nas [consequências do
 ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências).
 
 ## Como conferir um achado
 
-**Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
+**Situação:** Existe, em páginas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, e nas
+respostas de um arquivo HAR.
 
 Um achado é um ponto para conferir, e não uma falha confirmada. Abra o código-fonte da página e procure pelo último nome
 do caminho, como `password`.
@@ -98,6 +110,10 @@ do caminho, como `password`.
 Se o caminho acaba numa posição, como `props.pedidos["…1"]`, e a regra termina em `-value`, o dado é o nome da chave, o
 valor dela ou os dois. No Inertia e no Next.js, a [saída](output.md#o-formato-text) mostra como voltar ao nome. No
 Livewire e no Nuxt, procure no código-fonte a forma que a regra descreve, como um `@`.
+
+Num achado do `--har`, abra a resposta pela posição que está na linha, como `resposta 37` ([como achar a resposta e
+voltar ao nome de uma chave](output.md#como-achar-a-resposta)), e procure nela. Uma linha que junta vários lugares mostra o primeiro, e o
+`jsonl` tem todos.
 
 Depois, responda:
 
@@ -107,8 +123,9 @@ Depois, responda:
    pediu, a não ser que o servidor ponha algo ali. No Nuxt, o que está em `config.public` vai para todo mundo de
    propósito, e a chave `anon` do Supabase, do formato antigo, é um JWT. O que não pode estar ali é um segredo.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
-   Entre com uma segunda conta de teste e compare.
-3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página, seja de quem for.
+   Entre com uma segunda conta de teste e compare. Na resposta do login, o token é o da conta que entrou, e também é
+   esperado. Numa lista de usuários, não.
+3. **A tela usa esse campo?** Se não usa, ele não precisa estar na página nem na resposta, seja de quem for.
 
 Onde o payload está num atributo, como no Livewire, as aspas aparecem como `&quot;`. No Livewire, o caminho é o do dado,
 e não o do JSON: `data.user.password` está em `data.user[0].password`, porque ele escreve um array como um par, o valor
@@ -127,10 +144,11 @@ começa por `config` está no outro `<script>`, em `window.__NUXT__.config`. O m
 só, e o conserto pode ter de ser feito nos dois.
 
 Se o achado se confirma, o conserto é no servidor, e uma senha, uma chave, um token ou o segredo do segundo fator que já
-foi numa página precisa ser trocado. Não use uma credencial achada para entrar no sistema ([aspectos
+foi numa página ou numa resposta precisa ser trocado. Não use uma credencial achada para entrar no sistema ([aspectos
 legais](../legal.md#uso-permitido)). O que fazer em cada framework está no [`README.md`](../../README.md#frameworks).
 
-**Se a regra errou,** abra uma issue com uma página inventada que repita o caso, nunca com o achado.
+**Se a regra errou,** abra uma issue com uma página ou um JSON inventado que repita o caso, nunca com o achado nem com o
+arquivo HAR.
 
 ## Severidade
 

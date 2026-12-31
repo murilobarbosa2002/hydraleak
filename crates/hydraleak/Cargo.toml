@@ -1,6 +1,6 @@
 [package]
 name = "hydraleak"
-description = "CLI que acha dado sensível exposto nos payloads de hidratação de páginas web"
+description = "CLI que acha dado sensível no que o servidor manda ao navegador: nos dados do HTML e nas respostas de uma navegação gravada"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

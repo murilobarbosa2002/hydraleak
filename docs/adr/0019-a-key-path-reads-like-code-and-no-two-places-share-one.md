@@ -5,7 +5,8 @@
 Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do payload estão decididos. Emendado
 (2026-12-29): no Livewire, o caminho é o do dado. No mesmo dia: no Nuxt também. Emendado (2026-12-30): um nome que é,
 ele mesmo, um dado sai como a posição da chave. No mesmo dia: as regras que olham o valor comparam o nome também como
-veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem um caminho vazio.
+veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem um caminho vazio. Por fim, no mesmo dia:
+com o `--har`, uma linha do `text` pode valer por vários lugares, e de um endereço só sai a rota.
 
 ## Contexto
 
@@ -32,9 +33,9 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   com acento conta, se for um caractere só. Os outros vão entre colchetes e aspas: `props.textos["pedidos.index"]`,
   `props["0"]`, `props[""]`.
 - **O que não está debaixo de nenhuma chave fica na raiz, e o caminho dela é vazio:** `""` no `jsonl` e `(raiz)` no
-  `text`. No `jsonl`, `null` já quer dizer que o caminho foi omitido. Só um JSON que é um texto ou uma lista com um texto
-  tem um dado assim, e nenhum payload que o programa lê hoje tem essa forma. Uma chave de nome vazio continua a sair como
-  `[""]`.
+  `text`. No `jsonl`, `null` já quer dizer que o caminho foi omitido. Só um JSON que é um texto ou uma lista com um
+  texto tem um dado assim. Nenhuma página lida hoje tem essa forma, e uma resposta de uma navegação gravada pode ter,
+  como a que é só um token. Uma chave de nome vazio continua a sair como `[""]`.
 - **No Livewire, o caminho é o do dado, e não o do JSON cru:** `data.user.password`, e não `data.user[0].password`. Ele
   escreve cada array como um par, e o `[0]` de cada nível não diz nada a quem lê o código do componente. O que se perde:
   quem abre o JSON com o `jq` precisa pôr o `[0]` de volta, ou o `[1]` na chave de um model.
@@ -61,9 +62,15 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   nome como veio: um endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito.
 - **O nome e o endereço dos dados que faltam numa página seguem a mesma regra.** O nome some inteiro, porque não tem
   posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só some o pedaço entre barras que
-  tem o sinal: `/clientes/…/_payload.json`.
+  tem o sinal: `/clientes/…/_payload.json`. Com o `--har`, some mais: [só fica o que parece
+  rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 - **Dois lugares do mesmo payload nunca têm o mesmo caminho.** Um teste compara todas as combinações de até três passos
   com os nomes mais difíceis.
+- **Com o `--har`, uma linha do `text` pode valer por vários lugares,** se neles o caminho só muda no número do item de
+  uma lista ou na posição de um nome trocado. Sai o primeiro caminho, com a conta:
+  `data[0].password (350 lugares, em 7 respostas)`. O que mais precisa ser igual está no
+  [ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai). No `jsonl`,
+  cada lugar continua com a sua linha e o seu caminho, e a saída do `--html` não muda.
 - **`pick_from_places`, em `places.rs`, percorre o payload inteiro** e entrega cada chave e cada item de lista,
   inclusive os que são um objeto ou uma lista. O caminho só é escrito quando alguém o pede.
 - **Um caminho tem no máximo 127 passos,** o máximo que a `serde_json` lê. Acima disso, a função devolve a falha

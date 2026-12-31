@@ -6,7 +6,8 @@ Aceito (2026-12-27). Emendado (2026-12-27): o
 [ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) decide o que dizer da
 página que não traz os dados e aceita uma página salva, sem usar a rede. Emendado (2026-12-27): o programa pede uma
 página por vez, no lugar de ter concorrência configurável. A decisão do título é a mesma. Emendado (2026-12-28): a
-segunda requisição de uma página do Inertia, na mesma URL, também não é feita.
+segunda requisição de uma página do Inertia, na mesma URL, também não é feita. Emendado (2026-12-30): nenhum endereço de
+um arquivo HAR vira uma requisição.
 
 ## Contexto
 
@@ -35,6 +36,9 @@ Foram descartados dois caminhos:
 - **Nada do que está na página vira uma requisição:** nem link, nem script, nem imagem, nem chamada de API, nem o pedido
   do dado que uma página do Inertia deixou para depois, embora ele vá para a mesma URL. Esse pedido roda no servidor uma
   consulta que ninguém pediu ao programa. O conteúdo baixado é dado, e não escolhe para onde a ferramenta vai.
+- **Nenhum endereço de um arquivo HAR vira uma requisição,** nem o de uma resposta que se perdeu. Com o `--har`, o
+  programa só examina o que o navegador já recebeu
+  ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-arquivo)).
 - **Não há opção para seguir links, enumerar endereços ou varrer um domínio.** Uma que faça isso exige um ADR novo.
 - **O uso é só em sistema próprio ou com autorização por escrito.** O `README.md` traz o aviso.
 - **O programa pede uma página por vez, e o limite de requisições é configurável,** para o teste não derrubar o alvo.
@@ -43,7 +47,8 @@ Foram descartados dois caminhos:
 - **Os testes automáticos não usam a rede externa.** Os extratores são testados com o HTML dos labs, e o que
   precisar de um servidor usa um em `127.0.0.1`.
 
-Nada disso está escrito em código ainda: o programa de hoje só lê páginas salvas e não faz nenhuma requisição.
+A parte da rede ainda não está em código: o programa de hoje só lê páginas salvas e navegações gravadas, e não faz
+nenhuma requisição.
 
 ### Em aberto: redirecionamento para outro host
 
@@ -69,7 +74,7 @@ nome](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-fai
 - Uma lista grande demora, porque cada página espera a anterior.
 - Um dado que a página carrega depois fica de fora, como o de uma chamada de API, o `prop` adiado do Inertia ou o do
   `_payload.json` que o Nuxt [grava ao lado do HTML](https://nuxt.com/docs/4.x/getting-started/prerendering). É um
-  limite aceito.
+  limite aceito. Esses dados estão numa navegação gravada, que o `--har` lê sem usar a rede.
 - O projeto passa a ter superfície de rede: uma dependência de TLS, com o que ela muda na publicação
   ([ADR-0015](0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)), e respostas hostis, como uma
   que não termina.

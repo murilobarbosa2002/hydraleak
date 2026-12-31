@@ -23,7 +23,7 @@ Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 | Muitos formatos de fora para a mesma pergunta | Cada extrator converte o formato do framework numa forma só, e as regras só conhecem essa | `Payload`, em `extraction.rs`, que todo extrator devolve |
 | Dado que pode ser calculado | Derivado: calculado, nunca guardado à mão | O `CHANGELOG.md`, que sai de `docs/releases/` |
 | Garantir que o derivado está em dia | Comparar o que está no Git com o que seria gerado | `just changelog-check`, no CI |
-| Uma saída que pode levar um dado sensível | Apontar onde o dado está, sem copiar o valor | `Report`, em `bin/hydraleak/report.rs`: severidade, regra, framework, arquivo e caminho da chave. No `wlbr`, o aviso do `target` diz a linha, e não o dado |
+| Uma saída que pode levar um dado sensível | Apontar onde o dado está, sem copiar o valor | `Report`, em `bin/hydraleak/report.rs`: severidade, regra, framework, arquivo e caminho da chave. De um endereço gravado num HAR, `show_address`, em `address.rs`, só mostra o que parece rota. No `wlbr`, o aviso do `target` diz a linha, e não o dado |
 | Um texto de fora que o resto do código vai usar | [Analise, não valide](#analise-não-valide): a entrada vira um tipo | Exemplo: cada linha do stdin vira uma `Url`. No `wlbr`, `parse_url` devolve `Option<Url>` |
 | Uma propriedade que vale para qualquer entrada | Teste de propriedades e [fuzzing](testing.md#fuzzing) | Nenhum HTML derruba um extrator (planejado). No `wlbr`, todo CPF válido é detectado (`proptest`) |
 | Um comportamento que muda sem mudar o código | Dado num arquivo, lido por uma função só | As regras, em `rules/rules.yaml`, lidas por `Rules::read` |
@@ -112,7 +112,7 @@ Estes três não entram hoje:
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
 | Builder | As `struct` nossas são pequenas. A que tem mais campos opcionais, `Response`, em `har.rs`, é montada num lugar só. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
-| State | O programa roda uma vez e termina. Só `PageSearch`, `JsonReader`, `Unfolder`, `Walk`, `ClosingTags`, `Limited`, `LostBodies` e `Report` mudam, e o que muda é uma conta, uma posição, a fila do que falta montar ou a lista do que falta achar, não o que eles sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
+| State | O programa roda uma vez e termina. Só `PageSearch`, `JsonReader`, `Unfolder`, `Walk`, `ClosingTags`, `Limited`, `LostBodies`, `Navigation`, `JoinedLines` e `Report` mudam, e o que muda é uma conta, uma posição, a fila do que falta montar, a lista do que falta achar ou as linhas que esperam para sair, não o que eles sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 
 Os extratores vão parecer pedir um Template Method, porque todos reconhecem a página, acham uma marca no HTML e leem o

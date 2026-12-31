@@ -6,18 +6,20 @@ Obrigado por querer ajudar. Este guia explica o que aceitamos e como enviar.
 
 - Leia o [Código de Conduta](CODE_OF_CONDUCT.md).
 - Toda mudança começa numa issue, com o motivo dela, menos uma falha de segurança, que começa num relatório privado ([SECURITY.md](SECURITY.md)). Espere a resposta antes de fazer uma mudança grande (framework novo, formato das regras, opção nova).
-- O projeto está no começo: o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4 e aplica as regras. As partes marcadas como planejadas ainda não existem.
-- Não envie o HTML de um site real, a saída da ferramenta contra ele, dados pessoais, dados vazados, URLs de sistemas reais, nomes de clientes ou credenciais. PR com isso é fechado. O que já foi enviado pode continuar visível no GitHub, mesmo depois de apagado.
+- O projeto está no começo: o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4 e as respostas de uma navegação gravada num arquivo HAR, e aplica as regras. As partes marcadas como planejadas ainda não existem.
+- Não envie o HTML de um site real, um arquivo HAR gravado nele, a saída da ferramenta contra ele, dados pessoais, dados vazados, URLs de sistemas reais, nomes de clientes ou credenciais. PR com isso é fechado. O que já foi enviado pode continuar visível no GitHub, mesmo depois de apagado.
 
 ## Dados de clientes e de testes reais
 
-Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/`, com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página inventada que repita o erro.
+Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/`, com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página ou uma resposta em JSON, inventada, que repita o erro.
+
+**Um arquivo HAR de um site real não se anexa a uma issue nem a um pull request.** Ele leva a senha digitada no login, os cookies e os tokens das respostas, e quem o recebe pode entrar na conta de quem gravou. No repositório não entra nenhum, nem o gravado num app de `labs/`: um hook recusa todo `*.har`, e os testes montam o deles no próprio código.
 
 Quem mantém o repositório usa um hook local (`scripts/hooks/block_client_terms.py`) que lê uma lista de nomes bloqueados em `.git/blocked-clients.txt`, fora do versionamento, e recusa commits que os citem. Se você contribui em um projeto com clientes, crie esse arquivo com os nomes que não podem aparecer: veja [privacidade](docs/contributing/privacy.md).
 
 ## O que aceitamos
 
-- O suporte a um framework que manda dados no HTML para a hidratação, com a fonte oficial que diz onde eles ficam.
+- O suporte a um framework que manda dados no HTML para a hidratação, ou numa resposta que o navegador busca depois, com a fonte oficial que diz onde eles ficam.
 - Uma regra sobre o nome de uma chave ou sobre o formato de um valor, em português ou em inglês.
 - Uma fonte oficial para um ponto marcado como "a confirmar" em [docs/framework-sources.md](docs/framework-sources.md).
 - Correções no programa, nos scripts, nos testes e na documentação. Para os textos, siga a página de [escrita](docs/contributing/writing.md).
@@ -26,7 +28,7 @@ Quem mantém o repositório usa um hook local (`scripts/hooks/block_client_terms
 
 As regras completas (como entra um framework, os testes, o formato, as fontes e as licenças) estão em [docs/contributing/extractors-and-rules.md](docs/contributing/extractors-and-rules.md). Leia essa página antes de começar. O essencial:
 
-- **A fonte vem primeiro.** A documentação oficial do framework, ou o código dele, tem de dizer onde os dados ficam no HTML. O link e a data da consulta vão em `docs/framework-sources.md`.
+- **A fonte vem primeiro.** A documentação oficial do framework, ou o código dele, tem de dizer onde os dados ficam, no HTML ou na resposta. O link e a data da consulta vão em `docs/framework-sources.md`.
 - **Um framework por pull request,** com um app mínimo em `labs/`, que tem uma página que vaza e uma segura e ouve só em `127.0.0.1`, e o HTML das duas em `testdata/`. Esse HTML não se edita à mão.
 - **Um extrator só lê o payload.** Quem decide se um campo é sensível são as regras, em `rules/rules.yaml`, que valem para todos os frameworks.
 - **Cada regra tem um caso que ela aponta e um parecido que ela deixa passar,** e nenhuma aponta algo nas páginas seguras.

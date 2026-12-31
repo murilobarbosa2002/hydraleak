@@ -2,8 +2,8 @@
 
 O repositório é público e de segurança ofensiva. O risco que mais importa aqui é um **dado pessoal** ou um **dado de
 cliente ou de teste real** chegar a ele: depois de público, não dá para desfazer. No `hydraleak`, esse risco sai da
-própria ferramenta: ela existe para achar dado exposto, e tanto o que ela mostra quanto o HTML que ela lê são de outra
-pessoa. Esta página diz o que barra cada dado e o que fazer se vazar.
+própria ferramenta: ela existe para achar dado exposto, e tanto o que ela mostra quanto o HTML e o arquivo HAR que ela lê
+são de outra pessoa. Esta página diz o que barra cada dado e o que fazer se vazar.
 
 ## A saída da ferramenta e o HTML salvo
 
@@ -12,18 +12,30 @@ pessoa. Esta página diz o que barra cada dado e o que fazer se vazar.
 request, commit, captura de tela e gravação do terminal.
 
 - **O achado é dado de terceiro, mesmo sem o valor.** A saída traz o arquivo (e, no plano, a URL), o framework, o
-  caminho da chave, a regra e a severidade, e o valor achado não está nessa lista. A URL já diz de quem é o sistema e
-  onde está a falha. Ela pode levar um token ou um documento. O caminho da chave também, quando o site usa um dado como
-  nome de chave: o programa troca o que reconhece, como um e-mail ou um CPF, e [ainda
+  caminho da chave, a regra e a severidade, e o valor achado não está nessa lista. Com `--har`, ela traz também o
+  método, o endereço e a posição de cada resposta. A URL já diz de quem é o sistema e onde está a falha. Ela pode levar
+  um token ou um documento. O caminho da chave também, quando o site usa um dado como nome de chave: o programa troca o
+  que reconhece, como um e-mail ou um CPF, e [ainda
   mostra](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências) um nome de pessoa ou um
   código curto. As rotas e os nomes de campo do formato `wlbr`, que ainda não tem código, também podem levar um dado
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
+- **Do endereço de uma resposta gravada, só saem o host e o que parece rota,** no `text`, no `jsonl` e nas mensagens. O
+  resto vira `…`, como um CPF, um e-mail, um UUID ou o token de uma troca de senha, e o que vem depois do `?` nem
+  aparece. Ainda sai o dado que parece uma palavra: um nome, como em `/usuarios/ana.exemplo`, `/usuarios/ana90` ou no
+  subdomínio, um assunto, como em `/exames/hiv`, e um token só de letras
+  ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
 - **O HTML de uma página examinada é pior que o achado:** ele traz todos os valores, inclusive os que nenhuma regra
   apontou.
-- **Um arquivo HAR é pior que a página.** É a navegação que o navegador grava na aba de rede, e pode levar a senha
-  digitada no login, os cookies e o corpo de todas as respostas.
-- **Guarde os três com os dados do teste,** fora do repositório. Dentro dele, o Git só ignora `data/`, `findings/` e os
-  arquivos HAR, e um hook os recusa. O hook não vê um relatório gravado em outra pasta, como a raiz.
+- **Um arquivo HAR é pior que a página.** É a navegação que o navegador grava na aba de rede, com todos os sites que a
+  aba abriu. Ele pode levar a senha digitada no login, os cookies, o endereço inteiro de cada requisição e o corpo de
+  todas as respostas. Quem o recebe pode entrar na conta de quem gravou, com a senha ou com um token das respostas. A
+  exportação do Chrome chamada de "sanitized" tira os cookies e o `Authorization` e basta para o `--har`, mas deixa a
+  senha, os endereços e as respostas.
+- **Não envie um arquivo HAR a ninguém,** nem o ponha no resultado de um CI. Grave-o com um perfil novo do navegador e
+  uma conta de teste.
+- **Guarde os três com os dados do teste,** fora do repositório, e apague-os no prazo combinado com o dono do sistema
+  ([aspectos legais](../legal.md#as-páginas-baixadas-e-os-achados)). Dentro do repositório, o Git só ignora `data/`,
+  `findings/` e os arquivos HAR, e um hook os recusa. O hook não vê um relatório gravado em outra pasta, como a raiz.
 - **`testdata/` só recebe** o HTML que os apps de `labs/` geram, com dados fictícios. O `just lab` só salva uma página
   de `127.0.0.1`, mas não impede alguém de pôr outro arquivo na pasta. Nenhuma ferramenta confere de onde um HTML veio:
   quem confere é a revisão.

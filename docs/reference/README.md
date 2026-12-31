@@ -4,8 +4,8 @@ Para quem usa o `hydraleak`, lê a saída dele com outro programa ou audita o qu
 [convenções](../contributing/README.md).
 
 **Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,**
-com `--html`, e aplica as regras. Ele não baixa páginas, e nenhuma versão foi publicada. Cada seção diz em que situação
-está.
+com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`, e aplica as regras. Ele não baixa
+páginas, e nenhuma versão foi publicada. Cada seção diz em que situação está.
 
 ## As páginas
 
@@ -13,13 +13,14 @@ está.
 | --- | --- | --- |
 | [Linha de comando](command-line.md) | Quem roda a ferramenta, num terminal ou no CI | O que funciona hoje, a entrada, as opções, os códigos de saída e as mensagens |
 | [Saída](output.md) | Quem lê o resultado com outro programa ou precisa guardá-lo | O que cada formato entrega, o que não deve sair e como guardar o resultado |
-| [Como funciona](how-it-works.md) | Quem audita a ferramenta ou precisa explicar um resultado | O caminho da página até o achado, com um exemplo, o que ela não vê e o que um resultado vazio quer dizer |
+| [Como funciona](how-it-works.md) | Quem audita a ferramenta ou precisa explicar um resultado | O caminho de uma página ou de uma resposta até o achado, com um exemplo de cada, o que a ferramenta não vê e o que um resultado vazio quer dizer |
 | [Regras](rules.md) | Quem recebeu um achado ou quer escrever uma regra própria | O que uma regra olha, como conferir um achado, a severidade e o arquivo de regras |
 
 Outros assuntos têm a página deles:
 
 - os frameworks, como evitar o vazamento em cada um e a versão planejada: [`README.md`](../../README.md#frameworks);
-- onde cada framework põe os dados no HTML: [fontes dos frameworks](../framework-sources.md);
+- onde cada framework põe os dados no HTML, e as respostas que ele busca depois: [fontes dos
+  frameworks](../framework-sources.md);
 - quando a ferramenta pode ser usada e o que a lei diz sobre os achados: [aspectos legais](../legal.md);
 - como instalar: [`README.md`](../../README.md#instalar).
 

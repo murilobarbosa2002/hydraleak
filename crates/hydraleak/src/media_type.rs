@@ -49,6 +49,51 @@ pub enum Kind {
     Other,
 }
 
+impl UnreadFormat {
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Framework(framework) => framework.id(),
+            Self::LivewireUpdate => "livewire-update",
+            Self::JsonLines => "json-lines",
+        }
+    }
+}
+
+impl Kind {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Csv => "CSV",
+            Self::Xml => "XML",
+            Self::Pdf => "PDF",
+            Self::Form => "formulário",
+            Self::Text => "texto",
+            Self::JavaScript => "JavaScript",
+            Self::PieceOfHtml => "pedaço de HTML sem framework",
+            Self::WebSocket => "WebSocket",
+            Self::EventSource => "EventSource",
+            Self::Other => "outro tipo",
+        }
+    }
+
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Csv => "csv",
+            Self::Xml => "xml",
+            Self::Pdf => "pdf",
+            Self::Form => "form",
+            Self::Text => "text",
+            Self::JavaScript => "javascript",
+            Self::PieceOfHtml => "piece-of-html",
+            Self::WebSocket => "websocket",
+            Self::EventSource => "event-source",
+            Self::Other => "other",
+        }
+    }
+}
+
 impl MediaType {
     #[must_use]
     pub fn of(response: &Response) -> Self {
@@ -126,4 +171,31 @@ fn find_unread_format(name: &str, path: &str) -> Option<UnreadFormat> {
         }
     };
     Some(UnreadFormat::Framework(framework))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_type_that_is_not_examined_has_a_name_and_a_code() {
+        for (kind, name, id) in [
+            (Kind::Csv, "CSV", "csv"),
+            (Kind::Xml, "XML", "xml"),
+            (Kind::Pdf, "PDF", "pdf"),
+            (Kind::Form, "formulário", "form"),
+            (Kind::Text, "texto", "text"),
+            (Kind::JavaScript, "JavaScript", "javascript"),
+            (
+                Kind::PieceOfHtml,
+                "pedaço de HTML sem framework",
+                "piece-of-html",
+            ),
+            (Kind::WebSocket, "WebSocket", "websocket"),
+            (Kind::EventSource, "EventSource", "event-source"),
+            (Kind::Other, "outro tipo", "other"),
+        ] {
+            assert_eq!((kind.name(), kind.id()), (name, id));
+        }
+    }
 }

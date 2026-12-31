@@ -3,6 +3,8 @@ use std::fmt;
 
 use serde_json::Value;
 
+use crate::address::show_address;
+
 pub const HIDDEN_NAME: &str = "…";
 const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
 
@@ -51,6 +53,26 @@ impl LeftOut {
         }
     }
 
+    #[must_use]
+    pub(crate) fn with_only_the_route_of_an_address(self) -> Self {
+        let show = |names: BTreeSet<String>| {
+            names
+                .into_iter()
+                .map(|name| {
+                    if is_an_address(&name) {
+                        show_address(&name)
+                    } else {
+                        name
+                    }
+                })
+                .collect()
+        };
+        Self {
+            asked_for_later: show(self.asked_for_later),
+            failed_on_the_server: show(self.failed_on_the_server),
+        }
+    }
+
     pub fn append(&mut self, mut other: Self) {
         self.asked_for_later.append(&mut other.asked_for_later);
         self.failed_on_the_server
@@ -60,15 +82,17 @@ impl LeftOut {
 
 fn hide_data_in(name: &str, is_data: impl Fn(&str) -> bool) -> String {
     let hide = |text| if is_data(text) { HIDDEN_NAME } else { text };
-    let is_an_address = !name.contains('?')
-        && STARTS_OF_AN_ADDRESS
-            .iter()
-            .any(|start| name.starts_with(start));
-    if is_an_address {
+    if !name.contains('?') && is_an_address(name) {
         name.split('/').map(hide).collect::<Vec<_>>().join("/")
     } else {
         hide(name).to_owned()
     }
+}
+
+fn is_an_address(name: &str) -> bool {
+    STARTS_OF_AN_ADDRESS
+        .iter()
+        .any(|start| name.starts_with(start))
 }
 
 impl fmt::Debug for Payload {

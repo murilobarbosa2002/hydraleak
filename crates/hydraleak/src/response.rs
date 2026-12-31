@@ -1,3 +1,5 @@
+use std::mem;
+
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
@@ -113,7 +115,10 @@ fn examine_body<'r>(
         }
     }
     if is_a_page || media_type == MediaType::Html {
-        let examination = examine_text(whole, bytes, rules);
+        let mut examination = examine_text(whole, bytes, rules);
+        if let Examination::Recognized { read, .. } = &mut examination {
+            read.iter_mut().for_each(show_only_routes);
+        }
         let counts = match examination {
             Examination::Recognized { .. } | Examination::UnknownFramework => true,
             Examination::Empty | Examination::NotText | Examination::LooksCut => {
@@ -195,8 +200,14 @@ fn examine_json<'r>(
         let on_the_screen = find_text_of_the_screen(response, &content);
         return ResponseExamination::Json(search.find_in_an_answer(&content, on_the_screen));
     };
-    let examined = examine_readings(framework, readings, rules, &mut search);
+    let mut examined = examine_readings(framework, readings, rules, &mut search);
+    show_only_routes(&mut examined);
     ResponseExamination::Framework(examined)
+}
+
+fn show_only_routes(examined: &mut FrameworkInPage) {
+    let left_out = mem::take(&mut examined.left_out);
+    examined.left_out = left_out.with_only_the_route_of_an_address();
 }
 
 fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamination<'r>> {
@@ -606,6 +617,26 @@ mod tests {
             let in_the_page = ResponseExamination::Framework(examine_the_page(html, &rules));
             assert_eq!(examine_response(&answer, &rules), in_the_page);
         }
+    }
+
+    #[test]
+    fn only_the_route_of_an_address_with_the_missing_data_is_shown() {
+        let page = r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="/pedidos/88121/_payload.json?x=1">[{"state":1},{}]</script></html>"#;
+        let rules = Rules::of_the_project().unwrap();
+        let examination = examine_response(&response("text/html", page), &rules);
+        let ResponseExamination::Html(Examination::Recognized { read, .. }) = examination else {
+            panic!("a página não foi reconhecida");
+        };
+        let names = &read[0].left_out.asked_for_later;
+        assert_eq!(
+            names.iter().collect::<Vec<_>>(),
+            ["/pedidos/…/_payload.json"]
+        );
+        let page_object = r#"{"component":"A","props":{},"url":"/","deferredProps":{"a":["https://loja.exemplo/pedidos/88121","total"]}}"#;
+        assert_eq!(
+            describe_body("application/json", page_object),
+            "inertia, limpo, falta https://loja.exemplo/pedidos/…, falta total"
+        );
     }
 
     #[test]

@@ -15,8 +15,8 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 - **O nome diz o comportamento,** não a função: `without_options_it_says_how_to_examine_a_page`.
 - **Cubra as bordas:** vazio, falha, resposta cortada, duas vezes seguidas, o servidor que responde 500.
 - **Um limite de tempo não se prova pelo código de saída.** No Windows, o programa derrubado pelo `timeout` do
-  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito. Em `saved_pages.rs`, a função `run`
-  mede o tempo e falha com uma mensagem própria. Um teste que roda o programa sem ela não tem essa conferência.
+  `assert_cmd` sai com `1`, o código de um achado. Confira também o que foi escrito. Em `tests/running/mod.rs`, a função
+  `run` mede o tempo e falha com uma mensagem própria. Um teste que roda o programa sem ela não tem essa conferência.
 - **Um teste que falha é um defeito,** no código ou no teste. Descubra qual antes de mudar qualquer um dos dois. "Já
   estava falhando" não é resposta, e nunca se enfraquece um teste para ele passar.
 
@@ -24,12 +24,12 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, a leitura de um HAR, em `har.rs`, e o estado de cada resposta dele, em `response.rs`, `lost_bodies.rs` e `whole_field.rs`. O que conta como texto de tela numa resposta também está em `response.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, a leitura de um HAR, em `har.rs`, o estado de cada resposta dele, em `response.rs`, `lost_bodies.rs`, `whole_field.rs` e `outcome.rs`, e o que aparece de um endereço, em `address.rs`. O que conta como texto de tela numa resposta também está em `response.rs` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire, o do Next.js com Pages Router e o do Nuxt. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As seis de nome de chave, as seis de valor e a que olha os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
 | Entrada quebrada ou hostil | [Fuzzing](#fuzzing) em cada extrator | Planejado |
-| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs` e `saved_pages.rs` | A ajuda, a versão, o uso errado, e o `--html` com cada forma de uma página não ser lida, os códigos de saída, a saída fechada e os formatos `text` e `jsonl` |
+| O CLI inteiro | `assert_cmd` contra o binário: `crates/hydraleak/tests/cli.rs`, `saved_pages.rs` e `navigations.rs` | A ajuda, a versão, o uso errado, o `--html` com cada forma de uma página não ser lida, e o `--har` com [uma navegação gravada](#uma-navegação-gravada). Nos dois, os códigos de saída, a saída fechada e os formatos `text` e `jsonl` |
 | Os scripts Python | `pytest`, ao lado de cada script: `scripts/hooks/`, `scripts/changelog/`, `scripts/release/`, `scripts/labs/`, `scripts/refactoring/`, `scripts/writing/` e `scripts/bugs/` | Existe |
 
 Faça mock só do que é lento, pago ou aleatório. O único serviço de fora simulado é a API do GitHub, por um servidor
@@ -71,6 +71,24 @@ A ferramenta ainda não foi escolhida. O que já se sabe:
   de uma descrição, sem medir que partes do código elas alcançam.
 
 Uma entrada que derrubou um extrator vira um teste comum, escrito por extenso, antes do conserto.
+
+## Uma navegação gravada
+
+Nenhum arquivo HAR entra no repositório, nem o de um app de `labs/` ([privacidade](privacy.md#dado-pessoal)). Cada teste
+monta o seu no próprio código, com respostas inventadas: em `tests/navigations.rs`, com as funções `entry` e `har`.
+
+| O teste | Prova | Não prova |
+| --- | --- | --- |
+| Uma navegação de 27 respostas, nos dois formatos, em `navigations.rs` | Uma resposta lida, em parte, perdida, cortada, quebrada, sem leitor ou não examinada dá a linha, a mensagem e a conta exatas | Que um navegador grava o arquivo assim |
+| A troca dos valores do corpo, dos cookies, dos cabeçalhos, do corpo das requisições e do que vem depois do `?`, em `navigations.rs` | Nenhum deles muda um byte da saída | Que o nome de uma chave ou uma palavra do endereço não é um dado |
+| Um servidor em `127.0.0.1`, citado no arquivo, em `navigations.rs` | Nenhum endereço do arquivo vira requisição | |
+| O arquivo cortado em cada posição, em `har.rs` | As respostas que acabaram antes do corte são lidas, e o corte é dito | |
+| Uma tabela de endereços, em `address.rs` | Um CPF, um CNPJ, um e-mail, um telefone, uma placa, um UUID e um token viram `…` | Que todo dado vira `…`: um que parece palavra [ainda aparece](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências) |
+| 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas guardadas são dadas como demais ao passar de 32 MiB, e saem todas | Que o programa inteiro faz isso: só foi visto à mão, com 250 mil chaves diferentes |
+
+**O arquivo de um navegador só foi lido fora do repositório.** Foram 44, exportados do Chrome 159 e do Firefox 162, sem
+janela, com dados inventados, e nada repete essa conferência. Não foram testados um navegador com janela, o Edge, o
+Safari, o HTTPS nem o HTTP/2.
 
 ## Rede e dados
 

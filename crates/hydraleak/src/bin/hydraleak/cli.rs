@@ -6,8 +6,8 @@ use clap::{Arg, ArgAction, Parser, ValueEnum};
 #[command(
     name = "hydraleak",
     version,
-    about = "Acha dado sensível exposto nos payloads de hidratação de páginas web",
-    override_usage = "hydraleak --html <ARQUIVO>...",
+    about = "Acha dado sensível no que o servidor manda ao navegador: os dados no HTML da página\ne as respostas de uma navegação gravada",
+    override_usage = "hydraleak --html <ARQUIVO>...\n     hydraleak --har <ARQUIVO>...",
     help_template = "{about}\n\nUso: {usage}\n\nOpções:\n{options}\n",
     disable_help_flag = true,
     disable_version_flag = true,
@@ -22,6 +22,14 @@ pub struct Cli {
         help = "Examina páginas salvas, sem usar a rede; - é a entrada padrão"
     )]
     pub html: Vec<PathBuf>,
+
+    #[arg(
+        long,
+        value_name = "ARQUIVO",
+        num_args = 1..,
+        help = "Examina as respostas de uma navegação gravada (HAR), sem usar a rede; - é a entrada padrão"
+    )]
+    pub har: Vec<PathBuf>,
 
     #[arg(
         long,
