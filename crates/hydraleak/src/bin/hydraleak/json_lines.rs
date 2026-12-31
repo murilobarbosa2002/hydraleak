@@ -101,6 +101,7 @@ pub enum Cause<'l> {
     InvalidHar,
     UnexpectedHar,
     NotAHar,
+    WithoutResponses,
     NothingExamined,
     WithoutBodies,
 }

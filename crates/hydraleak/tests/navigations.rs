@@ -366,6 +366,11 @@ fn a_file_that_does_not_open_as_a_navigation_says_why() {
         .into_iter()
         .chain(whole.encode_utf16().flat_map(u16::to_le_bytes))
         .collect();
+    let never_answered = with(
+        without_a_body(entry("/a", JSON, ""), 0),
+        "/response/status",
+        json!(0),
+    );
     for (file, pages, code, sentence) in [
         (b"".to_vec(), 1, "empty", "o arquivo está vazio"),
         (b"{}".to_vec(), 1, "not-a-har", "o arquivo não é um HAR"),
@@ -403,8 +408,14 @@ fn a_file_that_does_not_open_as_a_navigation_says_why() {
         (
             har(&[]).into(),
             1,
-            "nothing-examined",
-            "nenhuma resposta é de um tipo que esta versão examina",
+            "without-responses",
+            "o arquivo não tem nenhuma resposta; confira se o site abriu e grave de novo, com a aba de rede aberta antes dele",
+        ),
+        (
+            har(&[never_answered]).into(),
+            1,
+            "without-responses",
+            "o arquivo não tem nenhuma resposta; confira se o site abriu e grave de novo, com a aba de rede aberta antes dele",
         ),
         (
             har(&[entry("/a.csv", "text/csv", "a")]).into(),

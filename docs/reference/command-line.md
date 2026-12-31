@@ -259,6 +259,7 @@ não lida: enorme.har: o arquivo passa de 512 MiB, e só o começo foi examinado
 não lida: utf16.har: o arquivo está em UTF-16; exporte-o de novo pelo navegador
 não lida: com-erro.har: o arquivo tem um erro no JSON, e só o que veio antes foi examinado
 não lida: editado.har: um campo do arquivo não tem a forma de um HAR, e só o que veio antes foi examinado
+não lida: sem-resposta.har: o arquivo não tem nenhuma resposta; confira se o site abriu e grave de novo, com a aba de rede aberta antes dele
 não lida: so-planilhas.har: nenhuma resposta é de um tipo que esta versão examina
 não lida: copiado.har: nenhuma resposta tem corpo; exporte de novo pelo botão de exportar da aba de rede, porque o Copy all as HAR do Chrome não leva os corpos
 ```

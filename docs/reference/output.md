@@ -198,6 +198,7 @@ payload é o corpo dela: o `framework` é `json`, e o `payload`, 1.
 | `invalid-har` | O HAR tem um erro no JSON, e só o que veio antes foi examinado | |
 | `unexpected-har` | Um campo do arquivo não tem a forma de um HAR, e só o que veio antes foi examinado | |
 | `har-in-utf16` | O HAR está em UTF-16 | |
+| `without-responses` | O HAR não tem nenhuma resposta, ou só pedidos que ficaram sem ela | |
 | `nothing-examined` | Nenhuma resposta do HAR é de um tipo que o programa examina | |
 | `without-bodies` | Nenhuma resposta do HAR tem corpo | |
 

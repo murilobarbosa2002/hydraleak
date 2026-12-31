@@ -17,7 +17,9 @@ use crate::source::{Files, PlaceInAFile, Source};
 
 const WITHOUT_BODIES: &str = "nenhuma resposta tem corpo; exporte de novo pelo botão de exportar \
     da aba de rede, porque o Copy all as HAR do Chrome não leva os corpos";
+const WITHOUT_RESPONSES: &str = "o arquivo não tem nenhuma resposta; confira se o site abriu e grave de novo, com a aba de rede aberta antes dele";
 const NOTHING_EXAMINED: &str = "nenhuma resposta é de um tipo que esta versão examina";
+const NEVER_ANSWERED: i64 = 0;
 const WHAT_CAME_BEFORE: &str = "só o que veio antes foi examinado";
 
 struct Waiting<'n> {
@@ -80,8 +82,10 @@ pub fn examine_navigation<W: Write>(
 
 impl<W: Write> Navigation<'_, W> {
     fn examine(&mut self, response: &Response) -> io::Result<()> {
-        self.responses += 1;
-        self.bodies += usize::from(response.body.came());
+        let has_a_body = response.body.came();
+        let was_answered = has_a_body || response.status != Some(NEVER_ANSWERED);
+        self.responses += usize::from(was_answered);
+        self.bodies += usize::from(has_a_body);
         let mut examination = examine_response(response, self.rules, &mut self.later_data);
         let fate = self.lost_bodies.note(response, &examination);
         let outcome = match Verdict::of(&examination) {
@@ -150,7 +154,9 @@ impl<W: Write> Navigation<'_, W> {
         }
         self.report.write_what_was_joined()?;
         let problem = problem.or_else(|| {
-            let (sentence, cause) = if has_no_body {
+            let (sentence, cause) = if self.responses == 0 {
+                (WITHOUT_RESPONSES, Cause::WithoutResponses)
+            } else if has_no_body {
                 (WITHOUT_BODIES, Cause::WithoutBodies)
             } else if self.counted == 0 {
                 (NOTHING_EXAMINED, Cause::NothingExamined)
