@@ -14,8 +14,8 @@ Como chamar o `hydraleak` e o que ele responde. O que cada situação quer dizer
 | `hydraleak --html conta.html --format jsonl` | O mesmo resultado, [para outro programa](output.md#o-formato-jsonl). Vale também com o `--har` | Saída padrão, e as mensagens na de erro | [0, 1 ou 2](#códigos-de-saída) |
 | `hydraleak --help` ou `-h` | A ajuda, em português | Saída padrão | 0 |
 | `hydraleak --version` ou `-V` | O nome e o número da versão | Saída padrão | 0 |
-| `hydraleak`, sem opções | `erro: diga o que examinar, como em hydraleak --html conta.html ou hydraleak --har sessao.har` | Saída de erro | 2 |
-| `--help` ou `--version` junto de outra opção, como `--html conta.html`, ou um nome como `-V.html` sozinho | `erro: --help e --version só valem sozinhos` | Saída de erro | 2 |
+| `hydraleak` sem `--html` nem `--har`, sozinho ou só com `--format` ou `--show-values` | `erro: diga o que examinar, como em hydraleak --html conta.html ou hydraleak --har sessao.har` | Saída de erro | 2 |
+| `--help` ou `--version` junto de outra opção, como `--html conta.html`, ou um nome como `-V.html` sozinho | `erro: --help e --version só valem sozinhos` e, em outra linha, `se um arquivo tem um nome como -V.html, escreva ./-V.html` | Saída de erro | 2 |
 | Uma URL no lugar do arquivo de `--html` | `erro: --html recebe um arquivo, e não uma URL; salve a página antes, com o curl` | Saída de erro | 2 |
 | Uma URL no lugar do arquivo de `--har` | `erro: --har recebe um arquivo, e não uma URL; grave a navegação antes, com o navegador` | Saída de erro | 2 |
 | `--html` e `--har` no mesmo comando | `erro: --html e --har não vão no mesmo comando` | Saída de erro | 2 |
@@ -97,8 +97,8 @@ vez.
 
 **A codificação.** O arquivo de `--html` é lido em UTF-8, ou em UTF-16 se traz a marca dele, como o que o `>` do Windows
 PowerShell 5.1 grava. Um acento que o terminal já trocou ao gravar sai trocado no caminho da chave: salve com
-`--output`. Grave uma página por arquivo: um `>>` pode misturar duas codificações, e a segunda página não é lida. Uma
-página com mais de 50 MiB não é lida.
+`--output`. Grave uma página por arquivo: um `>>` pode misturar duas codificações, e aí a segunda some sem aviso, e o
+código pode ser 0. Uma página com mais de 50 MiB não é lida.
 
 **O arquivo HAR é lido uma resposta por vez, até 512 MiB.** O que passa disso não é examinado. Num arquivo cortado ou
 com um erro, é examinado o que veio antes. Nos três casos, o arquivo conta como não lido. Uma resposta com mais de 50
@@ -176,8 +176,8 @@ não lida.
 | Código | Quando |
 | --- | --- |
 | 0 | Pelo menos uma página foi lida, nada falhou nem ficou em parte, e não há achado |
-| 1 | Há achado, mesmo que outra página tenha falhado |
-| 2 | Não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) ou nenhuma foi reconhecida. Também quando o comando está errado ou o resultado não pôde ser escrito |
+| 1 | Há achado, mesmo que outra página tenha falhado ou que o resultado não tenha sido escrito até o fim |
+| 2 | Não há achado, e uma página ou um payload não foi lido, um arquivo está vazio, não é texto ou parece cortado, uma página foi [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) ou nenhuma foi reconhecida. Também quando o comando está errado, ou quando o resultado não pôde ser escrito e ainda não havia achado |
 
 - **Com `--format wlbr`, um achado não muda o código.** Sai 0 ou 2, para a lista de nomes poder passar a outro programa
   sem parar um script.
@@ -254,7 +254,8 @@ examinada em parte: resposta 10, GET https://loja.exemplo/pedidos/…: o Inertia
 - **Com mais de um arquivo no comando, o nome dele vem antes:** `não lida: loja.har, resposta 2, GET ...`.
 - **A mensagem de um corpo perdido, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no fim
   do arquivo.** Com um service worker, o navegador pode gravar a mesma resposta duas vezes, e só uma com o corpo. Nesse
-  caso, a outra não ganha mensagem.
+  caso, a outra não ganha mensagem. Se um payload do mesmo framework da página não foi lido, a dela sai na hora
+  ([quando](how-it-works.md#como-ver-o-resto)).
 
 Um problema do arquivo inteiro sai só com o nome dele:
 
@@ -276,9 +277,9 @@ No último caso, as mensagens de cada resposta perdida não saem.
 O motivo de um payload é um destes: `cortado`, `JSON inválido`, `forma inesperada`, `grande demais` ou `aninhado
 demais`.
 
-**Trate as mensagens como o resultado.** Uma delas pode trazer a URL, com o token que ela levar, o host e a rota de uma
-resposta, ou o nome ou o endereço dos dados que faltam. O que não deve aparecer, e o que pode, está em [o que não deve
-sair](output.md#o-que-não-deve-sair).
+**Trate as mensagens como o resultado.** Uma delas pode trazer o host e a rota de uma resposta, ou o nome ou o endereço
+dos dados que faltam. Quando a lista de URLs existir, também a URL, com o token que ela levar. O que não deve aparecer,
+e o que pode, está em [o que não deve sair](output.md#o-que-não-deve-sair).
 
 ## Exemplos num terminal
 

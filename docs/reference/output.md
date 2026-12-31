@@ -37,7 +37,8 @@ high    password             Inertia  conta.html  props.user.password
   se a página estava limpa. Uma página com um payload que falhou conta como não lida, mesmo que outro payload dela tenha
   dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
   no HTML foi examinado, e a mensagem diz o que ficou fora dele, ou que a página parece cortada.
-- **`Inertia #2`** é o segundo payload da página. O número só aparece quando há mais de um, e conta os que falharam.
+- **`Inertia #2`** é o segundo payload do Inertia na página. O número só aparece quando há mais de um do mesmo
+  framework, e conta os que falharam.
 - **`props.clientes["…3"].password`** quer dizer que o nome daquela chave parece um dado, como um e-mail ou um CPF, e
   saiu a posição dela no objeto, a partir de 0. A conta segue a ordem dos bytes do nome, e não a da página. Com o JSON
   do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
@@ -50,7 +51,8 @@ high    password             Inertia  conta.html  props.user.password
 - **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
-- **O nome do arquivo sai como você o passou,** menos um caractere de controle ou invisível, que sai como `\u{1b}`.
+- **O nome do arquivo sai como você o passou,** menos um caractere de controle ou invisível, que sai como `\u{1b}`. A
+  entrada padrão, `-`, sai como `(entrada padrão)`.
 
 Este formato é para pessoas, e pode mudar entre versões. Um programa deve ler o `jsonl`.
 
@@ -107,11 +109,11 @@ $ jq '.log.entries[1].request.url' sessao.har
 ```
 
 O corpo é um texto dentro do arquivo. Se o caminho de um achado tem a posição de um nome trocado, como em
-`clientes["…0"].password`, o comando abaixo mostra o nome, se o corpo é um JSON. Se a resposta tem
-`"encoding": "base64"`, ponha `@base64d |` antes do `fromjson`:
+`clientes["…0"].password`, o comando abaixo mostra o nome, se o corpo é um JSON. Aqui, o `mapa.har` tem uma resposta só.
+Se a resposta tem `"encoding": "base64"`, ponha `@base64d |` antes do `fromjson`:
 
 ```text
-$ jq '.log.entries[0].response.content.text | fromjson | .clientes | keys[0]' sessao.har
+$ jq '.log.entries[0].response.content.text | fromjson | .clientes | keys[0]' mapa.har
 "ana@loja.exemplo"
 ```
 
@@ -120,7 +122,7 @@ erro. Ponha um `fromjson` ali, ou dois, se o JSON foi codificado duas vezes. Par
 é um texto:
 
 ```bash
-jq '.log.entries[0].response.content.text | fromjson | .data[0].meta | fromjson | .password' sessao.har
+jq '.log.entries[0].response.content.text | fromjson | .data[0].meta | fromjson | .password' texto.har
 ```
 
 Se a resposta é uma página HTML, salve o corpo num arquivo, com
@@ -136,7 +138,7 @@ sai é dado de terceiro. Numa linha que junta várias respostas, a posição é 
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 
 ```text
-$ hydraleak --html conta.html catalogo.html --format jsonl
+$ hydraleak --html conta.html catalogo.html --format jsonl 2> mensagens.txt
 {"type":"finding","source":"conta.html","framework":"inertia","payload":1,"rule":"cpf-value","severity":"medium","key_path":"props.orders[0].document"}
 {"type":"finding","source":"conta.html","framework":"inertia","payload":1,"rule":"email-value","severity":"medium","key_path":"props.user.email"}
 {"type":"finding","source":"conta.html","framework":"inertia","payload":1,"rule":"password","severity":"high","key_path":"props.user.password"}
@@ -253,7 +255,8 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
   `pages` e em `unread`.
 - **A linha de uma resposta perdida, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no
   fim do arquivo.** As outras saem na hora. Com um service worker, o navegador pode gravar a mesma resposta duas vezes,
-  e só uma com o corpo: nesse caso, a outra não ganha linha.
+  e só uma com o corpo: nesse caso, a outra não ganha linha. Se um payload do mesmo framework da página não foi lido, a
+  dela sai na hora ([quando](how-it-works.md#como-ver-o-resto)).
 - **Um `key_path` vazio, `""`,** é um dado sem chave, o `(raiz)` do `text`.
 - **Para comparar duas gravações,** use `method`, `url`, `rule` e `key_path`, e não o `entry`: a posição muda de uma
   gravação para a outra.
@@ -374,8 +377,8 @@ Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][
 **Situação:** Existe
 ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
 
-Com o `--har`, só saem o host e os pedaços do caminho que parecem rota. O resto vira `…`. Vale no `text`, no `jsonl` e
-nas mensagens:
+Com o `--har`, só saem o host e os pedaços do caminho que parecem rota. Os outros pedaços viram `…`, e o que vem depois
+do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
 
 | No arquivo | Na saída |
 | --- | --- |
@@ -400,8 +403,8 @@ nas mensagens:
   IP sai inteiro. Um nome ou um token mais curto no subdomínio ainda sai.
 - **O caminho da chave segue outra regra,** a [das
   chaves](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Se o corpo usa um endereço
-  como nome de chave, ele sai no caminho sem o que vem depois do `?`, mas com um pedaço que não parece rota, como o nome
-  em `/clientes/maria-silva`.
+  como nome de chave, ele sai no caminho sem o que vem depois do `?`, mas com um pedaço que não parece rota, como a
+  placa em `/clientes/ABC1D23`.
 - **Um endereço longo para perto de 300 bytes,** com `…` no fim.
 
 ## Como guardar o resultado

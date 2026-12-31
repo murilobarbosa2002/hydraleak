@@ -108,7 +108,8 @@ eles](#que-valor-conta-numa-regra-de-nome).
   A [RFC 4226](https://www.rfc-editor.org/rfc/rfc4226) pede 128 bits, que dão 26 letras, e exigir isso perderia o
   Fortify. O endereço conta também dentro do link de uma imagem de QR code, codificado ou não. Depois de `otpauth://`, a
   expressão aceita espaço, porque o nome da conta pode ter um. Por isso, um texto depois do endereço não atrapalha, se
-  não tem acento nem quebra de linha. Antes dele, o espaço não é aceito, e um texto como `Copie: ` esconde o endereço.
+  não tem acento, quebra de linha, tabulação nem um sinal como `<`, `[` ou `{`. Antes dele, o espaço não é aceito, e um
+  texto como `Copie: ` esconde o endereço.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),

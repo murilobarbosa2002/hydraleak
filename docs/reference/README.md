@@ -26,7 +26,8 @@ Outros assuntos têm a página deles:
 
 ## O que cada situação quer dizer
 
-A linha "Situação" abre cada seção das outras páginas. Uma tabela que mistura situações tem uma coluna para ela.
+A linha "Situação" abre cada seção que descreve o programa. Uma tabela que mistura situações tem uma coluna no lugar
+dela.
 
 | Situação | O que quer dizer | O que dá para fazer |
 | --- | --- | --- |

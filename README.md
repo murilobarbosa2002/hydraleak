@@ -62,11 +62,11 @@ não examinadas: 1 de JavaScript
 
 As 150 senhas da lista de clientes saem numa linha só. A `resposta 4` é a primeira das três que as trazem: o número é a posição no arquivo, a contar de 1. O token na resposta do login também é apontado, e ali ele é esperado.
 
-**Do endereço, só saem o host e o que parece rota.** O resto vira `…`. Um nome que parece palavra, como `ana.exemplo`, ainda aparece. O programa não usa a rede: nenhum endereço do arquivo vira requisição.
+**Do endereço, só saem o host e o que parece rota.** Um pedaço do caminho que não parece rota vira `…`, e o que vem depois do `?` ou do `#` some sem deixar sinal. Um nome que parece palavra, como `ana.exemplo`, ainda aparece. O programa não usa a rede: nenhum endereço do arquivo vira requisição.
 
-**São examinados o JSON e as páginas dos frameworks que o programa lê.** CSV, PDF, JavaScript e outros tipos são só contados, e imagem, fonte, áudio, vídeo e CSS, nem isso. Uma resposta num formato próprio que ele ainda não lê, como a do `update` do Livewire, sai como não lida. No código de saída, cada resposta examinada vale como uma página.
+**São examinados o JSON, as páginas dos frameworks que o programa lê e um texto que é, inteiro, um dado, como um JWT.** CSV, PDF, JavaScript e outros tipos são só contados, e imagem, fonte, áudio, vídeo e CSS, nem isso. Uma resposta num formato próprio que ele ainda não lê, como a do `update` do Livewire, sai como não lida. No código de saída, cada resposta examinada vale como uma página.
 
-**O arquivo HAR leva a senha digitada no login,** os cookies e os tokens das respostas. Quem o recebe pode entrar na conta. Grave com um perfil novo do navegador e uma conta de teste, guarde o arquivo fora de qualquer repositório, não o envie a ninguém e apague-o no prazo combinado com o dono do sistema.
+**O arquivo HAR leva a senha digitada no login** e os tokens das respostas, e pode levar os cookies. Quem o recebe pode entrar na conta. Grave com um perfil novo do navegador e uma conta de teste, guarde o arquivo fora de qualquer repositório, não o envie a ninguém e apague-o no prazo combinado com o dono do sistema.
 
 Os testes com arquivos de navegador usaram o Chrome 159 e o Firefox 162, com e sem janela, no Windows e com dados inventados. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
 

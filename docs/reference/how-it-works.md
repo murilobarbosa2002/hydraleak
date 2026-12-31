@@ -101,7 +101,7 @@ nenhum endereço do arquivo vira requisição:
    JavaScript, e sai como não lido.
 3. **Examinar,** conforme a tabela abaixo.
 4. **Relatar.** Cada achado sai com o método, o endereço e a posição da resposta no arquivo, a contar de 1. Do endereço,
-   só sai o que parece rota, e o resto vira `…` ([o que sai de um endereço](output.md#o-que-sai-de-um-endereço)).
+   só sai o que parece rota ([o que sai de um endereço](output.md#o-que-sai-de-um-endereço)).
 
 | A resposta | O que o programa faz | Na conta final |
 | --- | --- | --- |
@@ -199,9 +199,11 @@ texto, [um JSON que não foi lido](#um-json-guardado-num-texto). Nesses casos, o
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
 
+Por exemplo, com uma página que deixa `orders` e `stats` para depois:
+
 ```text
-$ hydraleak --html conta.html
-examinada em parte: conta.html: o Inertia busca depois: orders, stats
+$ hydraleak --html painel.html
+examinada em parte: painel.html: o Inertia busca depois: orders, stats
 1 página: 0 lidas, 1 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados
 ```
 
@@ -391,7 +393,7 @@ as mesmas opções, e não foi testado.
 | Um dado que é só uma parte do nome de uma chave, como em `pedidos de ana@loja.exemplo` | Uma regra que olha o valor só acha um nome que tenha a forma inteira ([regras](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um valor ou um nome que as regras calam, como uma senha só de letras debaixo de `errors`, num arquivo de tradução ou na resposta a um formulário recusado | Elas o tomam por texto de tela, ou por dado que não entrega nada ([o que elas deixam passar](rules.md#as-regras-de-hoje)) | Leia você o payload das páginas mais importantes |
 | Um dado que esteja num nome de `deferredProps`, no topo do payload do Inertia | As regras não olham esses nomes: um grupo chamado `password` daria um achado falso ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia esses nomes no código-fonte da página. A mensagem de página [examinada em parte](#uma-página-examinada-em-parte) mostra só dez, sem o nome dos grupos |
-| No Livewire, um dado usado como nome, como um e-mail no `wire:key` de um componente filho, e a chave de um model com a opção `legacy_model_binding` | Os nomes do `memo` dariam achados falsos, e a chave se perde com o tipo do valor ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia o `wire:snapshot` à mão |
+| No Livewire, um dado usado como nome em alguns campos do `memo`, como o `bindings`, e a chave de um model com a opção `legacy_model_binding` | Esses nomes dariam achados falsos, e a chave se perde com o tipo do valor ([ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão)) | Leia o `wire:snapshot` à mão |
 | O primeiro valor de uma chave repetida no mesmo objeto | A leitura do JSON guarda só o último, como o navegador | Leia o código-fonte da página |
 | De quem é o dado | O e-mail da própria conta e o de outra pessoa têm a mesma forma | [Confira o achado](rules.md#como-conferir-um-achado) |
 
