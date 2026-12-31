@@ -328,6 +328,19 @@ fn the_leaky_pages_of_nuxt_give_these_findings() {
 }
 
 #[test]
+fn a_server_component_of_nuxt_has_the_same_findings_without_its_type() {
+    let page = include_str!("../../../testdata/nuxt/nuxt-4-server-component-leaky.html");
+    let without_the_type = page.replace(r#"["Island",4]"#, r#"{"__nuxt_island":4}"#);
+    assert_ne!(without_the_type, page);
+    let expected: Vec<_> = find_in_page(page, Framework::Nuxt)
+        .into_iter()
+        .map(|(rule, path)| (rule, path.replace(".params.", ".__nuxt_island.params.")))
+        .collect();
+    assert_eq!(expected.len(), 5);
+    assert_eq!(find_in_page(&without_the_type, Framework::Nuxt), expected);
+}
+
+#[test]
 fn what_failed_in_nuxt_is_data_and_not_text_of_the_screen() {
     let list = json!([
         {"error": 1, "_errors": 3},

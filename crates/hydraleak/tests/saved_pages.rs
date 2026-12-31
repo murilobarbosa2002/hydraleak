@@ -633,6 +633,33 @@ fn data_in_a_json_kept_as_a_text_is_found_in_the_page_of_each_framework() {
 }
 
 #[test]
+fn a_text_kept_by_nuxt_that_was_not_read_is_said_once() {
+    let cut = r#"{"user":{"password":"a1""#;
+    let error = json!([{"error": 1}, {"data": 2}, cut]);
+    let component = json!([
+        {"data": 1}, {"card": 2}, ["Island", 3], {"params": 4}, {"props": 5}, cut
+    ]);
+    for (name, list, path) in [
+        ("error", error, "error.data"),
+        ("component", component, "data.card.params.props"),
+    ] {
+        let page = format!(r#"<script id="__NUXT_DATA__">{list}</script></html>"#);
+        let folder = folder_with(
+            &format!("nuxt-closed-{name}"),
+            &[("a.html", page.as_bytes())],
+        );
+        let answer = examine(&folder, &["a.html"]);
+        assert_eq!(
+            answer.messages,
+            format!(
+                "examinada em parte: a.html: o Nuxt guarda em {path} um JSON que não foi lido (cortado)\n"
+            )
+        );
+        assert_eq!(answer.code, Some(2), "{name}");
+    }
+}
+
+#[test]
 fn many_texts_that_were_not_read_are_said_in_one_sentence() {
     let page = |props: &Value| {
         format!(

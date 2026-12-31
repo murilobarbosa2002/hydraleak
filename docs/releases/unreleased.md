@@ -249,10 +249,11 @@ puseram na página, os erros das buscas e a configuração pública.
 **Como funciona.** O Nuxt grava uma lista em que cada valor cita a posição de outro. O extrator a desfaz, e o achado sai
 como `data.conta.user.password`. Um objeto citado em vários lugares sai uma vez, no caminho mais curto. O `$s` que o
 `useState` cola no nome sai, porque com ele `$saccessToken` não casava com nenhuma regra. As propriedades de um
-componente de servidor e o erro da página de erro do Nuxt 3, que vão como JSON dentro de um texto, são abertos. O que
-está em `error` e `_errors` é dado, e não texto de tela. Uma página que só traz o endereço dos dados sai como examinada
-em parte, com o endereço sem a parte depois do `?`. O nome mostrado nessa mensagem pode ter até 500 bytes, e não mais
-100. Um limite que corta uma parte não esconde os achados do resto, e a página conta como não lida.
+componente de servidor e o erro da página de erro do Nuxt 3 vão como JSON dentro de um texto, e quem os abre é a [regra
+geral](#um-json-guardado-num-texto-é-aberto). O que está em `error` e `_errors` é dado, e não texto de tela. Uma página
+que só traz o endereço dos dados sai como examinada em parte, com o endereço sem a parte depois do `?`. O nome mostrado
+nessa mensagem pode ter até 500 bytes, e não mais 100. Um limite que corta uma parte não esconde os achados do resto, e
+a página conta como não lida.
 
 **Onde está.** `nuxt.rs`, `devalue.rs`, `javascript_literal.rs`, `framework.rs`, `unread_framework.rs`, `places.rs` e
 `findings.rs`, em `crates/hydraleak/src`, e `report.rs`, no programa.
@@ -463,6 +464,9 @@ navegador assim. Uma coluna JSON do Laravel sem `cast` também deve chegar, e is
 vezes também são abertos, até 10 MiB por página ou por resposta. Um texto cortado, com um erro depois de um campo
 inteiro ou acima do limite deixa a página ou a resposta examinada em parte, com o caminho dele e o motivo. No `jsonl`, o
 motivo é `json-in-text-not-read`.
+
+As propriedades de um componente de servidor do Nuxt e o `error.data` da página de erro do Nuxt 3 são abertos por esta
+mesma regra.
 
 **Onde está.** `json_in_text.rs`, `places.rs`, `findings.rs` e `outcome.rs`, na biblioteca, e `report.rs` e
 `json_lines.rs`, no programa.

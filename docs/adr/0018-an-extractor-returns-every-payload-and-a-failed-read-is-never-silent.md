@@ -11,8 +11,8 @@ antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por co
 a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com a lista dele desfeita, os limites dela
 e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
 Emendado (2026-12-30): o JSON que o Inertia e o Nuxt buscam depois, numa navegação gravada, passa pelo leitor de cada
-um, e dos cabeçalhos só se lê o `Content-Length`. Emendado (2026-12-31): um JSON guardado num texto é aberto, e o que
-não foi aberto deixa a página examinada em parte.
+um, e dos cabeçalhos só se lê o `Content-Length`. Emendado (2026-12-31): um JSON guardado num texto é aberto, também os
+dois que o extrator do Nuxt abria, e o que não foi aberto deixa a página examinada em parte.
 
 ## Contexto
 
@@ -147,10 +147,15 @@ fora.
 - **Três limites valem na montagem:** 10 MiB copiados por página, somando as tags, 127 passos no caminho e 100 tipos em
   volta de um valor. **O que um limite corta não esconde o resto:** o que foi montado sai como payload, e a falha sai ao
   lado, para a página contar como não lida. Vale também para uma posição que não existe.
-- **Dois textos com JSON dentro são abertos,** porque é o próprio Nuxt que os grava assim: as propriedades de um
-  componente de servidor, em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do
-  Nuxt 3. Cada texto é aberto uma vez. Um que começa como um objeto, ou uma lista deles, e não é um JSON válido é uma
-  falha, e continua no conteúdo como texto.
+- **O extrator não abre os dois textos com JSON dentro que o Nuxt grava:** as propriedades de um componente de servidor,
+  em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do Nuxt 3. Quem os abre é a
+  [regra geral](#um-json-guardado-num-texto), como em qualquer framework. Com dois jeitos de abrir, um texto cortado
+  seria dito duas vezes.
+- **O que se perde sem um leitor próprio:** o que a regra geral deixa passar sem aviso passa também ali, sem deixar a
+  página como não lida: um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um com um erro antes de
+  acabar o primeiro campo. O Nuxt grava os dois textos com `JSON.stringify`, que não escreve nenhum desses. Só um texto
+  que a aplicação pôs em `error.data` pode ser assim. Os dois também contam nos limites de 10 MiB, como qualquer texto,
+  e o que passa deles é dito.
 - **O `$s` que o `useState` põe na frente do nome sai.** Com ele, `$saccessToken` não casa com nenhuma regra, e um token
   passaria calado. Se já existe uma chave com o nome sem o prefixo, a original fica.
 - **A configuração pública é examinada,** em `config.public`. Ela vai em toda página, e uma chave secreta posta ali por

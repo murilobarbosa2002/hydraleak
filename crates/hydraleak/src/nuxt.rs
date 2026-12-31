@@ -1,6 +1,6 @@
 use serde_json::{Map, Value, json};
 
-use crate::devalue::{Start, TextWithJson, Unfolded, Unfolder};
+use crate::devalue::{Unfolded, Unfolder};
 use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
 use crate::html_pieces::{Piece, Tag, read_pieces};
 use crate::javascript_literal::write_as_json;
@@ -24,28 +24,13 @@ const WHERE_THE_DATA_STARTS: &[&[&str]] = &[
     &["_errors"],
     &[CONFIG, "public"],
 ];
-const PROPS_OF_A_SERVER_COMPONENT: &[&str] = &["params", "props"];
-const TEXTS_WITH_JSON: &[TextWithJson] = &[
-    TextWithJson {
-        start: Start::Type("Island"),
-        path: PROPS_OF_A_SERVER_COMPONENT,
-    },
-    TextWithJson {
-        start: Start::Field("__nuxt_island"),
-        path: PROPS_OF_A_SERVER_COMPONENT,
-    },
-    TextWithJson {
-        start: Start::Root,
-        path: &[ERROR, DATA],
-    },
-];
 
 type Reading = Result<Payload, Unreadable>;
 
 #[must_use]
 pub fn extract(html: &str) -> Extraction {
     let mut json = JsonReader::new();
-    let mut unfolder = Unfolder::new(TEXTS_WITH_JSON);
+    let mut unfolder = Unfolder::new();
     let mut readings = Vec::new();
     let mut configs = Vec::new();
     read_pieces(html, |piece| match piece {
@@ -97,7 +82,7 @@ pub fn has_the_data(content: &Value) -> bool {
 }
 
 pub fn read_file(list: Value) -> Vec<Reading> {
-    read_data(Ok(list), None, &mut Unfolder::new(TEXTS_WITH_JSON))
+    read_data(Ok(list), None, &mut Unfolder::new())
 }
 
 fn holds_the_data(script: &Tag) -> bool {
@@ -201,8 +186,6 @@ mod tests {
     const LEAKY: &str = include_str!("../../../testdata/nuxt/nuxt-3-leaky.html");
     const SAFE: &str = include_str!("../../../testdata/nuxt/nuxt-4-safe.html");
     const CACHED: &str = include_str!("../../../testdata/nuxt/nuxt-3-cached-safe.html");
-    const SERVER_COMPONENT: &str =
-        include_str!("../../../testdata/nuxt/nuxt-4-server-component-leaky.html");
     const CONFIG_SCRIPT: &str =
         r#"<script>window.__NUXT__={};window.__NUXT__.config={public:{a:"b"},app:{}}</script>"#;
 
@@ -441,45 +424,6 @@ mod tests {
         for end in last..=SAFE.len() {
             assert_eq!(extract(&SAFE[..end]), extract(SAFE), "corte em {end}");
         }
-    }
-
-    #[test]
-    fn the_user_of_a_server_component_is_not_left_inside_a_text() {
-        let content = read_only_payload(SERVER_COMPONENT).content;
-        let components = content["data"].as_object().unwrap();
-        let component = components.values().next().unwrap();
-        assert_eq!(
-            component["params"]["props"]["user"]["email"],
-            "ana@loja.exemplo"
-        );
-        let without_the_type =
-            SERVER_COMPONENT.replace(r#"["Island",4]"#, r#"{"__nuxt_island":4}"#);
-        assert_ne!(without_the_type, SERVER_COMPONENT);
-        let content = read_only_payload(&without_the_type).content;
-        let components = content["data"].as_object().unwrap();
-        let component = &components.values().next().unwrap()["__nuxt_island"];
-        assert_eq!(
-            component["params"]["props"]["user"]["email"],
-            "ana@loja.exemplo"
-        );
-    }
-
-    #[test]
-    fn the_data_of_the_error_page_of_nuxt_3_is_not_left_inside_a_text() {
-        let list = json!([
-            ["ShallowReactive", 1],
-            {"path": 2, "error": 3},
-            "/conta",
-            ["null", "url", 2, "statusCode", 4, "message", 5, "data", 6],
-            500,
-            "Falhou",
-            r#"{"user":{"email":"ana@loja.exemplo"}}"#
-        ]);
-        let content = read_only_payload(&page_with(&list)).content;
-        assert_eq!(
-            content["error"]["data"]["user"]["email"],
-            "ana@loja.exemplo"
-        );
     }
 
     #[test]

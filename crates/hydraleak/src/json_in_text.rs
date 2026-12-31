@@ -201,7 +201,7 @@ fn has_something_after(json: &str) -> bool {
     IgnoredAny::deserialize(&mut first).is_ok()
 }
 
-pub(crate) fn count_levels(value: &Value) -> usize {
+fn count_levels(value: &Value) -> usize {
     match value {
         Value::Object(fields) => 1 + fields.values().map(count_levels).max().unwrap_or(0),
         Value::Array(items) => 1 + items.iter().map(count_levels).max().unwrap_or(0),
@@ -221,6 +221,10 @@ mod tests {
 
     fn lists(levels: usize) -> String {
         format!("{}{}", "[".repeat(levels), "]".repeat(levels))
+    }
+
+    fn objects(levels: usize) -> String {
+        format!("{}1{}", r#"{"a":"#.repeat(levels), "}".repeat(levels))
     }
 
     #[test]
@@ -331,11 +335,12 @@ mod tests {
 
     #[test]
     fn what_is_inside_a_text_counts_in_the_steps_of_the_path() {
-        let text = Value::from(lists(100));
-        let mut opener = TextOpener::default();
-        assert!(opener.open(&text, 27).json().is_some());
         let too_deep = TextInside::NotRead(Unreadable::TooDeep);
-        assert_eq!(opener.open(&text, 28), too_deep);
+        for text in [lists(100), objects(100)].map(Value::from) {
+            let mut opener = TextOpener::default();
+            assert!(opener.open(&text, 27).json().is_some(), "{text}");
+            assert_eq!(opener.open(&text, 28), too_deep, "{text}");
+        }
     }
 
     #[test]
