@@ -267,7 +267,7 @@ fn examine_json<'r>(
 
 fn show_only_routes(examined: &mut FrameworkInPage) {
     let left_out = mem::take(&mut examined.left_out);
-    examined.left_out = left_out.with_only_the_route_of_an_address();
+    examined.left_out = left_out.with_only_the_route_of_an_address(examined.framework);
 }
 
 fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamination<'r>> {
@@ -685,17 +685,40 @@ mod tests {
 
     #[test]
     fn only_the_route_of_an_address_with_the_missing_data_is_shown() {
-        let page = r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="/pedidos/88121/_payload.json?x=1">[{"state":1},{}]</script></html>"#;
         let rules = Rules::of_the_project().unwrap();
-        let examination = examine(&response("text/html", page), &rules);
-        let ResponseExamination::Html(Examination::Recognized { read, .. }) = examination else {
-            panic!("a página não foi reconhecida");
-        };
-        let names = &read[0].left_out.asked_for_later;
-        assert_eq!(
-            names.iter().collect::<Vec<_>>(),
-            ["/pedidos/…/_payload.json"]
-        );
+        for (address, shown) in [
+            (
+                "/pedidos/88121/_payload.json?x=1",
+                "/pedidos/…/_payload.json",
+            ),
+            ("./pedidos/88121/_payload.json", "…"),
+            ("veiculos/ABC1D23/_payload.json", "…"),
+            (
+                "HTTPS://loja.exemplo/pedidos/88121/_payload.json",
+                "https://loja.exemplo/pedidos/…/_payload.json",
+            ),
+        ] {
+            let page = format!(
+                r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="{address}">[{{"state":1}},{{}}]</script></html>"#
+            );
+            let examination = examine(&response("text/html", &page), &rules);
+            let names = &examination.frameworks()[0].left_out.asked_for_later;
+            assert_eq!(names.iter().collect::<Vec<_>>(), [shown], "{address}");
+        }
+        for (page, shown) in [
+            (
+                include_str!("../../../testdata/livewire/livewire-4-lazy-safe.html"),
+                "lazy-orders",
+            ),
+            (
+                include_str!("../../../testdata/next-pages-router/next-16-fallback-safe.html"),
+                "pageProps",
+            ),
+        ] {
+            let examination = examine(&response("text/html", page), &rules);
+            let names = &examination.frameworks()[0].left_out.asked_for_later;
+            assert_eq!(names.iter().collect::<Vec<_>>(), [shown]);
+        }
         let page_object = r#"{"component":"A","props":{},"url":"/","deferredProps":{"a":["https://loja.exemplo/pedidos/88121","total"]}}"#;
         assert_eq!(
             describe_body("application/json", page_object),

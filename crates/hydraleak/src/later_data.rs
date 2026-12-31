@@ -175,7 +175,7 @@ impl LaterData {
                 };
                 examined.left_out.asked_for_later = still_missing
                     .hiding(|name| rules.take_for_data(name))
-                    .with_only_the_route_of_an_address()
+                    .with_only_the_route_of_an_address(examined.framework)
                     .asked_for_later;
             }
         }

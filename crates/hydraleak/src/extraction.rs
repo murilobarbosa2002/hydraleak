@@ -4,6 +4,7 @@ use std::fmt;
 use serde_json::Value;
 
 use crate::address::show_address;
+use crate::framework::Framework;
 
 pub const HIDDEN_NAME: &str = "…";
 const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
@@ -55,12 +56,16 @@ impl LeftOut {
     }
 
     #[must_use]
-    pub(crate) fn with_only_the_route_of_an_address(self) -> Self {
-        let show = |names: BTreeSet<String>| {
+    pub(crate) fn with_only_the_route_of_an_address(self, framework: Framework) -> Self {
+        let cites_addresses = match framework {
+            Framework::Nuxt => true,
+            Framework::Inertia | Framework::Livewire | Framework::NextPagesRouter => false,
+        };
+        let show = |names: BTreeSet<String>, are_addresses: bool| {
             names
                 .into_iter()
                 .map(|name| {
-                    if is_an_address(&name) {
+                    if are_addresses || is_an_address(&name) {
                         show_address(&name)
                     } else {
                         name
@@ -69,8 +74,8 @@ impl LeftOut {
                 .collect()
         };
         Self {
-            asked_for_later: show(self.asked_for_later),
-            failed_on_the_server: show(self.failed_on_the_server),
+            asked_for_later: show(self.asked_for_later, cites_addresses),
+            failed_on_the_server: show(self.failed_on_the_server, false),
         }
     }
 

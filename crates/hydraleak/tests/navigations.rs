@@ -820,6 +820,22 @@ fn what_did_not_come_is_still_missing() {
 }
 
 #[test]
+fn an_address_without_a_slash_at_the_start_shows_nothing_of_the_missing_data() {
+    let page = CACHED.replace(
+        "/cached-account/_payload.json",
+        "./veiculos/ABC1D23/_payload.json",
+    );
+    let file = har(&[entry("/veiculos/ABC1D23", "text/html", &page)]);
+    let answer = examine(file.as_bytes());
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: resposta 1, GET https://loja.exemplo/veiculos/…: o Nuxt busca depois: (nome omitido)\n"
+    );
+    let lines = lines_of(&file);
+    assert_eq!(lines[0]["reasons"][0]["names"], json!(["…"]));
+}
+
+#[test]
 fn the_file_of_nuxt_has_to_be_the_one_the_page_cites() {
     let page = |address: &str| {
         let html = CACHED.replace("/cached-account/_payload.json", address);
