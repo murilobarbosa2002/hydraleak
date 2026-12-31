@@ -34,6 +34,7 @@ existe, está decidido ou está planejado.
 | Arquivo | O que é |
 | --- | --- |
 | [`reference/README.md`](reference/README.md) | Índice da pasta, para quem é cada página e o que cada situação quer dizer |
+| [`reference/install.md`](reference/install.md) | **Instalar.** Como baixar, conferir e compilar o programa, e onde ele foi testado |
 | [`reference/command-line.md`](reference/command-line.md) | **Linha de comando.** O que funciona hoje, entrada, como gravar uma navegação, opções, códigos de saída, mensagens e exemplos |
 | [`reference/output.md`](reference/output.md) | **Saída.** Os três formatos, o que não deve sair e como guardar o resultado |
 | [`reference/how-it-works.md`](reference/how-it-works.md) | **Como funciona.** O caminho de uma página, ou de uma resposta gravada, até o achado, o que a ferramenta não vê e o que um resultado vazio quer dizer |

@@ -682,8 +682,9 @@ fork não foi testado neste repositório, de hashes SHA-256.
 ### A documentação técnica, e a regra de mantê-la em dia
 
 `docs/reference` descreve a ferramenta para quem a usa, lê a saída dela com outro programa ou audita o que ela faz: a
-linha de comando, a saída, o caminho da página até o achado e as regras. Antes, isso só aparecia resumido no `README.md`
-e nas convenções de código. Uma convenção nova diz que texto acompanha cada mudança e quando cada um é relido.
+instalação, a linha de comando, a saída, o caminho da página até o achado e as regras. Antes, isso só aparecia resumido
+no `README.md` e nas convenções de código. Uma convenção nova diz que texto acompanha cada mudança e quando cada um é
+relido.
 
 **Por quê.** O projeto está no começo, e quase tudo o que os textos descrevem ainda não existe. Sem uma marca em cada
 seção, quem lê toma o plano por pronto. Sem uma regra, o texto fica para trás quando o código entra.
@@ -695,9 +696,9 @@ o prazo de cada texto, está na convenção nova.
 **Onde está.** [`docs/reference`](../reference/README.md) e
 [`docs/contributing/documentation.md`](../contributing/documentation.md).
 
-**Limites.** Só o que o programa faz hoje foi rodado: a ajuda, a versão, a execução sem opções e o argumento inválido.
-Os exemplos do que está decidido ou planejado foram escritos à mão. Nenhuma ferramenta confere se um texto ficou para
-trás, se um link existe nem se uma leitura foi feita.
+**Limites.** Do que está decidido ou planejado, só os comandos de instalar uma versão foram rodados, e não todos: a
+página diz [quais](../reference/install.md#onde-foi-testado). Os outros exemplos foram escritos à mão. Nenhuma
+ferramenta confere se um texto ficou para trás, se um link existe nem se uma leitura foi feita.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).

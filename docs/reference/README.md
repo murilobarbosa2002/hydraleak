@@ -11,6 +11,7 @@ páginas, e nenhuma versão foi publicada. Cada seção diz em que situação es
 
 | Página | Para quem | O que responde |
 | --- | --- | --- |
+| [Instalar](install.md) | Quem vai usar a ferramenta pela primeira vez, ou trocar de versão | Como baixar, conferir, pôr no `PATH` e compilar, e onde foi testado |
 | [Linha de comando](command-line.md) | Quem roda a ferramenta, num terminal ou no CI | O que funciona hoje, a entrada, as opções, os códigos de saída e as mensagens |
 | [Saída](output.md) | Quem lê o resultado com outro programa ou precisa guardá-lo | O que cada formato entrega, o que não deve sair e como guardar o resultado |
 | [Como funciona](how-it-works.md) | Quem audita a ferramenta ou precisa explicar um resultado | O caminho de uma página ou de uma resposta até o achado, com um exemplo de cada, o que a ferramenta não vê e o que um resultado vazio quer dizer |
@@ -21,8 +22,7 @@ Outros assuntos têm a página deles:
 - os frameworks, como evitar o vazamento em cada um e a versão planejada: [`README.md`](../../README.md#frameworks);
 - onde cada framework põe os dados no HTML, e as respostas que ele busca depois: [fontes dos
   frameworks](../framework-sources.md);
-- quando a ferramenta pode ser usada e o que a lei diz sobre os achados: [aspectos legais](../legal.md);
-- como instalar: [`README.md`](../../README.md#instalar).
+- quando a ferramenta pode ser usada e o que a lei diz sobre os achados: [aspectos legais](../legal.md).
 
 ## O que cada situação quer dizer
 
