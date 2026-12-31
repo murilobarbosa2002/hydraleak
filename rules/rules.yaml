@@ -165,6 +165,53 @@ rules:
         - otpauth://totp/Loja:ana?secret=EXEMPLO1EXEMPLO8
         - 'Copie: otpauth://totp/Loja:ana?secret=SEGREDODEEXEMPLO'
 
+  - id: stripe-key-value
+    severity: high
+    description: >-
+      Chave secreta ou restrita da Stripe, de produção. Quem a tem age na conta que recebe os pagamentos. A chave
+      publicável, que começa por pk, não conta.
+    value_patterns:
+      - '(?:sk|rk|sk_org)_live_[A-Za-z0-9]{16}[A-Za-z0-9]*'
+    examples:
+      found:
+        - "sk\x5flive\x5fexemploinventado"
+        - "rk\x5flive\x5fexemploinventado0123456789"
+        - "sk\x5forg\x5flive\x5fexemploinventado"
+      ignored:
+        - "pk\x5flive\x5fexemploinventado"
+        - "sk\x5ftest\x5fexemploinventado"
+        - "sk\x5flive\x5fexemploinventad"
+        - sk_live_YOUR_SECRET_KEY
+
+  - id: github-token-value
+    severity: high
+    description: Token do GitHub, de uma pessoa ou de um aplicativo. Quem o tem age no lugar do dono.
+    value_patterns:
+      - 'gh[oprsu]_[A-Za-z0-9]{36}[A-Za-z0-9]*'
+      - 'ghs_[A-Za-z0-9]+_eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'
+      - 'github_pat_[A-Za-z0-9]{16}[A-Za-z0-9_]{20}[A-Za-z0-9_]*'
+    examples:
+      found:
+        - "ghp\x5fexemploinventadoexemploinventado0123"
+        - "ghs\x5fexemploinventadoexemploinventado0123"
+        - "ghs\x5f1234567\x5feyJhbGciOiJub25lIn0.eyJzdWIiOiI3In0.exemploinventado"
+        - "github\x5fpat\x5fexemploinventadoexemplo\x5finventadoexemplo"
+      ignored:
+        - "ghp\x5fexemploinventadoexemploinventado012"
+        - ghp_your_personal_access_token_goes_right_here
+        - ghs_your_installation_access_token_goes_right_here
+        - github_pat_your_token_here_replace_it_with_yours
+
+  - id: aws-key-id-value
+    severity: low
+    description: >-
+      Identificador de uma chave da AWS. Sozinho não abre nada, mas o segredo dela pode estar ao lado. É esperado na
+      resposta do Cognito e no formulário de envio direto ao S3.
+    value_patterns: ['A(?:K|S)IA[A-Z0-9]{16}']
+    examples:
+      found: ["AKIA\x45XEMPLOINVENTADO", "ASIA\x45XEMPLOINVENTADO"]
+      ignored: ["AIDA\x45XEMPLOINVENTADO", "AKIA\x45XEMPLOINVENTAD", AKIA]
+
   - id: jwt-value
     severity: medium
     description: >-

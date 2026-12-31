@@ -18,7 +18,7 @@ tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, tamb
 navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
 passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
-nome ou no valor.
+nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS.
 
 ## Contexto
 
@@ -110,6 +110,17 @@ eles](#que-valor-conta-numa-regra-de-nome).
   expressão aceita espaço, porque o nome da conta pode ter um. Por isso, um texto depois do endereço não atrapalha, se
   não tem acento, quebra de linha, tabulação nem um sinal como `<`, `[` ou `{`. Antes dele, o espaço não é aceito, e um
   texto como `Copie: ` esconde o endereço.
+- **Uma chave de provedor é achada pelo prefixo que ele documenta,** com um tamanho mínimo, para um molde como
+  `sk_live_YOUR_SECRET_KEY` não contar. Na Stripe e no GitHub não há máximo, porque ele muda: o GitHub pede suporte a
+  tokens maiores desde 2021. Os mínimos da Stripe e do `github_pat_` são escolha do projeto: a documentação só diz o
+  prefixo. O `ghs_` tem dois formatos, o de 40 caracteres e o de 2026, que é `ghs_`, o número do aplicativo e um JWT,
+  com perto de 520.
+- **Da Stripe, só contam a chave secreta e a restrita de produção,** também as de organização. A `pk_live_` é pública
+  por definição, e a `sk_test_` não mexe em dinheiro de verdade.
+- **Da chave de acesso da AWS, só o identificador tem forma própria,** com 20 caracteres exatos: sem isso, todo texto
+  longo em maiúsculas que comece por `AKIA` ou `ASIA` casaria. O segredo são 40 letras sem prefixo, e só é achado pelo
+  nome da chave, como `secretAccessKey`. O identificador é `low` porque sozinho só ajuda outro ataque, e vai ao
+  navegador de propósito na resposta do Cognito e no formulário de envio direto ao S3.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
@@ -120,7 +131,14 @@ eles](#que-valor-conta-numa-regra-de-nome).
   senha](https://docs.openssl.org/master/man3/PEM_read_bio_PrivateKey/), o
   [OpenSSH](https://github.com/openssh/openssh-portable/blob/V_10_0_P1/sshkey.c#L72) e o
   [PGP](https://www.rfc-editor.org/rfc/rfc9580). A do endereço do segundo fator, no mesmo dia: a [documentação do Google
-  Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format).
+  Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format). As das chaves de provedor, em
+  2026-12-31: a [Stripe](https://docs.stripe.com/keys), o GitHub, com [os
+  prefixos](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats),
+  [o tamanho](https://github.blog/changelog/2021-03-31-authentication-token-format-updates-are-generally-available/), [o
+  alfabeto](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/) e [o
+  `ghs_` novo](https://github.blog/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/), e a AWS,
+  com [os prefixos](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html) e [um
+  exemplo](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html).
 
 ### O dado que é o nome da chave
 
@@ -341,7 +359,11 @@ outro ataque.
   segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um acento sem codificar, no nome da
   conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado duas vezes e o
   `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele, nenhum mostra um
-  servidor que o ponha numa página.
+  servidor que o ponha numa página. Das chaves de provedor, passam a `sk_test_` da Stripe, a chave no meio de um texto,
+  as de outros provedores, os prefixos `ABIA` e `ACCA` e um identificador com mais de 20 caracteres, da AWS, e um `ghu_`
+  que ganhe o formato novo do `ghs_`. São acusados à toa um molde só de letras, como a chave seguida de muitos `x`, o
+  identificador de exemplo da documentação da AWS e um texto de 20 letras maiúsculas que comece por `ASIA`, como o nome
+  de uma região sem espaços.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
   casaria, nem um endereço `otpauth://`.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
