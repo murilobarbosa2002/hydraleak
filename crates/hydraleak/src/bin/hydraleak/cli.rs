@@ -2,6 +2,10 @@ use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, Parser, ValueEnum};
 
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "o clap põe uma opção de ligar e desligar como um bool na struct"
+)]
 #[derive(Parser)]
 #[command(
     name = "hydraleak",
@@ -41,6 +45,12 @@ pub struct Cli {
         help = "Escolhe a saída: text, para ler, ou jsonl, para outro programa"
     )]
     pub format: OutputFormat,
+
+    #[arg(
+        long,
+        help = "Mostra o valor de cada achado, como prova; o resultado passa a ter dado de terceiro"
+    )]
+    pub show_values: bool,
 }
 
 #[derive(Clone, Copy, ValueEnum)]

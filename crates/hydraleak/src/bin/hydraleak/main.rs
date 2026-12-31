@@ -4,6 +4,7 @@ mod json_lines;
 mod navigation;
 mod reading;
 mod report;
+mod shown_value;
 mod source;
 
 use std::env;
@@ -13,6 +14,8 @@ use std::process::ExitCode;
 
 use clap::Parser;
 use hydraleak::examination::examine_page;
+use hydraleak::findings::Wanted;
+use hydraleak::found_value::Values;
 use hydraleak::rules::Rules;
 
 use crate::cli::{Cli, OutputFormat};
@@ -34,12 +37,15 @@ const URL_INSTEAD_OF_A_FILE: &str =
     "erro: --html recebe um arquivo, e não uma URL; salve a página antes, com o curl";
 const URL_INSTEAD_OF_A_HAR: &str =
     "erro: --har recebe um arquivo, e não uma URL; grave a navegação antes, com o navegador";
+const VALUES_ARE_SHOWN: &str = "aviso: o resultado traz os valores achados, que podem ser dado de terceiro; \
+    guarde-o como a própria página";
 
 fn main() -> ExitCode {
     let Cli {
         html: pages,
         har: navigations,
         format,
+        show_values,
     } = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) if error.use_stderr() => return refuse(INVALID_ARGUMENT),
@@ -58,7 +64,19 @@ fn main() -> ExitCode {
         (_, []) | ([], _) => {}
     }
     match Rules::of_the_project() {
-        Ok(rules) => examine(&pages, &navigations, format, &rules),
+        Ok(rules) => {
+            let values = if show_values {
+                say_if_someone_listens(VALUES_ARE_SHOWN);
+                Values::Kept
+            } else {
+                Values::LeftOut
+            };
+            let wanted = Wanted {
+                rules: &rules,
+                values,
+            };
+            examine(&pages, &navigations, format, wanted)
+        }
         Err(problem) => refuse(&format!(
             "erro: as regras deste programa têm um defeito: {problem:?}"
         )),
@@ -83,25 +101,30 @@ fn examine(
     pages: &[PathBuf],
     navigations: &[PathBuf],
     format: OutputFormat,
-    rules: &Rules,
+    wanted: Wanted,
 ) -> ExitCode {
     let unit = if navigations.is_empty() {
         Unit::Page
     } else {
         Unit::Response
     };
-    let mut report = Report::new(BufWriter::new(io::stdout().lock()), format, unit, rules);
+    let mut report = Report::new(
+        BufWriter::new(io::stdout().lock()),
+        format,
+        unit,
+        wanted.rules,
+    );
     let files = match navigations {
         [] | [_] => Files::One,
         [_, _, ..] => Files::Many,
     };
     let written = pages
         .iter()
-        .try_for_each(|page| examine_a_page(page, &mut report, rules))
+        .try_for_each(|page| examine_a_page(page, &mut report, wanted))
         .and_then(|()| {
             navigations
                 .iter()
-                .try_for_each(|file| examine_navigation(file, files, &mut report, rules))
+                .try_for_each(|file| examine_navigation(file, files, &mut report, wanted))
         })
         .and_then(|()| report.finish());
     if let Err(error) = written {
@@ -113,10 +136,10 @@ fn examine(
     report.exit_code()
 }
 
-fn examine_a_page<W: Write>(page: &Path, report: &mut Report<W>, rules: &Rules) -> io::Result<()> {
+fn examine_a_page<W: Write>(page: &Path, report: &mut Report<W>, wanted: Wanted) -> io::Result<()> {
     let source = Source::from(page);
     match read_page(page) {
-        Ok(bytes) => report.add(&source, &examine_page(&bytes, rules)),
+        Ok(bytes) => report.add(&source, &examine_page(&bytes, wanted)),
         Err(problem) => report.add_unread_file(&source, &problem),
     }
 }

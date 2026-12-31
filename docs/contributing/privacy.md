@@ -12,10 +12,11 @@ são de outra pessoa. Esta página diz o que barra cada dado e o que fazer se va
 request, commit, captura de tela e gravação do terminal.
 
 - **O achado é dado de terceiro, mesmo sem o valor.** A saída traz o arquivo (e, no plano, a URL), o framework, o
-  caminho da chave, a regra e a severidade, e o valor achado não está nessa lista. Com `--har`, ela traz também o
-  método, o endereço e a posição de cada resposta. A URL já diz de quem é o sistema e onde está a falha. Ela pode levar
-  um token ou um documento. O caminho da chave também, quando o site usa um dado como nome de chave: o programa troca o
-  que reconhece, como um e-mail, um CPF ou os parâmetros de uma busca, e [ainda
+  caminho da chave, a regra e a severidade, e o valor achado só entra com `--show-values`. Com essa opção, o resultado
+  pede o mesmo cuidado que a página: ele não vai para o log de um CI, nem com o repositório privado. Com `--har`, ela
+  traz também o método, o endereço e a posição de cada resposta. A URL já diz de quem é o sistema e onde está a falha.
+  Ela pode levar um token ou um documento. O caminho da chave também, quando o site usa um dado como nome de chave: o
+  programa troca o que reconhece, como um e-mail, um CPF ou os parâmetros de uma busca, e [ainda
   mostra](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências) um nome de pessoa ou um
   código curto. As rotas e os nomes de campo do formato `wlbr`, que ainda não tem código, também podem levar um dado
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).

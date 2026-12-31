@@ -14,6 +14,7 @@ mod devalue;
 pub mod examination;
 pub mod extraction;
 pub mod findings;
+pub mod found_value;
 pub mod framework;
 pub mod har;
 mod html_pieces;

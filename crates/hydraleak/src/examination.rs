@@ -2,11 +2,10 @@ use std::borrow::Cow;
 use std::str::from_utf8;
 
 use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
-use crate::findings::{Finding, PageSearch};
+use crate::findings::{Finding, PageSearch, Wanted};
 use crate::framework::Framework;
 use crate::html_pieces::find_closing_tag;
 use crate::json_in_text::ClosedTexts;
-use crate::rules::Rules;
 use crate::unread_framework::{UnreadFramework, find_unread_frameworks};
 
 pub const LARGEST_PAGE_IN_MEBIBYTES: usize = 50;
@@ -57,21 +56,21 @@ pub(crate) enum Bytes {
 }
 
 #[must_use]
-pub fn examine_page<'r>(page: &[u8], rules: &'r Rules) -> Examination<'r> {
+pub fn examine_page<'r>(page: &[u8], wanted: Wanted<'r>) -> Examination<'r> {
     let (html, bytes) = decode(page);
-    examine_text(&html, bytes, rules, &mut |_, _| {})
+    examine_text(&html, bytes, wanted, &mut |_, _| {})
 }
 
 pub(crate) fn examine_text<'r>(
     html: &str,
     bytes: Bytes,
-    rules: &'r Rules,
+    wanted: Wanted<'r>,
     see: SeePayload,
 ) -> Examination<'r> {
     if html.trim().is_empty() {
         return Examination::Empty;
     }
-    let mut search = PageSearch::new(rules);
+    let mut search = PageSearch::new(wanted);
     let read: Vec<_> = Framework::ALL
         .into_iter()
         .filter_map(|framework| examine_framework(framework, html, &mut search, see))
@@ -187,6 +186,7 @@ fn decode_utf_16(page: &[u8], order: fn([u8; 2]) -> u16) -> (Cow<'static, str>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::Rules;
 
     const LEAK: &str = r#"<script data-page="app" type="application/json">{"component":"A","props":{"usuário":{"password":"a1"}}}</script>"#;
     const CLEAN: &str =
@@ -203,7 +203,8 @@ mod tests {
 
     fn paths_in(page: &[u8]) -> Vec<Result<Vec<String>, Unreadable>> {
         let rules = Rules::of_the_project().unwrap();
-        let Examination::Recognized { read, unread, .. } = examine_page(page, &rules) else {
+        let Examination::Recognized { read, unread, .. } = examine_page(page, (&rules).into())
+        else {
             panic!("a página não foi reconhecida");
         };
         assert_eq!(unread, []);
@@ -253,7 +254,11 @@ mod tests {
             b"\xff\xfe",
             b"\xfe\xff\0 ",
         ] {
-            assert_eq!(examine_page(page, &rules), Examination::Empty, "{page:?}");
+            assert_eq!(
+                examine_page(page, (&rules).into()),
+                Examination::Empty,
+                "{page:?}"
+            );
         }
     }
 
@@ -265,7 +270,10 @@ mod tests {
             b"<p>oi</HTML\n>",
             &utf_16("<p>ação</p></html>", u16::to_le_bytes),
         ] {
-            assert_eq!(examine_page(page, &rules), Examination::UnknownFramework);
+            assert_eq!(
+                examine_page(page, (&rules).into()),
+                Examination::UnknownFramework
+            );
         }
         for page in [
             &b"\x1f\x8b\x08\0\0\0\0\0"[..],
@@ -279,7 +287,11 @@ mod tests {
             b"<p>a\xe7\xe3o\xc3",
             b"<p>\0\xc3",
         ] {
-            assert_eq!(examine_page(page, &rules), Examination::NotText, "{page:?}");
+            assert_eq!(
+                examine_page(page, (&rules).into()),
+                Examination::NotText,
+                "{page:?}"
+            );
         }
     }
 
@@ -296,7 +308,7 @@ mod tests {
             r#"{"html":1}"#,
         ] {
             assert_eq!(
-                examine_page(page.as_bytes(), &rules),
+                examine_page(page.as_bytes(), (&rules).into()),
                 Examination::LooksCut,
                 "{page}"
             );
@@ -309,7 +321,7 @@ mod tests {
         for page in ["<p>ação", "<p>10 €", "<p>oi 😀"] {
             for end in 1..=page.len() {
                 assert_eq!(
-                    examine_page(&page.as_bytes()[..end], &rules),
+                    examine_page(&page.as_bytes()[..end], (&rules).into()),
                     Examination::LooksCut,
                     "corte em {end}: {page}"
                 );
@@ -340,7 +352,7 @@ mod tests {
         ] {
             let mark = page.find(mark).unwrap();
             for end in 1..page.len() {
-                let examined = examine_page(&page.as_bytes()[..end], &rules);
+                let examined = examine_page(&page.as_bytes()[..end], (&rules).into());
                 if end < mark {
                     assert_eq!(examined, Examination::LooksCut, "corte em {end}");
                 } else {
@@ -355,7 +367,7 @@ mod tests {
         let rules = Rules::of_the_project().unwrap();
         let is_clean = |page: &[u8]| {
             matches!(
-                examine_page(page, &rules),
+                examine_page(page, (&rules).into()),
                 Examination::Recognized { read, unread, end: EndOfThePage::Found }
                     if unread.is_empty()
                         && read.iter().flat_map(|found| &found.payloads).all(Result::is_ok)
@@ -397,7 +409,8 @@ mod tests {
         };
         let page = [later(r#"["b","a"]"#), later(r#"["c","a"]"#), CUT.to_owned()].concat();
         let rules = Rules::of_the_project().unwrap();
-        let Examination::Recognized { read, .. } = examine_page(page.as_bytes(), &rules) else {
+        let Examination::Recognized { read, .. } = examine_page(page.as_bytes(), (&rules).into())
+        else {
             panic!("a página não foi reconhecida");
         };
         assert_eq!(read[0].payloads.len(), 3);

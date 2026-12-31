@@ -12,8 +12,8 @@ chave, saem como a posição dela.
 
 ## Contexto
 
-Um achado diz onde o dado está, e não mostra o valor. O caminho da chave é o que leva a pessoa até ele. Ele aparece em
-todo achado, e mudar a forma dele depois quebra o script de quem lê o JSONL.
+Um achado diz onde o dado está, e só mostra o valor se quem roda pede. O caminho da chave é o que leva a pessoa até ele.
+Ele aparece em todo achado, e mudar a forma dele depois quebra o script de quem lê o JSONL.
 
 Quem escolhe o nome das chaves é o site testado. Uma chave pode ter um ponto, uma aspa ou um caractere que apaga linhas
 do terminal. Também pode ter 1 MB, com milhões de itens dentro.

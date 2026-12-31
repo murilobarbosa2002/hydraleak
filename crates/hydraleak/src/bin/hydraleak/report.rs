@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Write};
+use std::iter;
 use std::process::ExitCode;
 use std::slice;
 
@@ -17,9 +18,10 @@ use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 
 use crate::EXAMINATION_FAILED;
 use crate::cli::OutputFormat;
-use crate::joined_lines::{FoundInAResponse, JoinedLines};
+use crate::joined_lines::{FoundInAResponse, JoinedLines, WrittenLine};
 use crate::json_lines::{self, Cause, ID_OF_A_JSON, Line, name_of};
 use crate::reading::UnreadFile;
+use crate::shown_value::show_in_a_line;
 use crate::source::Source;
 
 const LONGEST_SEVERITY: usize = "medium".len();
@@ -298,6 +300,7 @@ impl<W: Write> Report<W> {
                         rule: &finding.rule.id,
                         severity: finding.rule.severity.name(),
                         key_path: finding.path.as_deref(),
+                        value: finding.value.as_deref().map(Into::into),
                     }
                     .write_to(&mut self.results)?,
                 }
@@ -314,16 +317,20 @@ impl<W: Write> Report<W> {
     ) -> io::Result<()> {
         let path = show_path(finding.path.as_deref());
         let rule = finding.rule.id.as_str();
-        let write = || {
-            format!(
+        let write = || WrittenLine {
+            text: format!(
                 "{:<LONGEST_SEVERITY$}  {rule:<rule_width$}  {framework}  {}  {path}",
                 finding.rule.severity.name(),
                 source.in_a_line(),
                 rule_width = self.longest_rule,
-            )
+            ),
+            value: finding.value.as_deref().map(show_in_a_line),
         };
         let Some(response) = &source.response else {
-            return writeln!(self.results, "{}", write());
+            let WrittenLine { text, value } = write();
+            return iter::once(text)
+                .chain(value)
+                .try_for_each(|line| writeln!(self.results, "{line}"));
         };
         let found = FoundInAResponse {
             rule,
@@ -545,7 +552,7 @@ mod tests {
 
     fn write_a_finding_at_the_root(format: OutputFormat) -> String {
         let rules = Rules::of_the_project().unwrap();
-        let found = PageSearch::new(&rules).find_in(&json!("ana@loja.exemplo"), &[]);
+        let found = PageSearch::new((&rules).into()).find_in(&json!("ana@loja.exemplo"), &[]);
         let examination = Examination::Recognized {
             read: vec![FrameworkInPage {
                 framework: Framework::Inertia,

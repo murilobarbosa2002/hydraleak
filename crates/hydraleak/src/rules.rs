@@ -261,7 +261,8 @@ impl Rules {
             }
             (Target::Value(shape), Example::Text(value)) => Ok(shape.accepts(value)),
             (Target::KeyWithValue(..), Example::Content(content)) => {
-                let findings = PageSearch::new(self).find_in(&Value::Object(content.clone()), &[]);
+                let findings =
+                    PageSearch::new(self.into()).find_in(&Value::Object(content.clone()), &[]);
                 Ok(findings
                     .into_iter()
                     .flatten()
@@ -869,7 +870,9 @@ rules:
                 assert!(rules.take_for_data(&name), "{}: {name}", rule.id);
                 assert!(rules.take_for_data(&in_an_address), "{in_an_address}");
                 let content = json!({name: null, in_an_address: null});
-                let found = PageSearch::new(&rules).find_in(&content, &[]).unwrap();
+                let found = PageSearch::new((&rules).into())
+                    .find_in(&content, &[])
+                    .unwrap();
                 let paths: Vec<_> = found
                     .iter()
                     .filter(|finding| finding.rule.id == rule.id)

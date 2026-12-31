@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::ser::{Formatter, Serializer};
 
 use crate::reading::UnreadFile;
+use crate::shown_value::ValueInJson;
 use crate::source::PlaceInAFile;
 
 pub const FORMAT: u32 = 1;
@@ -26,6 +27,8 @@ pub enum Line<'l> {
         rule: &'l str,
         severity: &'static str,
         key_path: Option<&'l str>,
+        #[serde(flatten)]
+        value: Option<ValueInJson<'l>>,
     },
     Page {
         source: &'l str,

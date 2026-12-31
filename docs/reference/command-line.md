@@ -34,6 +34,7 @@ Opções:
       --html <ARQUIVO>...  Examina páginas salvas, sem usar a rede; - é a entrada padrão
       --har <ARQUIVO>...   Examina as respostas de uma navegação gravada (HAR), sem usar a rede; - é a entrada padrão
       --format <FORMATO>   Escolhe a saída: text, para ler, ou jsonl, para outro programa
+      --show-values        Mostra o valor de cada achado, como prova; o resultado passa a ter dado de terceiro
   -h, --help               Mostra esta ajuda
   -V, --version            Mostra a versão
 ```
@@ -153,6 +154,7 @@ HTTPS e HTTP/2 não foram testados.
 | `--html <arquivo>...` | Examina páginas salvas, sem usar a rede. `-` é a entrada padrão | Existe |
 | `--har <arquivo>...` | Examina as respostas de uma [navegação gravada](#como-gravar-uma-navegação), sem usar a rede. `-` é a entrada padrão | Existe |
 | `--format <formato>` | Escolhe a [saída](output.md): `text` ou `jsonl`. Sem ela, é o `text`. O `wlbr` está decidido, sem código | Existe |
+| `--show-values` | Mostra o [valor de cada achado](output.md#o-valor-de-um-achado), como prova. Sem ela, nenhum valor sai | Existe |
 | Sem nome definido | O limite de requisições. O valor padrão está em aberto | Decidido, sem código ([ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md#decisão)) |
 | Sem nome definido | O timeout, e um cabeçalho para páginas com login | Planejado |
 | Sem nome definido | Um [arquivo de regras](rules.md#o-arquivo-de-regras) próprio | Planejado |
@@ -205,6 +207,7 @@ script, decida pelo código de saída ou pelo `jsonl`, e não pelo texto da mens
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
+| `aviso: o resultado traz os valores achados`, uma vez, com `--show-values` | Existe |
 | `examinada em parte:`, com o arquivo ou a resposta, e o motivo: o nome ou o endereço dos dados que faltam, o caminho de um texto com um JSON que não foi lido, ou o aviso de que a página parece cortada | Existe |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo ou a resposta, e o motivo | Existe |

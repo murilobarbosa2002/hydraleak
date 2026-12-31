@@ -39,12 +39,13 @@ Antes, o programa só mostrava a ajuda e a versão.
 
 **Por quê.** A biblioteca já lia o Inertia e aplicava as regras, e ninguém via o resultado.
 
-**Como funciona.** Cada achado é uma linha na saída padrão, sem o valor, e uma linha final conta as páginas e os
-achados. A página que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo
-não foi lido ou nenhuma página foi reconhecida. Um arquivo vazio, comprimido ou que parece cortado conta como não lido,
-para um `curl` que falhou não passar por página limpa. Parece cortada uma página sem framework conhecido e sem
-`</html>`, também a que está em UTF-8 e acaba no meio de uma letra com acento. Uma página de um framework que o programa
-lê, com os dados lidos e sem `</html>`, sai como examinada em parte: o corte pode ter levado outro payload.
+**Como funciona.** Cada achado é uma linha na saída padrão, sem o valor, a não ser com
+[`--show-values`](#--show-values-mostra-o-valor-de-um-achado), e uma linha final conta as páginas e os achados. A página
+que não foi lida sai na saída de erro, com o motivo. O código é 0 sem achado, 1 com achado e 2 se algo não foi lido ou
+nenhuma página foi reconhecida. Um arquivo vazio, comprimido ou que parece cortado conta como não lido, para um `curl`
+que falhou não passar por página limpa. Parece cortada uma página sem framework conhecido e sem `</html>`, também a que
+está em UTF-8 e acaba no meio de uma letra com acento. Uma página de um framework que o programa lê, com os dados lidos
+e sem `</html>`, sai como examinada em parte: o corte pode ter levado outro payload.
 
 **Onde está.** `cli.rs`, `reading.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e `examination.rs`,
 `outcome.rs` e `visible_text.rs`, na biblioteca.
@@ -74,8 +75,8 @@ um resumo no fim.
 monta um relatório, precisava separar as colunas dele, e as páginas que não foram lidas só saíam nas mensagens.
 
 **Como funciona.** Toda página tem uma linha, também a que foi lida sem achado, com a situação e os motivos em códigos
-fixos. Sem o resumo, o arquivo está cortado. O arquivo só tem ASCII, e o valor achado nunca sai. As mensagens e os
-códigos de saída são os do `text`.
+fixos. Sem o resumo, o arquivo está cortado. O arquivo só tem ASCII, e o valor achado só sai com `--show-values`. As
+mensagens e os códigos de saída são os do `text`.
 
 **Onde está.** `json_lines.rs`, `cli.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e o `id` de cada
 framework, em `framework.rs` e `unread_framework.rs`.
@@ -149,6 +150,35 @@ emendas nos ADRs [0014](../adr/0014-the-library-only-has-rules-and-the-program-l
 
 **Para quem usa:** o programa examina também as respostas de uma API. Exporte a navegação pela aba de rede do navegador,
 num arquivo HAR, e rode `hydraleak --har sessao.har`. O arquivo leva a senha digitada no login: não o envie a ninguém.
+
+### `--show-values` mostra o valor de um achado
+
+`hydraleak --html conta.html --show-values` mostra, debaixo de cada achado, o valor que a regra aceitou. Vale também com
+`--har` e no `jsonl`, em que o achado ganha `value` e `found_in`. Sem a opção, nenhum valor sai.
+
+**Por quê.** Num relatório, o valor é a prova. Sem ele, era preciso procurar à mão no código-fonte ou no HAR, e no
+Livewire e no Nuxt o caminho do achado não é o do JSON que está na página.
+
+**Como funciona.** O `text` mostra um valor por linha, com até 200 caracteres, também numa linha que junta vários
+lugares. O `jsonl` traz o de cada achado, com até 8 KiB. O que foi cortado diz o tamanho inteiro. Os textos de uma página
+ou de uma resposta somam até 10 MiB, e o achado que passa disso sai com o valor omitido. Um caractere que o terminal
+obedeceria sai escapado. Uma mensagem avisa que o resultado traz os valores, e o código de saída não muda.
+
+**Onde está.** `found_value.rs` e `findings.rs`, na biblioteca, e `shown_value.rs`, `joined_lines.rs`, `json_lines.rs`,
+`report.rs` e `cli.rs`, no programa.
+
+**Limites.** O caminho não muda: um nome de chave ou os parâmetros de uma busca continuam nele como posição. O nome só
+aparece se ele é o dado achado. Um número com mais de 15 algarismos pode sair arredondado. Se o nome e o valor de uma
+chave são dados, só o valor sai. A opção não mostra o trecho da requisição, a hora nem o status da resposta.
+
+**Testes.** `tests/values.rs` confere o valor em cada framework e num JSON comum, os cortes, um valor hostil e que nada
+sai sem a opção. Os limites são testados em `found_value.rs` e `findings.rs`. Fora do repositório, um programa à parte
+seguiu o caminho de mais de 40 mil achados até o JSON de origem, e nenhum valor saiu errado.
+
+**Referências.** A emenda no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
+
+**Para quem usa:** a opção `--show-values` mostra o valor de cada achado, para conferir e para provar num relatório.
 
 ### O extrator do Inertia
 
@@ -420,9 +450,9 @@ Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dep
 Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Passa
 também um endereço `otpauth://` com acento sem codificar, com um texto antes, com um texto acentuado depois ou
 codificado duas vezes. Um nome de chave que só tem o dado no meio também passa. Se o nome e o valor casam com a mesma
-regra, sai um achado só, que não diz em qual dos dois o dado está. São acusados à toa um molde de chave privada com 40
-letras seguidas e um endereço de exemplo com 16 no lugar do segredo. O e-mail da própria conta é achado, e toda página
-com login de um app feito com o kit do Laravel sai com 1.
+regra, sai um achado só, que só com `--show-values` diz em qual dos dois o dado está. São acusados à toa um molde de
+chave privada com 40 letras seguidas e um endereço de exemplo com 16 no lugar do segredo. O e-mail da própria conta é
+achado, e toda página com login de um app feito com o kit do Laravel sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
 expressão regular aceita e recusada, os achados das páginas do lab que vazam e cada exemplo `found` usado como nome de

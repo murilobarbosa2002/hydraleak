@@ -19,9 +19,15 @@ pub struct JoinedLines {
 
 struct JoinedLine {
     text: String,
+    value: Option<String>,
     places: usize,
     responses: usize,
     last_entry: usize,
+}
+
+pub struct WrittenLine {
+    pub text: String,
+    pub value: Option<String>,
 }
 
 pub struct FoundInAResponse<'f> {
@@ -32,7 +38,7 @@ pub struct FoundInAResponse<'f> {
 }
 
 impl JoinedLines {
-    pub fn add(&mut self, found: &FoundInAResponse, write: impl FnOnce() -> String) {
+    pub fn add(&mut self, found: &FoundInAResponse, write: impl FnOnce() -> WrittenLine) {
         let entry = found.response.entry;
         let mark = self.keys.hash_one((
             found.rule,
@@ -47,11 +53,12 @@ impl JoinedLines {
             line.last_entry = entry;
             return;
         }
-        let text = write();
-        self.bytes += text.len() + BYTES_AROUND_A_LINE;
+        let WrittenLine { text, value } = write();
+        self.bytes += text.len() + value.as_ref().map_or(0, String::len) + BYTES_AROUND_A_LINE;
         self.positions.insert(mark, self.lines.len());
         self.lines.push(JoinedLine {
             text,
+            value,
             places: 1,
             responses: 1,
             last_entry: entry,
@@ -72,6 +79,9 @@ impl JoinedLines {
                 (places, responses) => format!(" ({places} lugares, em {responses} respostas)"),
             };
             writeln!(results, "{}{count}", line.text)?;
+            if let Some(value) = line.value {
+                writeln!(results, "{value}")?;
+            }
         }
         Ok(())
     }
@@ -162,14 +172,17 @@ mod tests {
                 path,
                 response: &response,
             };
-            joined.add(&found, || "a".repeat(1024 * 1024));
+            joined.add(&found, || WrittenLine {
+                text: "a".repeat(512 * 1024),
+                value: Some("a".repeat(512 * 1024)),
+            });
             assert_eq!(joined.are_too_many(), kept >= 32, "{kept}");
         }
         let mut results = Vec::new();
         joined.write_to(&mut results).unwrap();
-        assert_eq!(results.len(), 40 * (1024 * 1024 + 1));
+        assert_eq!(results.len(), 40 * (1024 * 1024 + 2));
         assert!(!joined.are_too_many());
         joined.write_to(&mut results).unwrap();
-        assert_eq!(results.len(), 40 * (1024 * 1024 + 1));
+        assert_eq!(results.len(), 40 * (1024 * 1024 + 2));
     }
 }

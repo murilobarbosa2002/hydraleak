@@ -7,7 +7,8 @@ Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem o
 ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
 Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre. No mesmo dia: entram os
 arquivos da opção `--har` ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
-Emendado (2026-12-31): entram o `sveltekit.rs`, o `json_in_text.rs` e o `parameters_in_names.rs`.
+Emendado (2026-12-31): entram o `sveltekit.rs`, o `json_in_text.rs`, o `parameters_in_names.rs`, o `found_value.rs` e o
+`shown_value.rs`.
 
 ## Contexto
 
@@ -91,6 +92,7 @@ crates/hydraleak/
   src/value_pattern.rs        o subconjunto de expressões regulares das regras
   src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload
+  src/found_value.rs          o valor de um achado, se foi pedido, com os limites dele
   src/examination.rs          os bytes de uma página, do texto aos achados
   src/outcome.rs              o estado de uma página ou resposta examinada, e os motivos dele
   src/visible_text.rs         o que o terminal obedeceria ou esconderia
@@ -102,11 +104,13 @@ crates/hydraleak/
   src/bin/hydraleak/report.rs   as linhas da saída e o código de saída
   src/bin/hydraleak/joined_lines.rs  os achados que saem numa linha só do text
   src/bin/hydraleak/json_lines.rs  os campos e os códigos do jsonl
+  src/bin/hydraleak/shown_value.rs  como o valor de um achado sai em cada formato
   tests/cli.rs                o programa inteiro, rodado como quem usa o roda
   tests/extractors.rs         cada extrator contra todas as páginas de testdata
   tests/saved_pages.rs        o programa com --html
   tests/navigations.rs        o programa com --har
-  tests/running/mod.rs        o que os dois acima usam para rodar o programa
+  tests/values.rs             o programa com --show-values
+  tests/running/mod.rs        o que os três acima usam para rodar o programa
 ```
 
 O que está planejado já tem lado:

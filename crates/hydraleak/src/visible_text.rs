@@ -22,6 +22,21 @@ pub fn escape_what_the_terminal_would_obey(text: &str) -> String {
         .collect()
 }
 
+#[must_use]
+pub fn write_in_quotes(text: &str) -> String {
+    let written: String = text
+        .chars()
+        .map(|letter| match letter {
+            '"' | '\\' => format!("\\{letter}"),
+            '\n' => "\\n".to_owned(),
+            '\r' => "\\r".to_owned(),
+            '\t' => "\\t".to_owned(),
+            _ => escape_what_the_terminal_would_obey(letter.encode_utf8(&mut [0; 4])),
+        })
+        .collect();
+    format!("\"{written}\"")
+}
+
 pub(crate) fn is_visible(letter: char) -> bool {
     letter == '\'' || !BLANK_LETTERS.contains(&letter) && letter.escape_debug().eq([letter])
 }
@@ -49,6 +64,18 @@ mod tests {
             "日本",
         ] {
             assert_eq!(escape_what_the_terminal_would_obey(text), text);
+        }
+    }
+
+    #[test]
+    fn a_text_in_quotes_stays_in_one_line_and_can_be_read_back() {
+        for (text, written) in [
+            ("ação", r#""ação""#),
+            (r#"a "b" \c"#, r#""a \"b\" \\c""#),
+            ("a\r\n\tb", r#""a\r\n\tb""#),
+            ("\u{1b}[2K\u{202e}", r#""\u{1b}[2K\u{202e}""#),
+        ] {
+            assert_eq!(write_in_quotes(text), written);
         }
     }
 

@@ -17,7 +17,7 @@ com as regras de hoje. Falta código para baixar, para extrair os outros framewo
 | 3. Reconhecer | O HTML | O framework, ou nenhum conhecido |
 | 4. Extrair | O HTML de um framework reconhecido | Cada payload de hidratação como dado, com a rota, se a página a diz, e o nome ou o endereço dos dados que faltam no HTML, ou a falha de leitura dele |
 | 5. Percorrer | O payload | Cada chave e cada item de lista, com o valor e o caminho dele |
-| 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra e a severidade |
+| 6. Aplicar as [regras](rules.md) | As chaves e os valores | Os achados: o caminho da chave, a regra, a severidade e, com `--show-values`, o valor |
 | 7. Relatar | Os achados, os nomes ou os endereços dos dados que faltam, as páginas que não foram lidas e, para o `wlbr`, as rotas e os nomes de campo | A [saída](output.md) e o [código](command-line.md#códigos-de-saída) |
 
 - **Nada volta ao passo 2.** Um endereço achado na página é dado, e nunca vira requisição.
@@ -76,8 +76,8 @@ O arquivo `conta.html` é a resposta de uma aplicação com Inertia. A tela most
    | `props.user.password` | A chave tem nome de senha. O hash do exemplo é curto demais para uma regra de valor |
    | `props.orders[0].document` | O valor é um CPF válido, e o nome da chave não diz isso |
 
-7. **Relatar.** Os três saem sem o valor, e o código de saída é 1. A mesma página aparece em cada formato na página da
-   [saída](output.md).
+7. **Relatar.** Os três saem sem o valor, que só aparece com [`--show-values`](output.md#o-valor-de-um-achado), e o
+   código de saída é 1. A mesma página aparece em cada formato na página da [saída](output.md).
 
 O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada framework está no
 [`README.md`](../../README.md#frameworks).

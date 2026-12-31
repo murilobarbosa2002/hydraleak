@@ -17,7 +17,8 @@ passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço 
 tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado. Depois, no mesmo dia: numa
 navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
 passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
-fazem texto de tela nem desligam uma regra.
+fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
+nome ou no valor.
 
 ## Contexto
 
@@ -134,7 +135,9 @@ nome: `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`. Uma página assim saía como 
   não basta: em `otpauth://totp/Caf%C3%A9?secret=...`, o acento que aparece não cabe na expressão, que só aceita ASCII.
   O que se perde: um valor só é comparado como veio, e `ana%40loja.exemplo` num valor passa calado.
 - **O nome e o valor da mesma chave dão um achado só, para cada regra.** Dois sairiam em linhas iguais. O que se perde:
-  o achado não diz se o dado está no nome, no valor ou nos dois.
+  sem `--show-values`, o achado não diz se o dado está no nome, no valor ou nos dois. Com ela, diz qual, e, se são os
+  dois, só o valor sai
+  ([ADR-0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 - **`interface_text` cala um nome sem algarismo,** se a palavra está numa chave acima dele, sem um item de lista no
   meio. As palavras do próprio nome não contam para ele.
 - **Os nomes que o extrator tira do conteúdo continuam de fora,** como os de `deferredProps`

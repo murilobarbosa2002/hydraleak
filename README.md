@@ -35,7 +35,7 @@ high    password             Inertia  conta.html  props.user.password
 1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 3 achados: 1 high, 2 medium
 ```
 
-Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está. O valor nunca aparece. O que as regras procuram está em [as regras de hoje](docs/reference/rules.md#as-regras-de-hoje).
+Cada linha diz a severidade, a regra, o framework, o arquivo e onde o dado está. O valor só aparece com `--show-values`, para você conferir o achado e prová-lo num relatório ([como sai](docs/reference/output.md#o-valor-de-um-achado)). O que as regras procuram está em [as regras de hoje](docs/reference/rules.md#as-regras-de-hoje).
 
 **Um achado é um ponto para conferir,** e não uma falha confirmada: a ferramenta não sabe se o e-mail na página é o da própria conta ou o de outra pessoa. Por isso uma página com login costuma ter achado: um app feito com o kit do Laravel, por exemplo, manda o e-mail da conta em toda página.
 

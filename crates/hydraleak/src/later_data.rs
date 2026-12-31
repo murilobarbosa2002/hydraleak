@@ -311,7 +311,7 @@ mod tests {
                     body: Body::Read(body.clone().into_bytes()),
                     ..Response::default()
                 };
-                examine_response(&response, &rules, &mut later)
+                examine_response(&response, (&rules).into(), &mut later)
             })
             .collect();
         examined
@@ -460,7 +460,7 @@ mod tests {
                 ..Response::default()
             };
             let mut later = LaterData::default();
-            let examination = examine_response(&response, &rules, &mut later);
+            let examination = examine_response(&response, (&rules).into(), &mut later);
             assert_eq!(later.may_still_complete(1, &examination), may_wait);
         }
     }
