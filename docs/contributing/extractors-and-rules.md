@@ -237,6 +237,10 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
   64 caracteres ou mais entre a primeira linha de uma chave e o `KEY` da última: com 40 letras, um bloco passa ou não
   conforme o nome dele. No `rules.yaml`, o exemplo não tem a última linha, e nenhum texto depois dele acaba em `KEY` e
   cinco traços. Num teste em Rust, o nome do bloco fica numa variável, como na função `pem`, de `findings.rs`.
+- **Chaves de provedor:** o prefixo, `exemploinventado` e algarismos em ordem, e nada mais. No `rules.yaml`, um
+  caractere vai escrito como `\x5f` ou `\x45`, que o YAML desfaz, e num teste em Rust o texto é montado em partes. Num
+  texto em Markdown, descreva a chave em palavras. Sem isso, o `gitleaks` recusa quase todas, e a proteção do GitHub
+  pode recusar o envio. Escrita assim, ele também não vê uma chave de verdade: confira a olho.
 - **O segredo do segundo fator:** `SEGREDODEEXEMPLO` ou `EXEMPLO2EXEMPLO7`, que têm as 16 letras do mínimo e são base32. O
   `gitleaks` recusou três segredos inventados com cara de sorteados.
 

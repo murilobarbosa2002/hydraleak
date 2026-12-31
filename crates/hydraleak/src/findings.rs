@@ -1364,6 +1364,67 @@ rules:
     }
 
     #[test]
+    fn a_key_of_a_provider_is_found_under_any_key_in_each_form() {
+        let letters = "exemploinventado".repeat(8);
+        let capitals = letters[..16].to_uppercase();
+        let jwt = format!("ghs_1234567_{JWT}{}", &letters[..36]);
+        for (value, rule) in [
+            (format!("sk_live_{}", &letters[..24]), "stripe-key-value"),
+            (format!("sk_live_{}", &letters[..99]), "stripe-key-value"),
+            (format!("rk_live_{}", &letters[..24]), "stripe-key-value"),
+            (
+                format!("sk_org_live_{}", &letters[..24]),
+                "stripe-key-value",
+            ),
+            (format!("ghp_{}", &letters[..36]), "github-token-value"),
+            (format!("gho_{}", &letters[..36]), "github-token-value"),
+            (format!("ghu_{}", &letters[..36]), "github-token-value"),
+            (format!("ghr_{}", &letters[..76]), "github-token-value"),
+            (format!("ghs_{}", &letters[..36]), "github-token-value"),
+            (jwt, "github-token-value"),
+            (
+                format!("github_pat_{}_{}", &letters[..22], &letters[..59]),
+                "github-token-value",
+            ),
+            (format!("AKIA{capitals}"), "aws-key-id-value"),
+            (format!("ASIA{capitals}"), "aws-key-id-value"),
+        ] {
+            for key in ["campo", "key_name", ""] {
+                let content = json!({"props": object(key.to_owned(), json!(value))});
+                assert_eq!(rules_that_find(&content), [rule], "{key}: {value}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_only_looks_like_a_key_of_a_provider_is_not_found() {
+        let letters = "exemploinventado".repeat(8);
+        let capitals = letters[..16].to_uppercase();
+        for value in [
+            format!("pk_live_{}", &letters[..24]),
+            format!("sk_test_{}", &letters[..24]),
+            format!("sk_live_{}", &letters[..15]),
+            "sk_live_YOUR_SECRET_KEY_GOES_HERE".to_owned(),
+            format!("Chave: sk_live_{}", &letters[..24]),
+            format!("ghp_{}", &letters[..35]),
+            format!("ghx_{}", &letters[..36]),
+            "ghp_your_personal_access_token_goes_right_here".to_owned(),
+            "ghs_your_installation_access_token_goes_right_here".to_owned(),
+            format!("ghs_1234567_{}.{}.a", &letters[..36], &letters[..36]),
+            format!("ghs_{}", ".".repeat(36)),
+            "github_pat_your_token_here_replace_it_with_a_real_one".to_owned(),
+            format!("AKIA{}", &capitals[..15]),
+            format!("AKIA{capitals}S"),
+            format!("AKIA{}", &letters[..16]),
+            format!("akia{}", &letters[..16]),
+            format!("AIDA{capitals}"),
+        ] {
+            let content = json!({"props": {"campo": value}});
+            assert!(rules_that_find(&content).is_empty(), "{value}");
+        }
+    }
+
+    #[test]
     fn a_value_that_is_only_similar_is_not_found() {
         for value in [
             json!(52_998_224_725_u64),

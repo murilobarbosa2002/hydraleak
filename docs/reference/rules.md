@@ -36,6 +36,9 @@ funciona](how-it-works.md#um-exemplo):
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
 | `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também em base64, com ao menos 100 letras depois do nome `PRIVATE KEY`, perto de 70 letras da chave | Nunca |
 | `two-factor-value` | `high` | Um endereço `otpauth://` com o segredo do segundo fator, de ao menos 16 letras. Também dentro do link de uma imagem de QR code | Na tela em que a pessoa ativa o segundo fator |
+| `stripe-key-value` | `high` | Uma chave secreta ou restrita da Stripe, de produção: `sk_live_`, `rk_live_` ou `sk_org_live_`. A `pk_live_` é pública, e a `sk_test_` não conta | Nunca |
+| `github-token-value` | `high` | Um token do GitHub: `ghp_`, `github_pat_`, `gho_`, `ghu_`, `ghs_` ou `ghr_` | Nunca |
+| `aws-key-id-value` | `low` | O identificador de uma chave da AWS, `AKIA` ou `ASIA`. O segredo dela só é achado pelo nome, como `secretAccessKey` | Na resposta do Cognito, que dá uma chave temporária ao navegador, e no formulário de envio direto ao S3. Fora disso, procure o segredo ao lado |
 | `jwt-value` | `medium` | Um valor que é um JWT | Na resposta do login, quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
