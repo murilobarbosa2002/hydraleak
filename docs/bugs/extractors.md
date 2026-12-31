@@ -152,3 +152,59 @@ pulado, agora só leva a "não lida", como nas outras respostas do Livewire.
 `a_livewire_answer_with_a_skipped_component_is_not_a_clean_one`, em `crates/hydraleak/tests/navigations.rs`, falham sem
 o conserto. O código do Livewire foi lido na 3.8.15, 4.0.0, 4.2.4, 4.3.0, 4.4.13 e 4.4.14, e só há essas duas formas
 de componente. O que nada confere: uma forma nova que uma versão futura crie, e uma navegação de um app de verdade.
+
+## Oito respostas de formatos conhecidos passavam por limpas
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `41959b6c`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Numa navegação gravada, oito respostas de frameworks que o programa conhece e não lê contavam como lidas ou como não
+examinadas, com uma senha dentro. Ao lado de uma resposta limpa, o código era 0:
+
+- o `.data` de uma página pré-gerada do React Router, com o tipo `application/octet-stream`;
+- o `.data` do Remix da 2.9 à 2.11, com o tipo `text/x-turbo`;
+- a atualização do Livewire 1 e a do 2, com a senha num componente filho, dentro do HTML;
+- o `.txt` de um site exportado do Next.js, com o tipo `text/plain`;
+- o RSC com o tipo `application/octet-stream`, do Next.js 13.0 e 13.1 e do `.rsc` pré-gerado do React Router;
+- o `payload.js` e o `state.js` do Nuxt 2 gerado como site estático;
+- a resposta de uma server function do SolidStart.
+
+### Causa raiz
+
+Só o `update` do Livewire 3 e 4 e as respostas do SvelteKit eram reconhecidos pela forma do corpo. Os outros formatos
+dependiam do tipo ou do endereço, lidos em poucas versões de cada framework, sem as mais antigas. O arquivo de uma
+página pré-gerada é servido por outro programa, que escolhe o tipo pela extensão, e as versões antigas usam outro tipo.
+A resposta do Livewire 1 e 2 e a do SolidStart não estavam na página de fontes.
+
+### Como foi encontrado
+
+Na revisão do conserto do [componente pulado do
+Livewire](#uma-resposta-do-livewire-com-um-componente-pulado-passava-por-limpa), ao procurar o mesmo erro nos outros
+formatos, com apps inventados do React Router, do Next.js e do Livewire. A do Livewire 1 e a do SolidStart apareceram na
+revisão deste conserto.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada. Quem usasse o `--har` num site desses poderia tomar a resposta por
+limpa. Se a primeira página estava no arquivo, ela já saía como não lida, com o código 2.
+
+### Correção
+
+A forma do corpo também decide, em `unread_answers.rs`. De um JavaScript, só o começo é olhado.
+
+**O que se perde:** o que era achado por acaso nesses corpos agora só leva a "não lida", como um CPF, um e-mail ou um JWT
+no `.data` do React Router e uma senha nos dados da própria resposta do Livewire 1 e 2. Um JSON ou um texto de outra
+origem com a mesma forma também sai como não lido.
+
+### Verificação
+
+`a_known_format_is_named_by_its_body_when_the_type_says_something_else`, em `crates/hydraleak/src/response.rs`, e
+`a_known_format_with_another_type_is_not_a_clean_answer`, em `crates/hydraleak/tests/navigations.rs`, falham sem o
+conserto. Os testes de `unread_answers.rs` cobrem as formas parecidas que não são desses formatos. Fora do repositório,
+8 mil respostas sorteadas e gravadas pelo `turbo-stream` 2.0.0 e 2.4.1 foram reconhecidas, e também as que o React de
+dez versões do Next.js escreveu em modo de produção, menos as que começam por bytes, as que são só um texto e as que não
+têm dado. O que nada confere: o tipo que cada hospedagem declara, e uma forma nova que uma versão futura crie.
