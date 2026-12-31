@@ -21,6 +21,13 @@ Baixe o `SHA256SUMS` e o pacote do seu sistema, que termina em `-windows-x86_64.
 Use uma pasta nova para cada versão, e abra o terminal nela. Os comandos abaixo rodam ali, e usam `*` no lugar da
 versão. Com duas na mesma pasta, alguns falham, e o do hash pode conferir só uma delas sem avisar.
 
+Num job de CI, o `curl` baixa os dois arquivos, sem conta do GitHub:
+
+```bash
+base=https://github.com/murilobarbosa2002/hydraleak/releases/download/v0.1.0-rc.1
+curl --fail --location --remote-name-all "$base/hydraleak-0.1.0-rc.1-linux-x86_64.tar.gz" "$base/SHA256SUMS"
+```
+
 ## Conferir o que veio
 
 **Situação:** Existe
@@ -147,15 +154,16 @@ hydraleak).Source`.
 
 ## Onde foi testado
 
-O CI roda os testes em Linux e Windows. A tabela diz que comandos desta página rodaram, em 2026-12-31. Os de conferir o
-hash, descompactar e copiar usaram os pacotes que o CI montou em 2026-12-29, antes da primeira versão. O `SHA256SUMS`
-foi feito à mão, porque o CI só o cria ao publicar.
+O CI roda os testes em Linux e Windows. A tabela diz que comandos desta página rodaram, em 2026-12-31, com a
+`0.1.0-rc.1` publicada. Nas 32 páginas de `testdata/`, o programa de Windows e o de Linux deram o mesmo resultado, byte
+a byte.
 
 | O quê | Windows 11, com o PowerShell 5.1 | Ubuntu 26.04, no WSL |
 | --- | --- | --- |
+| Baixar com o `curl` | Não testado | Testado |
 | Conferir o hash, descompactar e rodar | Testado | Testado |
 | Copiar para uma pasta fixa | Testado. O `Path` da conta não foi mudado | Testado em `~/.local/bin`. O `sudo install` não foi rodado |
-| Conferir o atestado | Testado com um pacote do [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br/releases), publicado do mesmo jeito: os do CI não têm atestado | Não testado |
-| Compilar com o `cargo install` | Testado | Não testado. O CI compila o programa em Linux |
+| Conferir o atestado | Testado, com os três arquivos | Não testado |
+| Compilar com o `cargo install` | Testado antes de publicar, com o código da `main` | Não testado. O CI compila o programa em Linux |
 
 O Microsoft Defender examinou o `hydraleak.exe` do pacote e não o acusou. O macOS não é testado.

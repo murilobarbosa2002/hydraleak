@@ -6,8 +6,7 @@ ou com um `clippy` mais novo: o CI instala o último Rust estável, e o da sua m
 
 No primeiro envio, em 2026-12-27, passaram aqui os jobs `quality`, `coverage`, `dependencies`, `hooks`, `secrets` e
 `analyze`. O `commits` e o `flow` só rodam em pull request. Do `release.yml`, um pull request só roda o `build`. O
-`check` e o `publish` rodam com uma tag, e a primeira é a da `0.1.0-rc.1`: o que está abaixo sobre eles vem do arquivo e
-do `wordlists-pt-br`.
+`check` e o `publish` rodam com uma tag, e passaram na primeira, a da `0.1.0-rc.1`, em 2026-12-31.
 
 ## O que cada job roda
 
