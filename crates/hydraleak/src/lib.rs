@@ -29,6 +29,7 @@ pub mod media_type;
 mod next_pages_router;
 mod nuxt;
 pub mod outcome;
+mod parameters_in_names;
 pub mod places;
 pub mod response;
 pub mod rules;

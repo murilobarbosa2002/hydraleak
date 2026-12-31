@@ -523,3 +523,56 @@ foi cortar o texto em cada posição, e não escolher os cortes à mão.
 o programa com cada forma e falham sem o conserto. `a_json_that_was_not_read_says_why`, em
 `crates/hydraleak/src/json_in_text.rs`, tem os cortes e os erros. A resposta do SvelteKit está em
 `crates/hydraleak/src/sveltekit.rs`.
+
+## O argumento de uma consulta calava a senha debaixo dela
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `4044cb17`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+O Apollo Client guarda cada consulta num nome de chave com os argumentos dela. Com um argumento `lang`, uma senha só de
+letras e um e-mail sem algarismo passavam calados, com o código 0:
+
+```json
+{"ROOT_QUERY": {"clientes({\"lang\":\"pt\"})": {"email": "maria@loja.exemplo", "password": "flamengo"}}}
+```
+
+Com `clientes({"nome":"maria"})`, os dois eram achados. Em `{"password({\"type\":\"hash\"})": "a1"}`, qualquer senha
+passava calada. O mesmo valia para os nomes do Relay, do SWR e do Redux Toolkit.
+
+### Causa raiz
+
+O nome da chave era partido em palavras inteiro, com os argumentos. `lang`, `locale` e `messages` estão em
+`interface_text`, e `type`, `name` e `min`, em `unless_words`: as duas listas foram escritas para o nome de um campo, e
+nenhuma página do lab tinha um nome com argumentos.
+
+### Como foi encontrado
+
+Na pesquisa para a #94, sobre os parâmetros que saem no caminho do achado. Uma página inventada com um argumento
+`locale` saiu limpa. Ao escrever os testes, a mesma pergunta foi feita às `unless_words`, e o segundo caso apareceu.
+
+### Impacto
+
+Nenhum conhecido: nenhuma versão tinha sido publicada.
+
+### Correção
+
+`parameters_in_names.rs` acha onde os parâmetros começam. A palavra de texto de tela tem de vir antes deles, e uma regra
+de nome olha a chave com eles e sem eles. O porquê está no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome).
+
+**O que não foi feito:** reconhecer um parâmetro com aspa simples, como `clientes('lang')`, o de um endereço todo
+codificado, como `%2Fclientes%3Fpage%3D1%26lang%3Dpt`, e o que a aplicação escreve em texto livre, como `clientes-lang-pt`.
+
+**O que se perde:** um rótulo debaixo de uma consulta que só diz ser de tradução no argumento, como
+`conteudo({"tipo":"labels"})`, é acusado à toa.
+
+### Verificação
+
+`a_password_under_a_query_with_arguments_is_never_a_clean_page`, em `crates/hydraleak/tests/saved_pages.rs`, roda o
+programa com os dois casos e falha sem o conserto. `the_parameters_in_a_name_do_not_make_text_of_the_screen` e
+`the_parameters_in_a_name_do_not_turn_a_rule_off`, em `crates/hydraleak/src/findings.rs`, têm as formas de cada
+biblioteca.

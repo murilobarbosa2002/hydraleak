@@ -879,6 +879,27 @@ medium  email-value          Inertia  a.html  props.pedidos[\"…1\"]
 }
 
 #[test]
+fn a_password_under_a_query_with_arguments_is_never_a_clean_page() {
+    let cache = json!({"ROOT_QUERY": {
+        r#"clientes({"lang":"pt"})"#: {"password": "flamengo"},
+        r#"password({"type":"hash"})"#: "a1",
+    }});
+    let content = json!({"props": {"pageProps": {"cache": cache}}, "page": "/"});
+    let page =
+        format!(r#"<script id="__NEXT_DATA__" type="application/json">{content}</script></html>"#);
+    let folder = folder_with("query-with-arguments", &[("a.html", page.as_bytes())]);
+    let answer = examine(&folder, &["a.html"]);
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.results,
+        r#"high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["clientes({\"lang\":\"pt\"})"].password
+high    password             Next.js (Pages Router)  a.html  props.pageProps.cache.ROOT_QUERY["password({\"type\":\"hash\"})"]
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high
+"#
+    );
+}
+
+#[test]
 fn a_password_under_the_name_of_a_person_is_never_a_clean_page() {
     let folder = folder_with(
         "under-a-person",

@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::fmt;
+use std::iter;
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -8,6 +9,7 @@ use crate::cpf;
 use crate::data_in_names::{decode_percents, looks_like_data, may_name_a_person};
 use crate::findings::PageSearch;
 use crate::key_words::KeyWords;
+use crate::parameters_in_names::before_the_parameters;
 use crate::value_pattern::ValuePattern;
 
 const KNOWN_VERSION: u64 = 1;
@@ -70,6 +72,11 @@ pub struct Rules {
     interface_text: Vec<String>,
     unless_words: Vec<String>,
     list: Vec<Rule>,
+}
+
+pub(crate) struct KeyReadings<'k> {
+    whole: (&'k str, KeyWords),
+    without_parameters: Option<(&'k str, KeyWords)>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -189,8 +196,10 @@ impl Rules {
         self.list.iter()
     }
 
-    pub(crate) fn match_the_key(&self, names: &KeyNames, key: &str, words: &KeyWords) -> bool {
-        names.include(key, words) && !contain_any(words, &self.unless_words)
+    pub(crate) fn match_the_key(&self, names: &KeyNames, readings: &KeyReadings) -> bool {
+        readings.each().any(|(name, words)| {
+            names.include(name, words) && !contain_any(words, &self.unless_words)
+        })
     }
 
     pub(crate) fn take_for_data(&self, name: &str) -> bool {
@@ -206,8 +215,9 @@ impl Rules {
             || decoded.as_deref().is_some_and(has_a_known_shape)
     }
 
-    pub(crate) fn hold_text_of_the_screen(&self, key: &str, words: &KeyWords) -> bool {
-        contain_any(words, &self.interface_text) && !may_name_a_person(key)
+    pub(crate) fn hold_text_of_the_screen(&self, key: &str) -> bool {
+        let words = KeyWords::of(before_the_parameters(key));
+        contain_any(&words, &self.interface_text) && !may_name_a_person(key)
     }
 
     fn check_examples(&self, rule: &Rule, examples: &Examples) -> Result<(), InvalidRules> {
@@ -233,7 +243,7 @@ impl Rules {
     fn finds_the_example(&self, rule: &Rule, example: &Example) -> Result<bool, InvalidRules> {
         match (&rule.target, example) {
             (Target::Key(names), Example::Text(key)) => {
-                Ok(self.match_the_key(names, key, &KeyWords::of(key)))
+                Ok(self.match_the_key(names, &KeyReadings::of(key)))
             }
             (Target::Value(shape), Example::Text(value)) => Ok(shape.accepts(value)),
             (Target::KeyWithValue(..), Example::Content(content)) => {
@@ -248,6 +258,20 @@ impl Rules {
                 Err(InvalidRules::ExampleOfAnotherKind(rule.id.clone()))
             }
         }
+    }
+}
+
+impl<'k> KeyReadings<'k> {
+    pub(crate) fn of(key: &'k str) -> Self {
+        let name = before_the_parameters(key);
+        Self {
+            whole: (key, KeyWords::of(key)),
+            without_parameters: (name != key).then(|| (name, KeyWords::of(name))),
+        }
+    }
+
+    fn each(&self) -> impl Iterator<Item = &(&'k str, KeyWords)> {
+        iter::once(&self.whole).chain(&self.without_parameters)
     }
 }
 
@@ -402,6 +426,16 @@ rules:
     fn refusal(old: &str, new: &str) -> InvalidRules {
         assert_eq!(VALID.matches(old).count(), 1, "{old}");
         Rules::read(&VALID.replace(old, new)).unwrap_err()
+    }
+
+    #[test]
+    fn an_example_with_parameters_is_read_as_the_search_reads_it() {
+        let found = "found: [password, novaSenha, _senha]";
+        let with_parameters =
+            "found: [password, novaSenha, _senha, 'password({\"url\":1})', '_senha({\"a\":1})']";
+        assert!(Rules::read(&VALID.replace(found, with_parameters)).is_ok());
+        let error = refusal("password_url, senha]", "password_url, 'password?url=1']");
+        assert!(matches!(error, InvalidRules::ExampleNotIgnored { .. }));
     }
 
     #[test]

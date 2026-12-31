@@ -16,7 +16,8 @@ postas no lugar de um segredo retirado não contam numa regra de nome. No mesmo 
 passam também pelo nome de cada chave. Ainda no mesmo dia: um nome com espaço ou com cara de e-mail não faz texto de
 tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, também é achado. Depois, no mesmo dia: numa
 navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
-passam também pelo que está num texto que é um JSON.
+passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
+fazem texto de tela nem desligam uma regra.
 
 ## Contexto
 
@@ -76,6 +77,9 @@ antes da última maiúscula de uma sigla seguida de minúscula (`APIToken` é `A
 Letra, número e maiúscula são o que o Unicode diz.
 
 Palavras seguidas são comparadas juntas: `api_token` acha `api_token`, `apiToken`, `APIToken` e `apitoken`.
+
+Um nome com os parâmetros de uma busca, como `clientes({"lang":"pt"})`, é lido [com eles e sem
+eles](#que-valor-conta-numa-regra-de-nome).
 
 ### A forma de um valor
 
@@ -195,6 +199,22 @@ CPF só com dígitos numa chave de documento.
   item de lista no meio, um nome assim continua dentro do texto de tela. O outro caminho para o nome de pessoa era
   deixar como estava. Um achado falso a pessoa confere e descarta, e uma senha calada ninguém vê. O `rules.yaml` não diz
   isso: outro programa que o leia precisa fazer o mesmo.
+- **Num nome com parâmetros, a palavra de tela tem de vir antes deles.** O Apollo Client, o Relay e outras bibliotecas
+  guardam cada consulta num nome como `clientes({"lang":"pt"})`, e o SWR, num endereço como `/api/clientes?locale=pt`
+  ([quem escreve](../framework-sources.md#um-parâmetro-no-nome-de-uma-chave)). O `lang` ali é um argumento, e a senha
+  debaixo dele passava calada. `messages({"lang":"pt"})` continua a ser texto de tela, pelo nome da consulta, menos se
+  um argumento tem espaço ou um e-mail.
+- **Uma regra que olha o nome passa por ele com os parâmetros e sem.** Em `password({"type":"hash"})`, o `type` é uma
+  das `unless_words`, e o valor passava calado. Basta uma das duas leituras casar. O outro caminho era ler só o que vem
+  antes. Ele perderia um achado: `entrar({"senha":"a1"})`, com um texto como valor, tem o segredo no próprio nome. Os
+  exemplos do arquivo de regras são lidos do mesmo jeito.
+- **Os parâmetros começam** no `?` que tem algo depois ou no primeiro `(`, `{`, `[`, `@`, `#` ou aspa de um nome com
+  argumentos, o que vier antes. Um nome tem argumentos se a primeira aspa dupla vem logo depois de `(`, `{`, `[`, `:`,
+  `,`, `@` ou `$`, se depois do primeiro `(` há uma palavra e `:`, se tem um `({})`, que o Apollo 3 escreve quando
+  nenhuma variável foi passada, ou se acaba em vírgula e depois do primeiro `#` há uma palavra e `:`, como um objeto do
+  SWR. O que vem depois de um espaço não conta, por causa de uma frase como `Esqueceu a senha? Clique aqui`. Em
+  2026-12-31, nenhum dos 53.870 nomes públicos de contratos de API, traduções e tabelas tinha parâmetros por essa regra.
+  O `rules.yaml` não diz nada disso: outro programa que o leia precisa fazer o mesmo.
 - **Os outros sinais de que um nome é um dado não contam aqui.** Eles tomam por dado nomes que são mesmo de tradução,
   como `defaultI18nKey`, um campo da API da Okta, ou um pacote com um número, como `translations-1735516800`. O que se
   perde: o que está debaixo de um identificador com uma palavra de tela, como `cliente_1234567_lang`, ainda passa
@@ -289,8 +309,10 @@ outro ataque.
 - **Passam calados nas regras de nome** as senhas `0000`, `undefined` e as iguais a uma das três marcas, uma senha com
   `***` no meio, `password: {"hash": "..."}` e, debaixo de `translations` ou `errors`, uma senha só de letras ou com
   espaço. O mesmo vale debaixo de um nome de pessoa ou de usuário que tenha uma palavra de tela e nenhum espaço, como
-  `ana_lang`. Também passa o segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como
-  `qrCodeSvg`.
+  `ana_lang`, e debaixo de um parâmetro que o programa não reconhece, como o de `clientes('lang')` ou o de
+  `%2Fapi%2Fclientes%3Fpage%3D1%26lang%3Dpt`. Uma senha escrita num argumento, como a que o Relay guarda em
+  `entrar(senha:"a1")`, passa se o valor da chave é um objeto ou se outro argumento explica o nome, como um `name`.
+  Também passa o segredo do segundo fator em `setupKey`, em `totp_setup_key` ou no desenho do QR code, como `qrCodeSvg`.
 - **A flag da própria conta é achada.** Quem testa com conta de administrador a vê em toda página que manda a conta. Uma
   regra que só olhasse dentro de listas a calaria, e calaria também a do perfil de outra pessoa. O ruído é pequeno: em
   278 arquivos `HandleInertiaRequests.php` públicos e diferentes, que citam `admin` e dizem o que vai em toda página do
@@ -335,12 +357,15 @@ outro ataque.
   do tamanho da página.
 - **Com o superjson, um campo de tipo `bigint` ou `Date` dá dois achados:** no lugar dele e na lista de tipos.
 - **Um rótulo debaixo de uma chave que é uma frase é acusado à toa,** se nenhuma chave acima dela é de tela ou se há um
-  item de lista entre as duas. É o caso de `{"Error messages": {"password": "Senha"}}` e de
-  `{"Password error": "Senha errada"}`. O mesmo vale para uma chave de cache com um espaço num argumento, como
-  `translations({"ns":"login form"})`, e para um nome com um idioma ou uma versão depois do `@`, como `messages@pt` e
-  `i18n@9.2.2`. Em 2026-12-30, de 53.870 nomes de chave públicos, 2.109 tinham uma palavra de `interface_text`. Desses,
-  19 tinham também um espaço: são frases de dois arquivos de tradução, e nenhuma tem uma palavra de senha, token,
-  segredo ou CPF. Nenhum tinha um `@` como o de um e-mail.
+  item de lista entre as duas. É o caso de `{"Error messages": {"password": "Senha"}}` e de `{"Password error": "Senha
+  errada"}`. O mesmo vale para uma chave de cache com um espaço num argumento, como `translations({"ns":"login form"})`,
+  e para um nome com um idioma ou uma versão depois do `@`, como `messages@pt` e `i18n@9.2.2`. Vale ainda para uma
+  consulta que só no argumento diz ser de tradução, como `conteudo({"tipo":"labels"})`, e para uma lista do SWR ou do
+  Pinia Colada, como `["messages",{"lang":"pt"}]`, em que nada vem antes dos parâmetros. No Relay, vale para o registro
+  de um campo debaixo de uma consulta, como `client:root:pagina(idioma:"pt"):labels`. Em 2026-12-30, de 53.870 nomes de
+  chave públicos, 2.109 tinham uma palavra de `interface_text`. Desses, 19 tinham também um espaço: são frases de dois
+  arquivos de tradução, e nenhuma tem uma palavra de senha, token, segredo ou CPF. Nenhum tinha um `@` como o de um
+  e-mail.
 - **São acusados à toa** um `access_token_id` ou um `api_token_ids` que só tem números, um `secret_key_id` que só diz
   qual é a chave, um `password_arn` ou um `private_key_arn` que só traz o endereço, um `tokenSecret` que só traz o nome
   de um segredo guardado em outro lugar, um `id_token_signing_alg`, um `id_token_signed_response_alg`, um

@@ -234,6 +234,21 @@ Alguns programas guardam um JSON como texto dentro de outro. O `hydraleak` [abre
 - **O Laravel manda uma coluna JSON sem `cast` como o banco a entregou** ([`HasAttributes.php`](https://github.com/laravel/framework/blob/695d9d48b17aca2eb2830e51bb21ec864c70a085/src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php#L344-L346)). Que o banco a entrega como texto não foi conferido.
 - **Um texto do `devalue` não é um JSON comum,** porque os números nele são posições. O do SvelteKit é reconhecido antes, e a resposta sai como não lida. Numa lista dessas de outro programa, a posição é tomada pelo valor: uma senha na posição 1 passa calada, uma vazia pode dar um `high` falso, e o caminho sai errado.
 
+### Um parâmetro no nome de uma chave
+
+Algumas bibliotecas guardam o resultado de cada busca num objeto e escrevem os parâmetros dela no nome da chave. Eles [não contam como nome](reference/rules.md#as-regras-de-hoje) para calar um achado. Os nomes abaixo saíram dos pacotes, rodados em 2026-12-31 com dados inventados, e não de um lab:
+
+| Quem escreve | O nome da chave | Fonte |
+| --- | --- | --- |
+| Apollo Client 3.14.1 e 4.3.12, no cache que o servidor manda na página | `clientes({"nome":"maria"})`, e `Cliente:{"placa":"ABC1D23"}` com `keyFields`. O 3 escreve `clientes({})` se nenhuma variável foi passada | [`getStoreKeyName.ts`](https://github.com/apollographql/apollo-client/blob/f653ad4309a6f14aa515a50b3aa6cdf33d79339b/src/utilities/internal/getStoreKeyName.ts#L63-L71) e [`key-extractor.ts`](https://github.com/apollographql/apollo-client/blob/f653ad4309a6f14aa515a50b3aa6cdf33d79339b/src/cache/inmemory/key-extractor.ts#L107), da 4.3.12 |
+| Redux Toolkit 2.17.0, no RTK Query | `getCliente("maria")` e `getClientes({"nome":"maria"})` | [`defaultSerializeQueryArgs.ts`](https://github.com/reduxjs/redux-toolkit/blob/e688790c508d40c8c4699787034440dec5b9a149/packages/toolkit/src/query/defaultSerializeQueryArgs.ts#L20-L39) |
+| Relay 21.0.1 | `clientes(first:10,nome:"maria")` | [`RelayStoreUtils.js`](https://github.com/facebook/relay/blob/43eaa2587adad2fb10dbac402d900d035fae2f81/packages/relay-runtime/store/RelayStoreUtils.js#L240-L254) |
+| SWR 2.5.1, em `fallback` e `cacheData` | O texto que a aplicação deu, como `/api/clientes?nome=maria`. Uma lista vira `@"/api/clientes",#nome:"maria",,`, um objeto, `#url:"/api/clientes",nome:"maria",` ou `#page:1,ativo:true,`, e o `useSWRInfinite` põe `$inf$` na frente | [`hash.ts`](https://github.com/vercel/swr/blob/7173e55b2a175dee455612c5fa067383345c392f/src/_internal/utils/hash.ts#L46-L74) e [`serialize.ts`](https://github.com/vercel/swr/blob/7173e55b2a175dee455612c5fa067383345c392f/src/infinite/serialize.ts#L9-L11) |
+| Pinia Colada 2.0.4, no Nuxt | `["clientes",{"nome":"maria"}]` | [`entry-keys.ts`](https://github.com/posva/pinia-colada/blob/388caaf641c0e2091006d0e88ff8ae04d52345b2/src/entry-keys.ts#L13-L27) |
+
+- **O urql e o TanStack Query não põem parâmetro no nome.** O primeiro usa um número, e o segundo guarda as consultas numa lista.
+- **Não há como reconhecer um parâmetro em texto livre,** como `cliente-maria`, que a aplicação pode dar ao `useAsyncData` do Nuxt.
+
 ### Um texto de tela numa resposta
 
 Um arquivo de tradução e um erro de formulário têm `password` como chave e uma frase como valor. A biblioteca os conta como [texto de tela](reference/rules.md#as-regras-de-hoje) em dois casos:

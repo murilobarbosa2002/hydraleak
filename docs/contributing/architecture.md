@@ -86,6 +86,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O formato do arquivo de regras, ou o que o recusa | `src/rules.rs`: `Rules::read` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)) |
 | Como um nome de chave é partido em palavras | `src/key_words.rs`: `KeyWords` |
 | Que nome de chave é, ele mesmo, um dado | `src/data_in_names.rs`: `looks_like_data`, com os sinais, `may_name_a_person`, com o que nunca faz texto de tela, e `src/rules.rs`: `Rules::take_for_data`, que junta as regras de valor. Quem troca o nome é `Place::path_hiding`, em `src/places.rs`, e `LeftOut::hiding`, em `src/extraction.rs` |
+| Onde começam os parâmetros no nome de uma chave, como os argumentos de uma consulta do Apollo | `src/parameters_in_names.rs`: `before_the_parameters`. Quem decide com ele é `Rules::hold_text_of_the_screen`, em `src/rules.rs`, e `find_rules`, em `src/findings.rs` |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
 | Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
