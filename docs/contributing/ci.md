@@ -105,6 +105,10 @@ O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira d
   Ele foi visto falhar em 2026-12-28, com uma função do Rust 1.86 dentro de um teste, que o `quality` deixou passar.
 - **O `rust-toolchain.toml` manda usar o Rust estável,** também num job que instalou outro. O `oldest-rust` o vence com
   a variável `RUSTUP_TOOLCHAIN`, e mostra o `rustc --version` no log. Sem ela, ele testaria o Rust atual e passaria.
+- **O CodeQL pode tomar um teste por um vazamento.** O alerta abre uma conversa no PR, e a `main` não aceita o merge com
+  ela aberta, mesmo com o `analyze` verde. Em 2026-12-31, o "segredo" era um texto inventado na mensagem de um
+  `assert_eq!`. Confira primeiro se o dado é mesmo inventado. Se for, tire o texto da mensagem e ponha `#[track_caller]`
+  na função do teste: a falha passa a mostrar a linha de quem a chamou.
 - **O job `secrets` só protege no PR.** No push do merge para a `main` ele roda, mas não lê commit algum, porque pula
   merges. Nenhuma checagem automática varre o histórico inteiro.
 - **O job `commits` só roda em PR,** então uma mensagem fora do padrão só é pega lá se o hook local foi contornado.

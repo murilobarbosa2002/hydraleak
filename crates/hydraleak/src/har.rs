@@ -696,14 +696,16 @@ mod tests {
         Body::Read(text.as_ref().to_vec())
     }
 
+    #[track_caller]
     fn between_two(middle: &str) -> Response {
         let (end, mut seen) = read(har(&[&entry("a", OK), middle, &entry("c", OK)]));
-        assert_eq!((end, seen.len()), (End::Whole, 3), "{middle}");
+        assert_eq!((end, seen.len()), (End::Whole, 3));
         assert_eq!(seen[0].body, body("{}"));
         assert_eq!(seen[2].body, body("{}"));
         seen.remove(1)
     }
 
+    #[track_caller]
     fn with_content(content: &str) -> Response {
         between_two(&entry("b", content))
     }
