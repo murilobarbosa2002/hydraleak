@@ -16,6 +16,9 @@ const CALL_THAT_LOADS_LATER: &str = "__lazyLoad('";
 const DATA: &str = "data";
 const MEMO: &str = "memo";
 const EFFECTS: &str = "effects";
+const MEMO_OF_THE_SECOND: &str = "serverMemo";
+const HTML_OF_THE_FIRST: &str = "dom";
+const CHECKSUM: &str = "checksum";
 const PARAMETERS: &str = "forMount";
 const SLOTS: &str = "slots";
 const TYPE_OF_THE_VALUE: &str = "s";
@@ -110,6 +113,12 @@ pub fn is_an_update(content: &Value) -> bool {
                 .iter()
                 .all(|component| has_a_snapshot(component) || was_skipped(component))
     })
+}
+
+pub fn is_an_old_update(content: &Value) -> bool {
+    let is_of_the_second = content[EFFECTS].is_object() && content[MEMO_OF_THE_SECOND].is_object();
+    let is_of_the_first = content[HTML_OF_THE_FIRST].is_string() && content[CHECKSUM].is_string();
+    is_of_the_second || is_of_the_first
 }
 
 fn read_component(snapshot: Value, effects: Option<Value>) -> Reading {

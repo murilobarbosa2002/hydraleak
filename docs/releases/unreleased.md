@@ -105,7 +105,8 @@ da senha, vem numa resposta em JSON, que nenhuma página salva traz.
 um JSON que o servidor chama de `text/html` é examinado. O HTML e o JSON que o Inertia e o Nuxt buscam depois passam
 pelos extratores, e o resto do JSON, só pelas regras. A resposta que se perdeu, a que veio cortada e a de um formato sem
 leitor, como o `update` do Livewire, também com um componente que não mudou, e a resposta de um formulário ou de uma
-função remota do SvelteKit, saem como não lidas, com o motivo. Um arquivo cortado ou com um erro é examinado até ali, e
+função remota do SvelteKit, saem como não lidas, com o motivo. Um formato desses é reconhecido também pela forma do
+corpo, porque um site pré-gerado pode declarar outro tipo. Um arquivo cortado ou com um erro é examinado até ali, e
 conta como não lido. Um arquivo de tradução e um formulário recusado contam como texto de tela.
 
 De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
@@ -117,7 +118,7 @@ como não lido, e a mensagem manda usar o `--har`.
 
 **Onde está.** `navigation.rs`, `source.rs`, `joined_lines.rs`, `report.rs` e `json_lines.rs`, no programa, e `har.rs`,
 `response.rs`, `media_type.rs`, `lost_bodies.rs`, `later_data.rs`, `text_of_the_screen.rs`, `whole_field.rs`,
-`sveltekit.rs`, `outcome.rs` e `address.rs`, na biblioteca.
+`sveltekit.rs`, `unread_answers.rs`, `outcome.rs` e `address.rs`, na biblioteca.
 
 **Limites.** O host e um dado que parece palavra, como o `ana90` de `/usuarios/ana90`, ainda aparecem no endereço. O
 corpo de um redirecionamento e o de algumas respostas que a página não leu faltam no arquivo sem deixar sinal, e o

@@ -375,6 +375,50 @@ fn a_livewire_answer_with_a_skipped_component_is_not_a_clean_one() {
 }
 
 #[test]
+fn a_known_format_with_another_type_is_not_a_clean_answer() {
+    let child =
+        r#"<div wire:initial-data="{&quot;data&quot;:{&quot;password&quot;:&quot;a1&quot;}}">"#;
+    let of_livewire = json!({
+        "effects": {"html": child, "dirty": []},
+        "serverMemo": {"checksum": "a"},
+    });
+    let of_the_router = r#"[{"_1":2},"routes/a",{"_3":4},"data",{"_5":6},"password","a1"]"#;
+    let clean = entry("/v1/loja", JSON, r#"{"nome":"Loja"}"#);
+    let stream = "application/octet-stream";
+    for (address, media_type, body, name) in [
+        ("/a.data", stream, of_the_router, "Remix e React Router"),
+        (
+            "/livewire/message/a",
+            JSON,
+            &of_livewire.to_string(),
+            "Livewire (2 ou anterior)",
+        ),
+        (
+            "/a.txt",
+            "text/plain",
+            "0:{\"password\":\"a1\"}\n",
+            "Next.js (App Router)",
+        ),
+        (
+            "/a/state.js",
+            "text/javascript",
+            "window.__NUXT__={password:\"a1\"};",
+            "Nuxt (payload em JavaScript)",
+        ),
+    ] {
+        let answer = examine(har(&[clean.clone(), entry(address, media_type, body)]).as_bytes());
+        assert_eq!(answer.code, Some(2), "{name}");
+        assert_eq!(
+            answer.messages,
+            format!(
+                "não lida: resposta 2, GET https://loja.exemplo{address}: \
+                 {name} ainda não é lido por esta versão\n"
+            )
+        );
+    }
+}
+
+#[test]
 fn a_file_that_does_not_open_as_a_navigation_says_why() {
     let whole = har(&[entry("/a", JSON, "{}"), entry("/b", JSON, "{}")]);
     let half = whole.rfind("status").unwrap();

@@ -92,7 +92,7 @@ Ela precisa responder a três pontos:
   três campos passa por Inertia, e os nomes de um `deferredProps` nele não são examinados.
 - **O resto do JSON de um HAR vai direto às regras,** sem `Payload`, com o mesmo limite de 10 MiB para cada resposta. Um
   formato que o programa conhece e não lê, como o `text/x-component` do Next.js, é reconhecido pelo tipo declarado, pelo
-  endereço ou pela forma, em `media_type.rs` e `response.rs`, e não pela marca.
+  endereço ou pela forma, em `media_type.rs` e `unread_answers.rs`, e não pela marca.
 - **`Unreadable` não guarda nenhum trecho da página,** e uma mensagem feita com ele não tem como citá-lo.
 - **O HTML é lido com a `html5gum`,** que só separa as tags: não traz outro pacote nem usa `unsafe`. **O JSON é lido com
   a `serde_json`,** que recusa 128 níveis ou mais. **O base64 do Livewire é lido com a `base64`,** sem as opções padrão:

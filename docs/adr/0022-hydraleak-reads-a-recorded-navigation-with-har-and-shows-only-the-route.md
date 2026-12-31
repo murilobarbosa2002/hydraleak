@@ -3,7 +3,8 @@
 ## Status
 
 Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto também numa resposta, que pode sair
-examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`.
+examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`. Por fim, no
+mesmo dia: um formato sem leitor é reconhecido também pela forma do corpo.
 
 ## Contexto
 
@@ -54,12 +55,14 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
 ### O que é examinado
 
 - **O começo do corpo decide antes do tipo declarado.** Imagem, fonte, áudio, vídeo, CSS e JavaScript nunca são
-  examinados.
+  examinados. De um JavaScript só o começo é olhado, para o payload do Nuxt 2 e a resposta do SolidStart saírem como não
+  lidos.
 - **O HTML e o JSON do Inertia e do Nuxt passam pelos leitores que já existem,** e o resto do JSON, só pelas regras.
 - **Um JSON guardado num texto é aberto,** como numa página
   ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto)).
   Se um deles não foi lido, a resposta sai como examinada em parte.
-- **Um formato conhecido e sem leitor sai como não lido, com o nome.** Lido como um JSON comum, ele passaria por limpo ou
+- **Um formato conhecido e sem leitor sai como não lido, com o nome.** Ele é reconhecido pelo tipo, pelo endereço ou
+  pela forma do corpo, porque o servidor pode declarar outro tipo. Lido como um JSON comum, ele passaria por limpo ou
   daria o achado errado ([os formatos](../framework-sources.md#o-que-o-navegador-busca-depois)).
 - **Uma tradução e um formulário recusado contam como texto de tela**
   ([quando](../framework-sources.md#um-texto-de-tela-numa-resposta)).
