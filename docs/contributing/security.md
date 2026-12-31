@@ -86,6 +86,10 @@ payload, o escape do caminho da chave, a troca do nome que é um dado e o teto d
   tem um limite de 10 MiB por página, e cada citação paga antes de ser lida: um payload de 2 MiB, em que a leitura de
   uma chave repetida não pagava, levou quase três minutos, em 2026-12-29. O limite é de cada página, e um HAR pode ter
   muitas: esse é um [ponto fraco conhecido](#pontos-fracos-conhecidos).
+- **Um texto dentro do outro não multiplica a memória.** Um JSON num texto é aberto com um limite de 10 MiB por página
+  ou por resposta, em `json_in_text.rs`, somando as camadas. Sem ele, um corpo de 2 MiB com 120 camadas usou 285 MiB num
+  protótipo, e com ele, 22. Em páginas de 7 a 9 MiB feitas para gastar, em 2026-12-31, o dado num texto levou até 2,1
+  segundos, numa, e usou até 737 MiB, noutra. O mesmo dado fora de um texto levou até 2,3 segundos e usou até 801 MiB.
 - **Uma busca para a frente não recomeça a cada tag.** Procurar o próximo `</svg>` a cada `<script>` levou 38 segundos
   numa página de 480 KB feita para isso, e 0,2 segundo com a posição guardada, medido em 2026-12-28. Quem procura guarda
   a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.

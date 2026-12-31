@@ -3,6 +3,7 @@ use std::iter;
 use serde_json::Value;
 
 use crate::extraction::{HIDDEN_NAME, Unreadable};
+use crate::json_in_text::{TextInside, TextOpener};
 use crate::visible_text::is_visible;
 
 pub(crate) const MOST_STEPS_IN_A_PATH: usize = 127;
@@ -16,6 +17,7 @@ enum Step<'a> {
 pub struct Place<'a, 's> {
     steps: &'s [Step<'a>],
     pub value: &'a Value,
+    pub inside: &'s TextInside,
 }
 
 impl<'a> Place<'a, '_> {
@@ -25,6 +27,10 @@ impl<'a> Place<'a, '_> {
             Step::Key { name, .. } => Some(name),
             Step::Item(_) => None,
         }
+    }
+
+    pub(crate) fn values(&self) -> impl Iterator<Item = &Value> {
+        iter::once(self.value).chain(self.inside.json())
     }
 
     #[must_use]
@@ -74,53 +80,68 @@ impl<'a> Place<'a, '_> {
     }
 }
 
-pub fn pick_from_places<'a, Found: IntoIterator>(
-    content: &'a Value,
-    mut pick: impl FnMut(&Place<'a, '_>) -> Found,
+pub fn pick_from_places<Found: IntoIterator>(
+    content: &Value,
+    texts: &mut TextOpener,
+    mut pick: impl FnMut(&Place) -> Found,
 ) -> Result<Vec<Found::Item>, Unreadable> {
     let mut picked = Vec::new();
-    visit_inside(content, &mut Vec::new(), &mut |place| {
-        picked.extend(pick(place));
-    })?;
+    let see = |place: &Place| picked.extend(pick(place));
+    Walk { texts, see }.visit_inside(content, &mut Vec::new())?;
     Ok(picked)
 }
 
-fn visit_inside<'a>(
-    value: &'a Value,
-    steps: &mut Vec<Step<'a>>,
-    see: &mut impl FnMut(&Place<'a, '_>),
-) -> Result<(), Unreadable> {
-    match value {
-        Value::Object(fields) => {
-            fields
-                .iter()
-                .enumerate()
-                .try_for_each(|(position, (name, value))| {
-                    visit(Step::Key { name, position }, value, steps, see)
-                })
-        }
-        Value::Array(items) => items
-            .iter()
-            .enumerate()
-            .try_for_each(|(item, value)| visit(Step::Item(item), value, steps, see)),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
-    }
+struct Walk<'t, See> {
+    texts: &'t mut TextOpener,
+    see: See,
 }
 
-fn visit<'a>(
-    step: Step<'a>,
-    value: &'a Value,
-    steps: &mut Vec<Step<'a>>,
-    see: &mut impl FnMut(&Place<'a, '_>),
-) -> Result<(), Unreadable> {
-    if steps.len() == MOST_STEPS_IN_A_PATH {
-        return Err(Unreadable::TooDeep);
+impl<See: FnMut(&Place)> Walk<'_, See> {
+    fn visit_inside<'a>(
+        &mut self,
+        value: &'a Value,
+        steps: &mut Vec<Step<'a>>,
+    ) -> Result<(), Unreadable> {
+        match value {
+            Value::Object(fields) => {
+                fields
+                    .iter()
+                    .enumerate()
+                    .try_for_each(|(position, (name, value))| {
+                        self.visit(Step::Key { name, position }, value, steps)
+                    })
+            }
+            Value::Array(items) => items
+                .iter()
+                .enumerate()
+                .try_for_each(|(item, value)| self.visit(Step::Item(item), value, steps)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+        }
     }
-    steps.push(step);
-    see(&Place { steps, value });
-    visit_inside(value, steps, see)?;
-    steps.pop();
-    Ok(())
+
+    fn visit<'a>(
+        &mut self,
+        step: Step<'a>,
+        value: &'a Value,
+        steps: &mut Vec<Step<'a>>,
+    ) -> Result<(), Unreadable> {
+        if steps.len() == MOST_STEPS_IN_A_PATH {
+            return Err(Unreadable::TooDeep);
+        }
+        steps.push(step);
+        let inside = self.texts.open(value, steps.len());
+        (self.see)(&Place {
+            steps,
+            value,
+            inside: &inside,
+        });
+        match &inside {
+            TextInside::Json(content) => self.visit_inside(content, &mut steps.clone())?,
+            TextInside::NoJson | TextInside::NotRead(_) => self.visit_inside(value, steps)?,
+        }
+        steps.pop();
+        Ok(())
+    }
 }
 
 fn is_plain_name(key: &str) -> bool {
@@ -153,7 +174,10 @@ mod tests {
     use super::*;
 
     fn paths_in(content: &Value) -> Vec<String> {
-        pick_from_places(content, |place| Some(place.path())).unwrap()
+        pick_from_places(content, &mut TextOpener::default(), |place| {
+            Some(place.path())
+        })
+        .unwrap()
     }
 
     fn key(name: &str) -> Step<'_> {
@@ -164,6 +188,7 @@ mod tests {
         Place {
             steps,
             value: &Value::Null,
+            inside: &TextInside::NoJson,
         }
         .path()
     }
@@ -213,7 +238,7 @@ mod tests {
     #[test]
     fn a_place_has_its_value_and_only_a_key_has_a_name() {
         let content = json!({"senha": ["a", "b"]});
-        let seen = pick_from_places(&content, |place| {
+        let seen = pick_from_places(&content, &mut TextOpener::default(), |place| {
             Some((place.key().map(str::to_owned), place.value.clone()))
         });
         assert_eq!(
@@ -229,7 +254,7 @@ mod tests {
     #[test]
     fn a_place_can_give_nothing_or_many() {
         let content = json!({"a": 2, "b": 0, "c": 1});
-        let picked = pick_from_places(&content, |place| {
+        let picked = pick_from_places(&content, &mut TextOpener::default(), |place| {
             let times = usize::try_from(place.value.as_u64().unwrap()).unwrap();
             vec![place.path(); times]
         });
@@ -354,6 +379,7 @@ mod tests {
             let place = Place {
                 steps: &steps,
                 value: &Value::Null,
+                inside: &TextInside::NoJson,
             };
             place.path_hiding(|depth, _| chosen[depth].1)
         };
@@ -377,8 +403,27 @@ mod tests {
         assert_eq!(paths_in(&lists_inside_lists(127)).len(), 127);
         for levels in [128, 5000] {
             let content = Value::Array(vec![json!("antes"), lists_inside_lists(levels - 1)]);
-            let picked = pick_from_places(&content, |place| Some(place.path()));
+            let picked = pick_from_places(&content, &mut TextOpener::default(), |place| {
+                Some(place.path())
+            });
             assert_eq!(picked, Err(Unreadable::TooDeep), "{levels}");
         }
+    }
+
+    #[test]
+    fn a_json_inside_a_text_goes_on_with_the_path_of_the_text() {
+        let twice = json!({"c": json!([{"d": 1}]).to_string()}).to_string();
+        let content = json!({"a": [twice], "e": "[1"});
+        assert_eq!(
+            paths_in(&content),
+            ["a", "a[0]", "a[0].c", "a[0].c[0]", "a[0].c[0].d", "e"]
+        );
+    }
+
+    #[test]
+    fn a_json_too_deep_inside_a_text_does_not_hide_the_rest() {
+        let deep = lists_inside_lists(126).to_string();
+        let content = json!({"a": {"b": deep}, "c": 1});
+        assert_eq!(paths_in(&content), ["a", "a.b", "c"]);
     }
 }

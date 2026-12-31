@@ -190,6 +190,9 @@ usar a opção de regras próprias (planejada), com o arquivo fora do repositór
 O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, que ficam em outros projetos e ainda não
 existem. Quando existirem:
 
+- **O arquivo não diz tudo o que o programa faz.** Quem o ler precisa também abrir os textos que são um JSON, calar o
+  que não entrega nada e reconhecer um texto de tela
+  ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome)).
 - **Acrescentar uma regra** não quebra a leitura do arquivo em nenhum dos dois, se ela usa os campos e as construções de
   expressão regular que já estão no formato. Em Java, ela ainda pode ficar lenta num texto hostil, como a
   `two-factor-value` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).

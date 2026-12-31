@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-30).
+Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto também numa resposta, que pode sair
+examinada em parte.
 
 ## Contexto
 
@@ -55,6 +56,9 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
 - **O começo do corpo decide antes do tipo declarado.** Imagem, fonte, áudio, vídeo, CSS e JavaScript nunca são
   examinados.
 - **O HTML e o JSON do Inertia e do Nuxt passam pelos leitores que já existem,** e o resto do JSON, só pelas regras.
+- **Um JSON guardado num texto é aberto,** como numa página
+  ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto)).
+  Se um deles não foi lido, a resposta sai como examinada em parte.
 - **Um formato conhecido e sem leitor sai como não lido, com o nome.** Lido como um JSON comum, ele passaria por limpo ou
   daria o achado errado ([os formatos](../framework-sources.md#o-que-o-navegador-busca-depois)).
 - **Uma tradução e um formulário recusado contam como texto de tela**

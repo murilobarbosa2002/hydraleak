@@ -5,6 +5,7 @@ use serde::de::IgnoredAny;
 use serde_json::{Map, Value};
 
 use crate::extraction::Unreadable;
+use crate::json_in_text::count_levels;
 use crate::json_reader::LARGEST_PAYLOADS_OF_A_FRAMEWORK;
 use crate::places::MOST_STEPS_IN_A_PATH;
 
@@ -448,14 +449,6 @@ impl<'a> Walk<'a, '_> {
     }
 }
 
-fn count_levels(value: &Value) -> usize {
-    match value {
-        Value::Array(items) => 1 + items.iter().map(count_levels).max().unwrap_or(0),
-        Value::Object(fields) => 1 + fields.values().map(count_levels).max().unwrap_or(0),
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => 0,
-    }
-}
-
 fn assemble(root: Child, parts: Vec<Part>) -> Value {
     let mut built = vec![Value::Null; parts.len()];
     let finish = |child, built: &mut Vec<Value>| match child {
@@ -482,6 +475,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::json_in_text::TextOpener;
     use crate::places::pick_from_places;
 
     const TEXTS_WITH_JSON: &[TextWithJson] = &[
@@ -520,7 +514,10 @@ mod tests {
     }
 
     fn paths_in(content: &Value) -> Vec<String> {
-        pick_from_places(content, |place| Some(place.path())).unwrap()
+        pick_from_places(content, &mut TextOpener::default(), |place| {
+            Some(place.path())
+        })
+        .unwrap()
     }
 
     fn lists_in_a_row(size: usize) -> Value {

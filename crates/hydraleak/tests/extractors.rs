@@ -5,6 +5,7 @@ use std::path::Path;
 use hydraleak::extraction::Extraction;
 use hydraleak::findings::PageSearch;
 use hydraleak::framework::Framework;
+use hydraleak::json_in_text::TextOpener;
 use hydraleak::places::pick_from_places;
 use hydraleak::rules::Rules;
 use serde_json::json;
@@ -62,7 +63,7 @@ fn read_paths_of_the_props(framework: Framework, page: &str) -> Vec<String> {
         panic!("a página não foi reconhecida");
     };
     let content = &readings[0].as_ref().unwrap().content;
-    pick_from_places(content, |place| {
+    pick_from_places(content, &mut TextOpener::default(), |place| {
         Some(place.path()).filter(|path| path.starts_with("props."))
     })
     .unwrap()

@@ -13,6 +13,7 @@ use crate::framework::Framework;
 use crate::har::{Body, Response};
 use crate::html_pieces::starts_as_a_page;
 use crate::inertia;
+use crate::json_in_text::ClosedTexts;
 use crate::json_reader::JsonReader;
 use crate::later_data::{FoundIn, LaterData};
 use crate::livewire;
@@ -31,7 +32,10 @@ const ERROR_THAT_PROVES_NOTHING: &str = "net::ERR_ABORTED";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ResponseExamination<'r> {
-    Json(Result<Vec<Finding<'r>>, Unreadable>),
+    Json {
+        found: Result<Vec<Finding<'r>>, Unreadable>,
+        closed_texts: ClosedTexts,
+    },
     Framework(FrameworkInPage<'r>),
     Html(Examination<'r>),
     NotRead(NotRead),
@@ -41,7 +45,10 @@ pub enum ResponseExamination<'r> {
 
 impl<'r> ResponseExamination<'r> {
     pub fn forget_the_findings(&mut self) {
-        if let Self::Json(Ok(found)) = self {
+        if let Self::Json {
+            found: Ok(found), ..
+        } = self
+        {
             *found = Vec::new();
         }
         for examined in self.frameworks_mut() {
@@ -59,7 +66,7 @@ impl<'r> ResponseExamination<'r> {
                 | Examination::LooksCut
                 | Examination::UnknownFramework,
             )
-            | Self::Json(_)
+            | Self::Json { .. }
             | Self::NotRead(_)
             | Self::NotExamined(_)
             | Self::Nothing => &[],
@@ -76,7 +83,7 @@ impl<'r> ResponseExamination<'r> {
                 | Examination::LooksCut
                 | Examination::UnknownFramework,
             )
-            | Self::Json(_)
+            | Self::Json { .. }
             | Self::NotRead(_)
             | Self::NotExamined(_)
             | Self::Nothing => &mut [],
@@ -245,7 +252,12 @@ fn examine_json<'r>(
 ) -> ResponseExamination<'r> {
     let content = match content {
         Ok(content) => content,
-        Err(reason) => return ResponseExamination::Json(Err(reason)),
+        Err(reason) => {
+            return ResponseExamination::Json {
+                found: Err(reason),
+                closed_texts: ClosedTexts::default(),
+            };
+        }
     };
     if livewire::is_an_update(&content) {
         return ResponseExamination::NotRead(NotRead::Format(UnreadFormat::LivewireUpdate));
@@ -261,7 +273,10 @@ fn examine_json<'r>(
         (Framework::Nuxt, nuxt::read_file(content))
     } else {
         let on_the_screen = find_text_of_the_screen(response, &content);
-        return ResponseExamination::Json(search.find_in_an_answer(&content, on_the_screen));
+        return ResponseExamination::Json {
+            found: search.find_in_an_answer(&content, on_the_screen),
+            closed_texts: search.take_the_closed_texts(),
+        };
     };
     let see: SeePayload = &mut |framework, payload| {
         later.see(response, FoundIn::AnAnswer, framework, payload);
@@ -281,12 +296,15 @@ fn examine_loose_text<'r>(text: &str, rules: &'r Rules) -> Option<ResponseExamin
         return None;
     }
     let quoted = serde_json::from_str::<String>(text).ok();
-    let text = quoted.as_deref().unwrap_or(text);
-    let found = PageSearch::new(rules).find_in(&Value::from(text), &[]);
-    found
-        .as_ref()
-        .is_ok_and(|found| !found.is_empty())
-        .then_some(ResponseExamination::Json(found))
+    let mut search = PageSearch::new(rules);
+    let found = search.find_in(&Value::from(quoted.as_deref().unwrap_or(text)), &[]);
+    let closed_texts = search.take_the_closed_texts();
+    let has_a_finding = found.as_ref().is_ok_and(|found| !found.is_empty());
+    let has_a_closed_json = text.starts_with('"') && closed_texts.count > 0;
+    (has_a_finding || has_a_closed_json).then_some(ResponseExamination::Json {
+        found,
+        closed_texts,
+    })
 }
 
 #[cfg(test)]
@@ -352,8 +370,12 @@ mod tests {
             }
         };
         match examine(response, &rules) {
-            ResponseExamination::Json(Ok(found)) => format!("json, {}", count(&found)),
-            ResponseExamination::Json(Err(reason)) => format!("json, {reason:?}"),
+            ResponseExamination::Json {
+                found: Ok(found), ..
+            } => format!("json, {}", count(&found)),
+            ResponseExamination::Json {
+                found: Err(reason), ..
+            } => format!("json, {reason:?}"),
             ResponseExamination::Framework(examined) => {
                 let id = examined.framework.id();
                 let read: Result<Vec<_>, _> = examined.payloads.into_iter().collect();
@@ -752,7 +774,7 @@ mod tests {
             let mut examination = examine(&response(media_type, body), &rules);
             examination.forget_the_findings();
             let payloads = match examination {
-                ResponseExamination::Json(found) => vec![found],
+                ResponseExamination::Json { found, .. } => vec![found],
                 ResponseExamination::Framework(examined) => examined.payloads,
                 ResponseExamination::Html(Examination::Recognized { mut read, .. }) => {
                     read.remove(0).payloads

@@ -19,6 +19,7 @@ pub mod har;
 mod html_pieces;
 mod inertia;
 mod javascript_literal;
+pub mod json_in_text;
 mod json_reader;
 mod key_words;
 pub mod later_data;

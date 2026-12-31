@@ -19,7 +19,7 @@ separar            biblioteca   só com --har: as respostas do arquivo, uma por 
 reconhecer         biblioteca   que framework gerou a página, pelo HTML. Numa resposta, antes, se ela é uma página,
                                 um JSON, um formato sem leitor ou um tipo que não é examinado
 extrair            biblioteca   o payload, no formato daquele framework. Um JSON comum é o próprio payload
-percorrer          biblioteca   cada chave e cada item de lista, com o caminho dela
+percorrer          biblioteca   cada chave e cada item de lista, com o caminho dela, também num texto que é um JSON
 aplicar as regras  biblioteca   em cada chave e valor, inclusive os aninhados
 relatar            programa     texto ou JSONL: página, framework, caminho da chave, regra e severidade.
                                 Com --har, também o método, a rota e a posição da resposta.
@@ -71,6 +71,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Como o JSON que o Inertia ou o Nuxt busca depois é reconhecido e lido | `src/inertia.rs`: `is_a_page_object` e `read_payload`. `src/nuxt.rs`: `is_a_file_of_the_data` e `read_file`. Quem os chama é `examine_json`, em `src/response.rs` |
 | Quando uma resposta conta como texto de tela, por ser uma tradução ou um formulário recusado | `src/text_of_the_screen.rs`: `find_text_of_the_screen` |
 | O que o tipo declarado de uma resposta quer dizer, que formato conhecido ainda não tem leitor, ou o nome de um tipo na conta do que não foi examinado | `src/media_type.rs`: `MediaType::of`, `UnreadFormat` e `Kind`. O `update` do Livewire é reconhecido pelo corpo: `is_an_update`, em `src/livewire.rs`. A resposta de uma ação ou de uma função remota do SvelteKit também: `is_an_answer_with_data`, em `src/sveltekit.rs`, com `is_a_list_of_positions`, em `src/devalue.rs` |
+| Que textos são abertos por serem um JSON, o limite deles ou quando um que não foi lido é dito | `src/json_in_text.rs`: `TextOpener` e `ClosedTexts`. Quem os abre no caminho é `pick_from_places`, em `src/places.rs` |
 | Que lugares do payload são olhados, como o caminho de cada um é escrito ou até que profundidade | `src/places.rs`: `pick_from_places` e `Place::path_hiding`. `Place::path` escreve todos os nomes, e só os testes o usam. O que está na raiz, sem nenhuma chave, é olhado por `PageSearch`, em `src/findings.rs` ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md)) |
 | Como os bytes de uma página viram texto, ou quando ela conta como vazia, ilegível ou cortada | `src/examination.rs`: `examine_page` |
 | Quando uma página conta como lida, em parte, não lida ou sem framework conhecido, e por que motivos | `src/outcome.rs`: `Outcome::of`. Uma resposta de um HAR passa antes por `Verdict::of`, que separa as que não contam |

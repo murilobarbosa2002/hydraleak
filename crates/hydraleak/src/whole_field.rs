@@ -9,6 +9,16 @@ pub fn has_a_whole_field(broken_json: &str) -> bool {
     whole_fields > 0
 }
 
+pub fn ends_in_the_middle(broken_json: &str) -> bool {
+    let mut json = serde_json::Deserializer::from_str(broken_json);
+    let of_the_values = Walk(&mut 0).deserialize(&mut json);
+    let of_the_signs = serde_json::from_str::<IgnoredAny>(broken_json);
+    [of_the_values.err(), of_the_signs.err()]
+        .into_iter()
+        .flatten()
+        .any(|error| error.is_eof())
+}
+
 struct Walk<'w>(&'w mut usize);
 
 impl<'de> DeserializeSeed<'de> for Walk<'_> {
@@ -105,5 +115,19 @@ mod tests {
         assert!(!has_a_whole_field(&nested));
         let wide = format!("[{}x", "[],".repeat(1024 * 1024));
         assert!(!has_a_whole_field(&wide));
+    }
+
+    #[test]
+    fn a_json_that_ends_inside_a_value_or_a_number_ends_in_the_middle() {
+        for (json, is_cut) in [
+            (r#"{"a":"b"#, true),
+            (r#"{"a":12."#, true),
+            ("[1,-", true),
+            (r#"{"a":"\ud83d","b":"#, true),
+            (r#"{"a":1}"#, false),
+            (r#"{"a":x"#, false),
+        ] {
+            assert_eq!(ends_in_the_middle(json), is_cut, "{json}");
+        }
     }
 }

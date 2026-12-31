@@ -205,7 +205,7 @@ script, decida pelo código de saída ou pelo `jsonl`, e não pelo texto da mens
 | --- | --- |
 | Uso errado, sempre com `erro:` na frente | Existe |
 | `erro: o resultado não pôde ser escrito`, como num disco cheio | Existe |
-| `examinada em parte:`, com o arquivo ou a resposta, e o motivo: o nome ou o endereço dos dados que faltam, ou o aviso de que a página parece cortada | Existe |
+| `examinada em parte:`, com o arquivo ou a resposta, e o motivo: o nome ou o endereço dos dados que faltam, o caminho de um texto com um JSON que não foi lido, ou o aviso de que a página parece cortada | Existe |
 | A lista de [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do `wordlists-pt-br`, que serve ao framework reconhecido | Decidido, sem código. O texto está em aberto |
 | `não lida:`, com o arquivo ou a resposta, e o motivo | Existe |
 | `sem framework conhecido:`, com o arquivo ou a resposta | Existe |
@@ -226,6 +226,7 @@ examinada em parte: painel.html: o Livewire busca depois: lazy-orders
 examinada em parte: pedido.html: o Next.js (Pages Router) busca depois: pageProps
 examinada em parte: catalogo.html: o Nuxt busca depois: /catalogo/_payload.json
 examinada em parte: loja.html: a página parece cortada, porque não tem </html>
+examinada em parte: perfil.html: o Inertia guarda em props.user.meta um JSON que não foi lido (cortado)
 sem framework conhecido: sobre.html
 ```
 
@@ -242,6 +243,7 @@ não lida: resposta 7, GET https://loja.exemplo/painel: Next.js (App Router) ain
 não lida: resposta 8, GET https://loja.exemplo/livewire/update: o update do Livewire ainda não é lido por esta versão
 não lida: resposta 9, GET https://loja.exemplo/v1/linhas: o JSON por linha ainda não é lido por esta versão
 sem framework conhecido: resposta 11, GET https://loja.exemplo/ajuda
+examinada em parte: resposta 12, GET https://loja.exemplo/v1/clientes: a resposta guarda em data[0].meta e em mais 4 textos um JSON que não foi lido (cortado)
 não lida: resposta 1, GET https://api.loja.exemplo/v1/pedidos: o corpo se perdeu, e o arquivo mostra que havia um
 examinada em parte: resposta 10, GET https://loja.exemplo/pedidos/…: o Inertia busca depois: total
 ```

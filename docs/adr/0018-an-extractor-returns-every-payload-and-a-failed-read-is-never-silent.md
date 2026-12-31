@@ -11,7 +11,8 @@ antes do fim do desenho. Emendado (2026-12-29): o Livewire tem um payload por co
 a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com a lista dele desfeita, os limites dela
 e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
 Emendado (2026-12-30): o JSON que o Inertia e o Nuxt buscam depois, numa navegação gravada, passa pelo leitor de cada
-um, e dos cabeçalhos só se lê o `Content-Length`.
+um, e dos cabeçalhos só se lê o `Content-Length`. Emendado (2026-12-31): um JSON guardado num texto é aberto, e o que
+não foi aberto deixa a página examinada em parte.
 
 ## Contexto
 
@@ -106,6 +107,28 @@ Os cabeçalhos da resposta não entram num extrator: nenhum framework lido até 
 os tem. O primeiro que precisar muda a interface. Um HAR os traz, e `har.rs` só lê o valor do `Content-Length`, que
 mostra um corpo que se perdeu ou veio cortado. O `X-Inertia`, com que o cliente do Inertia confere a resposta, fica de
 fora.
+
+### Um JSON guardado num texto
+
+- **Um texto que é, inteiro, um objeto ou uma lista em JSON é aberto,** e o que está nele é percorrido como o resto.
+  Vale para um JSON dentro de outro e para um que foi codificado duas vezes, com aspas em volta. Muitos programas
+  guardam dados assim, como o urql no HTML do Next.js ([quem
+  escreve](../framework-sources.md#um-json-dentro-de-um-texto)), e sem isso a senha que está ali passa por um texto só.
+- **O JSON que não foi lido é dito.** A página ou a resposta sai como examinada em parte, com o caminho do primeiro
+  texto, quantos são e o motivo: cortado, JSON inválido, grande demais ou aninhado demais. Os achados do resto saem. O
+  outro caminho era só documentar, e uma senha num texto cortado passaria sem aviso.
+- **Um texto cortado conta se acaba no meio de um JSON e já tem um texto ou o nome de um campo,** e um JSON com um erro,
+  se já tem um campo inteiro antes dele. A do erro é quase a mesma do corpo de uma resposta que o servidor não chama de
+  JSON: ali, um JSON inteiro com outro texto depois também conta. A do corte é mais estreita: num corpo, todo corte
+  conta. Sem isso, `{nome}`, `[FedEx] entrega` e um pedaço de código, como `[{`, deixariam a página em parte à toa. Em
+  8.687 exemplos públicos de contratos de API, 5 passaram a sair em parte: um cortado e quatro com um erro no JSON.
+- **O que passa sem aviso:** um JSON com outro texto em volta, uma linha de JSON embaixo da outra, um JSON com um erro
+  antes de acabar o primeiro campo, como `{"nota": NaN, "password": "a1"}`, e uma lista sem nenhum campo que tem um
+  erro, como `["ana@loja.exemplo",]`.
+- **O limite é de 10 MiB de textos abertos por página ou por resposta,** somando as camadas. Sem ele, um corpo de 2 MiB
+  com 120 textos, um dentro do outro, usou 285 MiB de memória num protótipo. Com ele, usa 22 MiB.
+- **O que se perde:** uma página com uma coluna cortada pelo banco nunca sai com o código 0, e um exemplo de código numa
+  página de documentação, com `"password": "123"` num JSON, vira um achado `high`.
 
 ### O payload do Nuxt
 

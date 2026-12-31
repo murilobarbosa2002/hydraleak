@@ -219,6 +219,21 @@ Depois da primeira página, ao navegar ou ao chamar uma ação, alguns framework
 - **O que engana essa conferência** é uma lista de outra API em que todo valor dentro de um objeto ou de uma lista é um número que serve de posição, e nenhum item fica sem ser citado, como `[{"id":0}]` ou `[{"id":1},"ana"]`. Engana também uma lista com metade de um emoji, que não pode ser lida para conferir. As duas saem como não lidas, com o nome do SvelteKit.
 - **O que passa sem ser reconhecido:** até o `devalue` 5.6.4, um número posto num `new Number()` é gravado sem posição, e a lista que o tem é tomada por um JSON comum. Visto com o pacote, nas 28 versões da 4.2.0 à 5.9.4 que foram rodadas.
 
+### Um JSON dentro de um texto
+
+Alguns programas guardam um JSON como texto dentro de outro. O `hydraleak` [abre esses textos](reference/how-it-works.md#um-json-guardado-num-texto), e estes são alguns dos casos. Lidos no código ou na documentação em 2026-12-31, e não num lab:
+
+| Quem escreve | Onde fica | Fonte |
+| --- | --- | --- |
+| urql, no servidor | No `data` de cada consulta, dentro do `urqlState`. No Next.js com Pages Router, ele vai em `pageProps` | [`ssr.ts`](https://github.com/urql-graphql/urql/blob/e8c80b4609f30e74f32cb312cace691f3336f53b/packages/core/src/exchanges/ssr.ts#L115-L121), do `@urql/core` 6.0.4, e [`with-urql-client.ts`](https://github.com/urql-graphql/urql/blob/50a190abedac6e6fa5ec6ddec1025d4a8c41e9b0/packages/next-urql/src/with-urql-client.ts#L191), do `next-urql` 5.0.2 |
+| ASP.NET, num método que devolve um texto já em JSON | No `d` da resposta | [`RestHandler.cs`](https://github.com/microsoft/referencesource/blob/ec9fa9ae770d522a5b5f0607898044b7478574a3/System.Web.Extensions/Script/Services/RestHandler.cs#L165-L172) |
+| Shopify, nos metafields | No `value`, que é sempre um texto. Nos tipos `json` e de lista, o texto é um JSON | [`Metafield`](https://shopify.dev/docs/api/storefront/latest/objects/Metafield) |
+| Pusher, na autorização de um canal de presença, que o Laravel também usa | Em `channel_data`, com os dados do usuário | [`Pusher.php`](https://github.com/pusher/pusher-http-php/blob/058d8464246118110a341fc2e6e70c7c8b6a7f2c/src/Pusher.php#L907-L950) |
+| Nuxt, num componente de servidor e no erro do Nuxt 3 | Nas propriedades do componente e em `error.data` ([como](#nuxt)) | [`devalue.rs`](../crates/hydraleak/src/devalue.rs), que os abre no extrator |
+
+- **O Laravel manda uma coluna JSON sem `cast` como o banco a entregou** ([`HasAttributes.php`](https://github.com/laravel/framework/blob/695d9d48b17aca2eb2830e51bb21ec864c70a085/src/Illuminate/Database/Eloquent/Concerns/HasAttributes.php#L344-L346)). Que o banco a entrega como texto não foi conferido.
+- **Um texto do `devalue` não é um JSON comum,** porque os números nele são posições. O do SvelteKit é reconhecido antes, e a resposta sai como não lida. Numa lista dessas de outro programa, a posição é tomada pelo valor: uma senha na posição 1 passa calada, uma vazia pode dar um `high` falso, e o caminho sai errado.
+
 ### Um texto de tela numa resposta
 
 Um arquivo de tradução e um erro de formulário têm `password` como chave e uma frase como valor. A biblioteca os conta como [texto de tela](reference/rules.md#as-regras-de-hoje) em dois casos:

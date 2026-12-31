@@ -6,6 +6,8 @@ use std::slice;
 use hydraleak::examination::{Examination, FrameworkInPage, LARGEST_PAGE_IN_MEBIBYTES};
 use hydraleak::extraction::{HIDDEN_NAME, Unreadable};
 use hydraleak::findings::{Finding, PATH_OF_THE_ROOT};
+use hydraleak::framework::Framework;
+use hydraleak::json_in_text::ClosedTexts;
 use hydraleak::media_type::{Kind, UnreadFormat};
 use hydraleak::outcome::{Outcome, Reason, Status};
 use hydraleak::response::ResponseExamination;
@@ -97,7 +99,7 @@ impl<W: Write> Report<W> {
         examination: &ResponseExamination,
     ) -> io::Result<()> {
         match examination {
-            ResponseExamination::Json(found) => {
+            ResponseExamination::Json { found, .. } => {
                 let json = Origin {
                     name: "JSON",
                     id: ID_OF_A_JSON,
@@ -310,7 +312,7 @@ impl<W: Write> Report<W> {
         framework: &str,
         finding: &Finding,
     ) -> io::Result<()> {
-        let path = show_path(finding);
+        let path = show_path(finding.path.as_deref());
         let rule = finding.rule.id.as_str();
         let write = || {
             format!(
@@ -370,8 +372,8 @@ fn say(source: &Source, status: Status, reasons: &[String]) {
     say_if_someone_listens(&parts.join(": "));
 }
 
-fn show_path<'f>(finding: &'f Finding) -> &'f str {
-    match finding.path.as_deref() {
+fn show_path(path: Option<&str>) -> &str {
+    match path {
         None => "(caminho omitido)",
         Some(PATH_OF_THE_ROOT) => "(raiz)",
         Some(path) => path,
@@ -417,6 +419,9 @@ fn describe_reason(reason: &Reason, source: &Source) -> String {
             show_names(names)
         ),
         Reason::MissingEnd => LOOKS_CUT.to_owned(),
+        Reason::JsonInTextNotRead(framework, closed_texts) => {
+            describe_closed_texts(*framework, closed_texts)
+        }
         Reason::JsonNotRead(failure) => format!("o JSON não foi lido ({})", describe(*failure)),
         Reason::BodyLost => "o corpo se perdeu, e o arquivo mostra que havia um".to_owned(),
         Reason::BodyTooLarge => format!("o corpo passa de {LARGEST_PAGE_IN_MEBIBYTES} MiB"),
@@ -458,6 +463,27 @@ fn describe_failures(examined: &FrameworkInPage) -> String {
             "foram lidos"
         },
         reasons.join(", "),
+    )
+}
+
+fn describe_closed_texts(framework: Option<Framework>, closed_texts: &ClosedTexts) -> String {
+    let who = framework.map_or("a resposta".to_owned(), |framework| {
+        format!("o {}", framework.name())
+    });
+    let others = match closed_texts.count - 1 {
+        0 => String::new(),
+        others => format!(" e em mais {}", count(others, "texto", "textos")),
+    };
+    let failures: Vec<_> = closed_texts
+        .failures
+        .iter()
+        .copied()
+        .map(describe)
+        .collect();
+    format!(
+        "{who} guarda em {}{others} um JSON que não foi lido ({})",
+        show_path(closed_texts.first.as_deref()),
+        failures.join(", "),
     )
 }
 
@@ -513,7 +539,6 @@ mod tests {
     use hydraleak::examination::EndOfThePage;
     use hydraleak::extraction::LeftOut;
     use hydraleak::findings::PageSearch;
-    use hydraleak::framework::Framework;
     use serde_json::json;
 
     use super::*;
@@ -526,6 +551,7 @@ mod tests {
                 framework: Framework::Inertia,
                 payloads: vec![found],
                 left_out: LeftOut::default(),
+                closed_texts: ClosedTexts::default(),
             }],
             unread: Vec::new(),
             end: EndOfThePage::Found,

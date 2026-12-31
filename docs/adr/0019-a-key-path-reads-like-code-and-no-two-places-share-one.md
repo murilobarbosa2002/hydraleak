@@ -6,7 +6,8 @@ Aceito (2026-12-27). Emendado (2026-12-28): o teto dos caminhos e o número do p
 (2026-12-29): no Livewire, o caminho é o do dado. No mesmo dia: no Nuxt também. Emendado (2026-12-30): um nome que é,
 ele mesmo, um dado sai como a posição da chave. No mesmo dia: as regras que olham o valor comparam o nome também como
 veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem um caminho vazio. Por fim, no mesmo dia:
-com o `--har`, uma linha do `text` pode valer por vários lugares, e de um endereço só sai a rota.
+com o `--har`, uma linha do `text` pode valer por vários lugares, e de um endereço só sai a rota. Emendado (2026-12-31):
+o caminho segue por dentro de um texto que é um JSON, sem marca.
 
 ## Contexto
 
@@ -36,6 +37,11 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   `text`. No `jsonl`, `null` já quer dizer que o caminho foi omitido. Só um JSON que é um texto ou uma lista com um
   texto tem um dado assim. Nenhuma página lida hoje tem essa forma, e uma resposta de uma navegação gravada pode ter,
   como a que é só um token. Uma chave de nome vazio continua a sair como `[""]`.
+- **Num texto que é um JSON, o caminho segue por dentro dele, sem marca:** `data[0].meta.password`, em que `meta` é um
+  texto. Um valor é um texto ou um objeto, e não os dois, então dois lugares continuam sem ter o mesmo caminho. O outro
+  caminho era marcar a passagem, como `JSON.parse(data[0].meta).password`. Ele avisa quem vai abrir o JSON, e quebra
+  quem filtra o resultado pelo começo do caminho. O que se perde: no `jq`, é preciso um `fromjson` ali ([como
+  fazer](../reference/output.md#como-achar-a-resposta)).
 - **No Livewire, o caminho é o do dado, e não o do JSON cru:** `data.user.password`, e não `data.user[0].password`. Ele
   escreve cada array como um par, e o `[0]` de cada nível não diz nada a quem lê o código do componente. O que se perde:
   quem abre o JSON com o `jq` precisa pôr o `[0]` de volta, ou o `[1]` na chave de um model.
@@ -74,7 +80,8 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **`pick_from_places`, em `places.rs`, percorre o payload inteiro** e entrega cada chave e cada item de lista,
   inclusive os que são um objeto ou uma lista. O caminho só é escrito quando alguém o pede.
 - **Um caminho tem no máximo 127 passos,** o máximo que a `serde_json` lê. Acima disso, a função devolve a falha
-  `TooDeep`, sem nenhum resultado parcial.
+  `TooDeep`, sem nenhum resultado parcial. Dentro de um texto que é um JSON, os passos continuam a conta, e um que
+  passaria do limite não é aberto: só ele conta como não lido.
 
 ## Consequências
 
