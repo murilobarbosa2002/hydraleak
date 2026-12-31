@@ -22,7 +22,7 @@ pub fn find_text_of_the_screen(response: &Response, content: &Value) -> OnTheScr
         .status
         .is_some_and(|status| STATUSES_OF_A_REFUSED_FORM.contains(&status));
     if was_refused {
-        OnTheScreen::FirstLevel
+        OnTheScreen::MessagesOfAForm
     } else if has_only_texts(content) && holds_translations(response.path()) {
         OnTheScreen::Everything
     } else {

@@ -22,7 +22,7 @@ enum Surroundings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OnTheScreen {
     Nothing,
-    FirstLevel,
+    MessagesOfAForm,
     Everything,
 }
 
@@ -83,7 +83,7 @@ impl<'r> PageSearch<'r> {
         on_the_screen: OnTheScreen,
     ) -> Result<Vec<Finding<'r>>, Unreadable> {
         let around_the_root = match on_the_screen {
-            OnTheScreen::Nothing | OnTheScreen::FirstLevel => Surroundings::Data,
+            OnTheScreen::Nothing | OnTheScreen::MessagesOfAForm => Surroundings::Data,
             OnTheScreen::Everything => Surroundings::TextOfTheScreen,
         };
         let rules = self.rules;
@@ -106,11 +106,16 @@ impl<'r> PageSearch<'r> {
                 around_the_key
             };
             seen_steps.push(SeenStep::inside(around_what_is_inside));
-            let around = match (on_the_screen, place.depth()) {
-                (OnTheScreen::FirstLevel, 1) => Surroundings::TextOfTheScreen,
-                (OnTheScreen::Nothing | OnTheScreen::FirstLevel | OnTheScreen::Everything, _) => {
-                    around_what_is_inside
+            let is_a_message = match on_the_screen {
+                OnTheScreen::Nothing | OnTheScreen::Everything => false,
+                OnTheScreen::MessagesOfAForm => {
+                    place.depth() == 1 || is_a_list_of_texts(place.value)
                 }
+            };
+            let around = if is_a_message {
+                Surroundings::TextOfTheScreen
+            } else {
+                around_what_is_inside
             };
             let decoded_key = decode_percents(key);
             let ways_to_read_the_key = [Some(key), decoded_key.as_deref()];
@@ -189,6 +194,12 @@ fn holds_shape(value: &Value, around: Surroundings, shape: &ValueShape) -> bool 
             .as_str()
             .is_some_and(|text| has_shape(text, around, shape))
     })
+}
+
+fn is_a_list_of_texts(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|items| items.iter().all(Value::is_string))
 }
 
 fn has_shape(text: &str, around: Surroundings, shape: &ValueShape) -> bool {

@@ -829,7 +829,7 @@ mod tests {
     }
 
     #[test]
-    fn the_first_level_of_a_refused_form_is_text_of_the_screen() {
+    fn the_messages_of_a_refused_form_are_text_of_the_screen() {
         let of = |status, body| {
             describe(&Response {
                 status: Some(status),
@@ -867,6 +867,32 @@ mod tests {
                 "password=conta[0].password",
                 "password=conta[0].password",
             ),
+            (
+                r#"{"conta":{"password":["Obrigatório"],"email":["ana@loja.exemplo"]}}"#,
+                "limpo",
+                "email-value=conta.email password=conta.password",
+            ),
+            (
+                r#"[{},{"password":["Obrigatório"]}]"#,
+                "limpo",
+                "password=[1].password",
+            ),
+            (
+                r#"{"conta":{"password":["inventada-1"]}}"#,
+                "password=conta.password",
+                "password=conta.password",
+            ),
+            (
+                r#"{"conta":{"password":["flamengo",null]}}"#,
+                "password=conta.password",
+                "password=conta.password",
+            ),
+            (
+                r#"{"conta":{"password":[["flamengo"]]}}"#,
+                "password=conta.password",
+                "password=conta.password",
+            ),
+            (r#"["ana@loja.exemplo"]"#, "email-value=", "email-value="),
             (
                 r#"[{"password":"flamengo"}]"#,
                 "password=[0].password",
