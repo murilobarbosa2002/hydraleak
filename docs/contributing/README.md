@@ -17,7 +17,7 @@ para quem chega, e o registro de cada mudança fica em [`docs/releases`](../rele
 | [Testes](testing.md) | O que testar, em que nível, como saber se um teste vale a pena e como refatorar com segurança |
 | [Segurança](security.md) | Em quem confiar, comandos, caminhos, rede, segredos e dependências |
 | [Extratores e regras](extractors-and-rules.md) | Como entra um framework, como entra uma regra, os testes de cada um e o que nunca entra |
-| [Privacidade](privacy.md) | O que a ferramenta acha, o HTML salvo, dado pessoal e de cliente, e o que fazer se vazar |
+| [Privacidade](privacy.md) | O que a ferramenta acha, o HTML salvo, o arquivo HAR, dado pessoal e de cliente, e o que fazer se vazar |
 | [CI](ci.md) | O que cada job roda, o equivalente local e as armadilhas conhecidas |
 
 O porquê das escolhas maiores está nos [ADRs](../adr/README.md).

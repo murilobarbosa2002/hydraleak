@@ -130,10 +130,11 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   máximo 300 mil anotações, que dão para ao menos 100 mil respostas. A partir daí, um corpo perdido conta como perdido
   na hora.
 - **Uma página que espera dados também espera o fim do arquivo.** O que ela guarda até lá, os nomes, os endereços e um
-  tanto fixo por página, tem um teto de 16 MiB para o arquivo todo, em `later_data.rs`, e cada lugar traz no máximo 100
-  nomes. Passando disso, a página sai na hora, em parte. Os achados não ficam com ela: no `jsonl` já saíram, e no `text`
-  esperam em `joined_lines.rs`. Medido em 2026-12-30 com arquivos feitos para gastar isso: de 14 a 100 MiB, levaram de 4
-  a 79 segundos, com até 66 MiB de memória.
+  tanto fixo por página, tem um teto de 16 MiB para o arquivo todo, em `later_data.rs`. Passando dele, a página sai na
+  hora, em parte. Cada lugar traz no máximo 100 nomes: acima disso, a página sai no fim, em parte, mesmo que os dados
+  tenham vindo. Os achados não ficam com ela: no `jsonl` já saíram, e no `text` esperam em `joined_lines.rs`. Medido em
+  2026-12-30 com arquivos feitos para gastar isso: de 14 a 100 MiB, levaram de 4 a 79 segundos, com até 66 MiB de
+  memória.
 - **As linhas do `text` também esperam,** para as repetidas saírem numa só. As guardadas têm um teto de 32 MiB juntas,
   em `joined_lines.rs`. Passando dele, elas saem e a junção recomeça, e o mesmo lugar pode aparecer em duas linhas. Foi
   o que aconteceu num arquivo inventado com 250 mil chaves diferentes, em 2026-12-30. O `jsonl` não junta linhas.
@@ -141,16 +142,16 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   muitas: 30 respostas inventadas de 36 KB, num arquivo de 1,3 MiB, escreveram 308 MiB, em 2026-12-30. A memória não
   cresce com isso, mas o disco de quem guarda o resultado pode encher.
 
-O tempo e a memória residente do programa, medidos em 2026-12-30 com arquivos inventados, no Windows, com outros
-programas rodando na mesma máquina:
+O tempo e a memória residente do programa no `text`, medidos em 2026-12-30 com arquivos inventados, no Windows, com
+outros programas rodando na mesma máquina. No `jsonl`, a navegação comum levou 32 segundos:
 
 | Arquivo | Tamanho | Tempo | Memória |
 | --- | --- | --- | --- |
-| Uma navegação comum | 505 MiB | 28 segundos | 8 MiB |
-| Só listas de clientes | 250 MiB | 49 segundos | 19 MiB |
-| Cada achado com uma chave diferente | 250 MiB | 67 segundos | 58 MiB |
-| 299 mil corpos perdidos | 46 MiB | 9 segundos | 62 MiB |
-| 299 mil corpos perdidos, com endereços de quase 300 bytes | 120 MiB | 18 segundos | 141 MiB |
+| Uma navegação comum, com 1 milhão de achados | 506 MiB | 21 segundos | 9 MiB |
+| Só listas de clientes | 506 MiB | 106 segundos | 7 MiB |
+| Cada achado com uma chave diferente | 250 MiB | 55 segundos | 42 MiB |
+| 299 mil corpos perdidos | 45 MiB | 3 segundos | 66 MiB |
+| 299 mil corpos perdidos, com endereços de quase 300 bytes | 119 MiB | 5 segundos | 143 MiB |
 
 A leitura tem um caso pior: um arquivo de 512 MiB com um texto só, que a `serde_json` junta antes de entregar. Ele pediu
 517 MiB residentes e 771 reservados.

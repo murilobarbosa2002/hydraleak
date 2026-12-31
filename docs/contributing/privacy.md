@@ -215,7 +215,8 @@ público.
 
 - [ ] Nenhum nome, domínio, IP ou rota de um sistema real
 - [ ] Nenhum dado pessoal, nem em exemplo ou teste
-- [ ] Nenhuma saída do `hydraleak`, HTML nem arquivo HAR de um site real, inteiro ou em parte, também em captura de tela
+- [ ] Nenhum arquivo HAR, nem o de um app de `labs/`, com qualquer nome
+- [ ] Nenhuma saída do `hydraleak` nem HTML de um site real, inteiro ou em parte, também em captura de tela
 - [ ] Nenhum nome de chave, regra ou caso de teste cuja única origem seja um teste real
 - [ ] Todo HTML novo em `testdata/` saiu de um app de `labs/` que está no repositório
 - [ ] Fonte nova registrada em [`framework-sources.md`](../framework-sources.md)

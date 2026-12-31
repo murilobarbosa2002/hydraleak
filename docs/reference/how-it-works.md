@@ -84,9 +84,9 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 ## O caminho de uma resposta
 
 **Situação:** Existe
-([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#decisão)). Testado em
-2026-12-30 com 44 arquivos que o Chrome 159 e o Firefox 162 exportaram sem janela, com dados inventados. Um navegador
-com janela, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
+([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#decisão)). Testado
+até 2026-12-30 com arquivos do Chrome 159 e do Firefox 162, com e sem janela ([o que foi
+testado](command-line.md#como-gravar-uma-navegação)).
 
 Um arquivo HAR é a navegação que a aba de rede do navegador gravou. O `--har` examina as respostas dele, uma por vez, e
 nenhum endereço do arquivo vira requisição:
@@ -107,8 +107,8 @@ nenhum endereço do arquivo vira requisição:
 | O JSON que o Inertia busca ao navegar, ou o `_payload.json` do Nuxt | Passa pelo leitor da página ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Lida, em parte ou não lida |
 | Outro JSON | Aplica as [regras](rules.md) a cada chave e a cada valor | Lida, ou não lida, se está cortado, tem um erro ou passa de 10 MiB |
 | Um texto de até 64 KiB que é inteiro um dado, como um JWT, um CPF ou um e-mail | Aplica as regras que olham o valor | Lida |
-| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
-| Uma página, um JSON, um `text/plain` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
+| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha, reconhecido [pelo tipo](../framework-sources.md#o-que-o-navegador-busca-depois) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
+| Uma página, um JSON, um `text/plain`, um `application/octet-stream` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
 | CSV, XML, PDF, formulário, outro texto, JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo | Não examina | Não entra. A linha `não examinadas`, antes dela, diz quantas são de cada tipo |
 | Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |
 
@@ -157,6 +157,16 @@ em 2026-12-29 no Chrome 159 e no Firefox 162:
 - **No Chrome,** a resposta que a página pediu e nunca leu, a de outro site pedida com `no-cors`, a de um `prefetch`, um
   CSV baixado e o que um SharedWorker pede.
 - **No Firefox,** o que o service worker busca sozinho.
+
+**Um pedido que ficou sem resposta também passa sem aviso.** O navegador o grava com o `status` 0, quando a rede falha
+ou o próprio navegador o barra, e o programa não o conta, mesmo que o erro esteja gravado. Se a chamada principal da API
+falhou, o código pode ser 0. Este comando mostra quais foram:
+
+```bash
+jq -r '.log.entries[] | select(.response.status == 0) | .request.url' sessao.har
+```
+
+O endereço sai inteiro, com o que vem depois do `?`: é [dado de terceiro](output.md#como-achar-a-resposta).
 
 Também não há aviso das páginas anteriores, se o navegador não estava configurado para mantê-las ([como
 gravar](command-line.md#como-gravar-uma-navegação)).
@@ -225,13 +235,15 @@ medium  cpf-value            Inertia  resposta 2  GET https://loja.exemplo/conta
   isso.
 - **A página continua em parte** se falta outra coisa, como o `</html>`, se ela espera um dado e também um pedaço dele,
   como `auth` e `auth.notes`, ou se, somada às visitas anteriores que ainda esperam, ela passa de 100 nomes.
-- **Uma página que já é não lida por outro motivo não espera.** Ela sai na hora, e a mensagem cita todos os dados que ela
-  deixou para depois, tenham vindo ou não.
+- **Uma página em que um payload do mesmo framework não foi lido não espera.** Ela sai na hora, e a mensagem cita todos
+  os dados que ela deixou para depois, tenham vindo ou não. Se o que não foi lido é de outro framework, ela espera como
+  as outras, e continua não lida.
 - **A do Next.js com Pages Router é lida à parte,** e a do Livewire sai como não lida. Nos dois, a página continua
   examinada em parte.
 
-O exemplo é inventado. A leitura da resposta do Inertia e da do Nuxt ainda não foi conferida num app de `labs/`
-([fontes](../framework-sources.md#o-que-o-navegador-busca-depois)). Os jeitos abaixo são para uma página salva.
+O exemplo é inventado. As respostas de um Inertia e de um Nuxt de verdade foram conferidas fora do repositório, nos dois
+navegadores ([fontes](../framework-sources.md#o-que-o-navegador-busca-depois)). Os jeitos abaixo são para uma página
+salva.
 
 **Numa página que parece cortada,** salve-a de novo, com o `curl --fail`, e confira o código dele. Se ela está inteira,
 e o site só não escreve o `</html>`, o que veio foi todo examinado, e o código continua 2 se não houver achado.

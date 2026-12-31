@@ -11,7 +11,7 @@ paths:
 Convenções completas em `docs/contributing/extractors-and-rules.md` e `docs/contributing/privacy.md`.
 
 - Os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4 e as regras existem, e o
-  programa os usa com `--html`. Os outros extratores são planejados: não os cite como prontos.
+  programa os usa com `--html` e com `--har`. Os outros extratores são planejados: não os cite como prontos.
 - Uma página de `testdata/` é salva com `just lab <framework>`, e nunca editada à mão. Mude o lab e salve de novo.
 - Um extrator por framework, um arquivo cada, todos com a mesma interface: reconhecer e extrair. Ele recebe o texto da
   página e devolve uma `Extraction` (ADR-0018): não baixa nada, não lê arquivo e não conhece outro extrator. Use a skill

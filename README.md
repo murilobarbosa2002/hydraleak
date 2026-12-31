@@ -68,7 +68,7 @@ As 150 senhas da lista de clientes saem numa linha só. A `resposta 4` é a prim
 
 **O arquivo HAR leva a senha digitada no login,** os cookies e os tokens das respostas. Quem o recebe pode entrar na conta. Grave com um perfil novo do navegador e uma conta de teste, guarde o arquivo fora de qualquer repositório, não o envie a ninguém e apague-o no prazo combinado com o dono do sistema.
 
-Os testes com arquivos de navegador usaram o Chrome 159 e o Firefox 162, sem janela, com dados inventados. Um navegador com janela, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
+Os testes com arquivos de navegador usaram o Chrome 159 e o Firefox 162, com e sem janela, no Windows e com dados inventados. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
 
 ## O que vem depois (planejado)
 

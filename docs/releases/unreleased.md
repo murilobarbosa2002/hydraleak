@@ -126,10 +126,12 @@ tradução e num formulário recusado, uma senha só de letras pode passar calad
 e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um arquivo pode
 trazer muitos.
 
-Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 505 MiB levou 28 segundos,
-com 8 MiB de memória, e 250 MiB só de listas de clientes, 49 segundos, com 19 MiB. Um arquivo de 512 MiB com um texto só
-pediu 517 MiB. A leitura foi conferida, fora do repositório, com 44 arquivos do Chrome 159 e do Firefox 162, exportados
-sem janela e com dados inventados. Um navegador com janela, o Edge, o Safari, o HTTPS e o HTTP/2 não foram testados.
+Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 506 MiB levou 21 segundos,
+com 9 MiB de memória, e 506 MiB só de listas de clientes, 106 segundos, com 7 MiB. Um arquivo de 512 MiB com um texto só
+pediu 517 MiB. A leitura foi conferida, fora do repositório, com 96 arquivos do Chrome 159 e do Firefox 162, com dados
+inventados: 44 exportados sem janela e 52 com janela. Os com janela vieram do lab do Nuxt e de uma cópia do lab do
+Inertia com o cliente oficial, e as páginas que deixaram dados para depois foram completadas. Quem clicou foi um script.
+Uma navegação feita por uma pessoa, o Edge, o Safari, o HTTPS e o HTTP/2 não foram testados.
 
 **Testes.** `tests/navigations.rs` monta as navegações no próprio teste e confere a saída nos dois formatos, os códigos
 de saída, os motivos de um arquivo não ser lido e a saída fechada no meio. Trocar os valores dos corpos, os cookies, os

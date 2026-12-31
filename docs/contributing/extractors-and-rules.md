@@ -7,7 +7,7 @@ e aponta para cá.
 
 **Hoje existem os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,** cada um com o
 lab e as páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os
-dois, com `--html`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
+dois, com `--html` e com `--har`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
 exemplos são inventados.
 
 ## O que é escrito à mão e o que é gerado
@@ -18,7 +18,7 @@ exemplos são inventados.
 | `labs/<framework>/` | Uma pessoa | Um app mínimo por framework, com uma página que vaza e uma segura, com dados fictícios |
 | `testdata/<framework>/` | O app de `labs/` | O HTML de cada página, salvo como o app o mandou. É o que os testes leem |
 | Um arquivo Rust por framework, na biblioteca, como `crates/hydraleak/src/inertia.rs` | Uma pessoa | O extrator: reconhece o framework e extrai o payload ([arquitetura](architecture.md#para-onde-vai)) |
-| [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados no HTML, com a fonte oficial e a data. Esta página já existe |
+| [`docs/framework-sources.md`](../framework-sources.md) | Uma pessoa | Onde cada framework põe os dados, no HTML ou numa resposta que o navegador busca depois, com a fonte oficial e a data |
 
 **Nunca edite um HTML de `testdata/` à mão.** Mude o app em `labs/` e salve a página de novo. Um HTML ajustado para o
 teste passar prova só que o extrator lê o que foi escrito para ele. O caso que nenhum app produz, como um HTML cortado
@@ -29,10 +29,10 @@ no meio, fica escrito no próprio teste, ou vem do [fuzzing](testing.md#fuzzing)
 A ordem importa: a fonte diz onde procurar, o lab mostra o que o framework manda, e só então o extrator é escrito.
 
 1. **Abra a issue** com o modelo `.github/ISSUE_TEMPLATE/new-framework.yml`, que serve também para uma regra.
-2. **Ache a fonte oficial.** A documentação do framework ou o código-fonte dele têm de dizer onde os dados ficam no HTML
-   e em que versão. Registre em [`framework-sources.md`](../framework-sources.md) o link e a data da consulta. Se a
-   fonte não diz, escreva "a confirmar" e pare: um extrator feito de memória acha o payload de uma versão que ninguém
-   conferiu.
+2. **Ache a fonte oficial.** A documentação do framework ou o código-fonte dele têm de dizer onde os dados ficam, no
+   HTML ou na resposta que o navegador busca depois, e em que versão. Registre em
+   [`framework-sources.md`](../framework-sources.md) o link e a data da consulta. Se a fonte não diz, escreva "a
+   confirmar" e pare: um extrator feito de memória acha o payload de uma versão que ninguém conferiu.
 3. **Faça o app mínimo em `labs/<framework>/`,** com Docker Compose ouvindo só em `127.0.0.1` e com a versão do
    framework fixada. Ele tem duas páginas:
    - **uma que vaza:** passa um objeto de usuário inteiro para a página, com hash de senha e token fictícios;

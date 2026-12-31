@@ -11,7 +11,8 @@ request traz um framework só.
 
 1. **Antes do código, responda e combine com o mantenedor:**
    - O framework manda os dados dentro do HTML da página? Uma SPA sem renderização no servidor não tem payload de
-     hidratação: os dados vêm de chamadas de API, que ficam fora desta ferramenta.
+     hidratação e não precisa de extrator: os dados vêm de chamadas de API, e o `--har` já examina essas respostas com as
+     regras.
    - Um extrator que já existe serve? O Inertia, por exemplo, usa o mesmo page object com servidores em linguagens
      diferentes.
    - A página pede uma parte dos dados depois, num segundo arquivo, como o `_payload.json` do Nuxt, ou numa segunda

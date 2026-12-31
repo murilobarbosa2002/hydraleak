@@ -140,8 +140,9 @@ pagamento, e o `--har` não escolhe entre eles.
 **O navegador não grava tudo.** O corpo de um redirecionamento, por exemplo, falta no arquivo sem que o programa
 perceba. A lista está em [como funciona](how-it-works.md#o-que-falta-no-arquivo-sem-aviso).
 
-**O que foi testado,** em 2026-12-30: 44 arquivos com dados inventados, exportados sem janela pelo Chrome 159 e pelo
-Firefox 162. Um navegador com janela, usado por uma pessoa, o Edge, o Safari, HTTPS e HTTP/2 não foram testados.
+**O que foi testado,** até 2026-12-30: 96 arquivos do Chrome 159 e do Firefox 162, no Windows e com dados inventados, 44
+exportados sem janela e 52 com janela. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o Safari,
+HTTPS e HTTP/2 não foram testados.
 
 ## Opções
 
@@ -184,7 +185,8 @@ não lida.
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
 - **O que o `--har` não examina não muda o código.** Um CSV, um PDF ou um JavaScript só entra na [conta por
-  tipo](output.md#o-text-de-uma-navegação), e uma imagem, nem isso. Um arquivo que só tem essas respostas dá 2.
+  tipo](output.md#o-text-de-uma-navegação), e uma imagem, nem isso. Um arquivo que só tem essas respostas dá 2. Um
+  pedido que [ficou sem resposta](how-it-works.md#o-que-falta-no-arquivo-sem-aviso) também não muda.
 - **Uma navegação longa quase sempre sai com 1 ou 2.** O token na resposta do login, por exemplo, é apontado, e ali ele
   é esperado.
 - **Um framework que o programa conhece e ainda não lê conta como página não lida.** Vale também para uma página do

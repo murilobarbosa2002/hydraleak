@@ -157,8 +157,9 @@ uma página sobre o assunto.
   reportar falha, inclusive dado real achado no repositório: `SECURITY.md`.
 - O que mudou: [`docs/releases/`](./docs/releases/README.md), com `unreleased.md` e uma página por versão.
   `CHANGELOG.md` é só a tabela de índice, gerada por `just changelog-index`: nunca o edite à mão.
-- Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados
-  no HTML, com a fonte oficial e a data da consulta: [`docs/framework-sources.md`](./docs/framework-sources.md).
+- Os aspectos legais (autorização, LGPD, licença): [`docs/legal.md`](./docs/legal.md). Onde cada framework põe os dados,
+  no HTML ou numa resposta que o navegador busca depois, com a fonte oficial e a data da consulta:
+  [`docs/framework-sources.md`](./docs/framework-sources.md).
 - O CLI: `crates/hydraleak`. Os mesmos comandos do CI rodam local com o `justfile`: `just check` e `just hooks`.
 - Os hooks de commit, de mensagem e de push: `.pre-commit-config.yaml`, `scripts/hooks/`, `scripts/writing/` e
   `scripts/bugs/`.

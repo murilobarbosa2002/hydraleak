@@ -77,6 +77,9 @@ não examinadas: 1 de CSV
   `(50 lugares)` se eles estão numa resposta só. Sem a conta, é um lugar só.
 - **Juntar pode esconder uma diferença.** Se um dos clientes não tem senha, a conta diz um lugar a menos, e não
   qual. Dois endereços que ficam iguais sem o dado, como o de duas lojas, contam como um. O `jsonl` mostra cada lugar.
+- **Uma lista só de textos conta como um lugar,** com quantos itens tiver: 500 e-mails em `{"inscritos": [...]}` dão um
+  achado da regra `email-value`, em `inscritos`. O `jsonl` faz o mesmo
+  ([regras](rules.md#as-regras-de-hoje)).
 - **`(raiz)`** no lugar do caminho quer dizer que o dado não tem chave: a resposta é só um texto, como um token, ou uma
   lista com textos.
 - **`não examinadas`** conta as respostas de um tipo que o programa não examina: CSV, XML, PDF, formulário, texto,
@@ -100,13 +103,16 @@ $ jq '.log.entries[1].request.url' sessao.har
 ```
 
 O corpo é um texto dentro do arquivo. Se o caminho de um achado tem a posição de um nome trocado, como em
-`clientes["…0"].password`, o comando abaixo mostra o nome. Se a resposta tem `"encoding": "base64"`, ponha `@base64d |`
-antes do `fromjson`:
+`clientes["…0"].password`, o comando abaixo mostra o nome, se o corpo é um JSON. Se a resposta tem
+`"encoding": "base64"`, ponha `@base64d |` antes do `fromjson`:
 
 ```text
 $ jq '.log.entries[0].response.content.text | fromjson | .clientes | keys[0]' sessao.har
 "ana@loja.exemplo"
 ```
+
+Se a resposta é uma página HTML, salve o corpo num arquivo, com
+`jq -r '.log.entries[0].response.content.text' sessao.har`, e siga [o que vale para uma página salva](#o-formato-text).
 
 Sem o `.request.url`, saem a requisição e a resposta inteiras, com os cookies e todos os valores. Nos dois casos, o que
 sai é dado de terceiro. Numa linha que junta várias respostas, a posição é a da primeira: as outras estão no `entry` do
@@ -225,7 +231,7 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
   rota](#o-que-sai-de-um-endereço); e `entry`, a posição da resposta no arquivo, a contar de 1. O `source` é o arquivo.
   Com o `--html`, esses campos não existem.
 - **O `method` ou o `url` é `null`** se o arquivo não o traz, e `…` se não tem a forma de um método ou de um endereço.
-- **Nada é juntado:** cada lugar tem a sua linha.
+- **Nada é juntado:** cada lugar tem a sua linha. Uma lista só de textos é um lugar.
 - **O `not_examined` conta por tipo o que não foi examinado.** As chaves são `csv`, `xml`, `pdf`, `form`, `text`,
   `javascript`, `piece-of-html`, `websocket`, `event-source` e `other`, e só vem a que tem alguma resposta. Essas
   respostas não têm linha `page`. Uma imagem, uma fonte, um áudio, um vídeo e um CSS não aparecem em lugar nenhum.

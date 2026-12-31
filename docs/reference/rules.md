@@ -89,6 +89,8 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
   endereço `otpauth://` também.
+- **Uma lista só de textos dá um achado por regra,** na chave dela, com quantos itens tiver. 500 e-mails numa lista
+  contam como um achado ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1
   por causa dele.
 - **O token na resposta do login é achado,** e ali ele é esperado. O programa não sabe que endereço é o do login. Um
