@@ -5,8 +5,9 @@ O CI roda os mesmos comandos do desenvolvimento local, para um resultado não de
 ou com um `clippy` mais novo: o CI instala o último Rust estável, e o da sua máquina só muda com `rustup update`.
 
 No primeiro envio, em 2026-12-27, passaram aqui os jobs `quality`, `coverage`, `dependencies`, `hooks`, `secrets` e
-`analyze`. O `commits` e o `flow` só rodam em pull request. O `release.yml` ainda não rodou neste repositório: o que está
-abaixo sobre ele vem do arquivo e do `wordlists-pt-br`.
+`analyze`. O `commits` e o `flow` só rodam em pull request. Do `release.yml`, um pull request só roda o `build`. O
+`check` e o `publish` rodam com uma tag, e a primeira é a da `0.1.0-rc.1`: o que está abaixo sobre eles vem do arquivo e
+do `wordlists-pt-br`.
 
 ## O que cada job roda
 
@@ -75,13 +76,15 @@ esperando um que nunca roda. Diga isso no PR. O GitHub só aceita como obrigató
 [terminou com sucesso no repositório nos últimos sete dias](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks).
 Um check que só roda em pull request, como o `flow`, só pode ser ligado depois de passar em um.
 
-### O que falta ligar no GitHub
+### A release imutável
 
-O estado foi lido pela API em 2026-12-27. Quem mantém liga cada item e o tira desta tabela no mesmo trabalho.
+Está ligada desde 2026-12-31: os arquivos e a tag de uma versão publicada não se trocam
+([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)). Também é uma
+configuração do GitHub. Para ver se ela continua ligada:
 
-| O que ligar | Estado lido | Quando |
-| --- | --- | --- |
-| Release imutável ([ADR-0015](../adr/0015-a-signed-tag-publishes-the-version-with-hashes-and-an-attestation.md)) | Desligada | Antes da primeira versão |
+```bash
+gh api repos/murilobarbosa2002/hydraleak/immutable-releases --jq .enabled
+```
 
 ## Armadilhas conhecidas
 

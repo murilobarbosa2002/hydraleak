@@ -2,7 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27)
+Aceito (2026-12-27). Emendado (2026-12-31): a release imutável está ligada neste repositório, e o workflow já montou os
+pacotes, sem publicar.
 
 ## Contexto
 
@@ -22,7 +23,8 @@ repositório usa. Em 2026-12-27, ele publicou lá a `0.1.0-rc.1` do `wlbr`, com 
 o atestado. A versão anterior, a `0.1.0-rc.0`, levava dentro a biblioteca da Microsoft, e a release dela foi apagada.
 Por isso o alvo de Windows aqui é o MinGW-w64 desde o começo.
 
-**Neste repositório o workflow ainda não rodou, e nenhuma versão foi publicada.**
+Neste repositório, o `build` do workflow já rodou em pull requests. O que confere a tag e o que publica só rodam com uma
+tag, e a primeira é a da `0.1.0-rc.1`.
 
 ## Decisão
 
@@ -38,10 +40,10 @@ Por isso o alvo de Windows aqui é o MinGW-w64 desde o começo.
   fizeram.
 - **Só o job que publica pode escrever,** e ele não baixa nem roda o código do repositório. No workflow só entram
   actions do GitHub, presas pelo hash do commit.
-- **Uma versão publicada não se troca.** Um erro sai em outra versão. A release imutável do GitHub garante isso, e é
-  ligada antes da primeira versão: em 2026-12-27 ela está desligada neste repositório. A exceção é um dado que
-  identifica uma pessoa ou um cliente, ou uma credencial: as versões que o trazem são apagadas com a tag, e sai outra
-  sem ele ([os passos](../contributing/privacy.md#numa-versão-publicada)).
+- **Uma versão publicada não se troca.** Um erro sai em outra versão. A release imutável do GitHub garante isso, e está
+  ligada neste repositório desde 2026-12-31, antes da primeira versão. A exceção é um dado que identifica uma pessoa ou
+  um cliente, ou uma credencial: as versões que o trazem são apagadas com a tag, e sai outra sem ele ([os
+  passos](../contributing/privacy.md#numa-versão-publicada)).
 
 ## Consequências
 

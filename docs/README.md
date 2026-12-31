@@ -62,7 +62,7 @@ da pasta.
 | [`contributing/security.md`](contributing/security.md) | **Segurança.** Em quem confiar, comandos, caminhos, rede, segredos, dependências |
 | [`contributing/extractors-and-rules.md`](contributing/extractors-and-rules.md) | **Extratores e regras.** Como entra um framework, como entra uma regra, os testes de cada um e o que nunca entra |
 | [`contributing/privacy.md`](contributing/privacy.md) | **Privacidade.** O que a ferramenta acha, o HTML salvo, o arquivo HAR, dado pessoal e de cliente, e o que fazer se vazar |
-| [`contributing/ci.md`](contributing/ci.md) | **CI.** O que cada job roda, o equivalente local, o que falta ligar no GitHub e as armadilhas conhecidas |
+| [`contributing/ci.md`](contributing/ci.md) | **CI.** O que cada job roda, o equivalente local, o que bloqueia o merge, a release imutável e as armadilhas conhecidas |
 
 ## Decisões: `adr/`
 

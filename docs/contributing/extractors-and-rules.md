@@ -227,9 +227,10 @@ formato só dá para mostrar com o HTML do site, descreva-o em palavras. Veja [p
 ### Dados fictícios
 
 - **Nomes e endereços:** `Ana Exemplo`, `ana@loja.exemplo`, `https://loja.exemplo`.
-- **Documentos:** `529.982.247-25`, o CPF de exemplo que
-  [os testes do `wlbr`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/pii.rs) já usam,
-  ou um número montado pelo próprio teste a partir de uma base inventada.
+- **Documentos:** `529.982.247-25`, o CPF de exemplo que [os testes do
+  `wlbr`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/pii.rs) já usam, ou um número
+  montado pelo próprio teste a partir de uma base inventada. Também o CPF `111.444.777-35` e o CNPJ
+  `11.222.333/0001-81`, de algarismos repetidos.
 - **Senhas, hashes e tokens:** de um usuário fictício, fixos no código do lab, e nunca usados em outro lugar. Um hash
   gerado a cada execução mudaria o HTML.
 - **Chaves privadas:** 40 letras de base64 inventadas, nunca uma chave gerada. O `gitleaks` 8.24.3 recusa um texto com

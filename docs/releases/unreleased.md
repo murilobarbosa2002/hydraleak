@@ -1,10 +1,10 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A base do projeto: o `hydraleak` acha dado sensível no que o servidor manda ao navegador, pelo nome da
-  chave e pela forma do valor. Ele examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e
-  do Nuxt 3 e 4, e as respostas de uma navegação gravada num arquivo HAR. Entram também as convenções, os hooks, o CI e
-  a publicação de versões.
+- **Resumo:** O primeiro pré-lançamento do `hydraleak`, que acha dado sensível no que o servidor manda ao navegador,
+  pelo nome da chave e pela forma do valor. Ele examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com
+  Pages Router e do Nuxt 3 e 4, e as respostas de uma navegação gravada num arquivo HAR. Ele ainda não baixa páginas, e
+  o formato `jsonl` ainda pode mudar até a `0.1.0`.
 
 ## Adicionado
 
@@ -30,14 +30,13 @@ com um token fictício que não pode aparecer.
 [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md) e
 [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md).
 
-**Para quem usa:** `hydraleak --help` mostra o que ele faz.
+**Para quem usa:** `hydraleak --help` mostra o que ele faz e as opções.
 
 ### `--html` examina páginas salvas
 
 `hydraleak --html conta.html` lê uma ou mais páginas salvas, sem usar a rede, e mostra onde está cada dado sensível.
-Antes, o programa só mostrava a ajuda e a versão.
 
-**Por quê.** A biblioteca já lia o Inertia e aplicava as regras, e ninguém via o resultado.
+**Por quê.** Quem testa salva a página com o `curl` e precisa ver o que há no payload dela, também sem rede.
 
 **Como funciona.** Cada achado é uma linha na saída padrão, sem o valor, a não ser com
 [`--show-values`](#--show-values-mostra-o-valor-de-um-achado), e uma linha final conta as páginas e os achados. A página
@@ -64,7 +63,8 @@ lida, com a saída fechada, com o disco cheio no Linux e com um servidor que nã
 [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md).
 
 **Para quem usa:** salve a página com o `curl` e rode `hydraleak --html conta.html`. Por enquanto, só páginas do
-Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4.
+Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4. O código de saída é 0 sem achado, 1 com achado
+e 2 se não há achado e algo não foi lido por inteiro. O 0 não prova que a página é segura.
 
 ### O formato `jsonl`
 
@@ -81,8 +81,9 @@ mensagens e os códigos de saída são os do `text`.
 **Onde está.** `json_lines.rs`, `cli.rs` e `report.rs`, em `crates/hydraleak/src/bin/hydraleak`, e o `id` de cada
 framework, em `framework.rs` e `unread_framework.rs`.
 
-**Limites.** Um `grep` por uma palavra com acento não acha nada no arquivo. O número do payload diz a ordem dele, e não a
-tag da página. Um nome de arquivo que não é um texto válido perde o que não deu para ler.
+**Limites.** Até a `0.1.0`, um campo ainda pode sair ou mudar de nome sem o número em `format` subir. Um `grep` por uma
+palavra com acento não acha nada no arquivo. O número do payload diz a ordem dele, e não a tag da página. Um nome de
+arquivo que não é um texto válido perde o que não deu para ler.
 
 **Testes.** As linhas exatas de duas páginas do lab, cada situação e cada código, os nomes hostis, a saída fechada, o
 disco cheio no Linux e o `text` e o `jsonl` lado a lado em todas as páginas salvas. O exemplo de CI foi rodado à mão com o
@@ -91,12 +92,13 @@ disco cheio no Linux e o `text` e o `jsonl` lado a lado em todas as páginas sal
 **Referências.** A emenda no
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
 
-**Para quem usa:** a opção `--format` aceita `text`, que continua o padrão, e `jsonl`.
+**Para quem usa:** o resultado sai em texto, para ler, ou com `--format jsonl`, com um objeto JSON por linha, para outro
+programa.
 
 ### `--har` examina uma navegação gravada
 
 `hydraleak --har sessao.har` examina as respostas que o navegador recebeu, no arquivo HAR que a aba de rede dele
-exporta, sem usar a rede. Antes, o programa só lia páginas salvas, e não reconhecia um HAR passado ao `--html`.
+exporta, sem usar a rede.
 
 **Por quê.** Num sistema que busca os dados por uma API, o HTML chega quase vazio. O cliente inteiro, com o CPF e o hash
 da senha, vem numa resposta em JSON, que nenhuma página salva traz.
@@ -109,11 +111,12 @@ função remota do SvelteKit, saem como não lidas, com o motivo. Um formato des
 corpo, porque um site pré-gerado pode declarar outro tipo. Um arquivo cortado ou com um erro é examinado até ali, e
 conta como não lido. Um arquivo de tradução e um formulário recusado contam como texto de tela.
 
-De cada endereço só sai o que parece rota, e o resto vira `…`. A posição da resposta sai junto. O `text` junta numa
-linha os lugares em que só muda a posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar
-por linha, com `method`, `url` e `entry`. Cada resposta examinada vale como uma página nas contas e no código de saída.
-Uma página do Inertia ou do Nuxt que deixou dados para depois conta como lida, se a resposta que os traz está no
-arquivo. O que não é examinado, como CSV e PDF, é contado por tipo e não muda o código. Um HAR passado ao `--html` sai
+De cada endereço só sai o que parece rota: um pedaço do caminho que não parece vira `…`, e o que vem depois do `?` ou do
+`#` some sem deixar sinal. A posição da resposta sai junto. O `text` junta numa linha os lugares em que só muda a
+posição numa lista ou a de um nome trocado, com a conta deles. O `jsonl` traz um lugar por linha, com `method`, `url` e
+`entry`. Cada resposta examinada vale como uma página nas contas e no código de saída. Uma página do Inertia ou do Nuxt
+que deixou dados para depois conta como lida, se a resposta que os traz está no arquivo. O que não é examinado, como CSV
+e PDF, é contado por tipo, menos imagem, fonte, áudio, vídeo e CSS, e não muda o código. Um HAR passado ao `--html` sai
 como não lido, e a mensagem manda usar o `--har`.
 
 **Onde está.** `navigation.rs`, `source.rs`, `joined_lines.rs`, `report.rs` e `json_lines.rs`, no programa, e `har.rs`,
@@ -122,11 +125,12 @@ como não lido, e a mensagem manda usar o `--har`.
 
 **Limites.** O host e um dado que parece palavra, como o `ana90` de `/usuarios/ana90`, ainda aparecem no endereço. O
 corpo de um redirecionamento e o de algumas respostas que a página não leu faltam no arquivo sem deixar sinal, e o
-programa não avisa. Uma página de espera do Next.js e um componente do Livewire que carrega depois continuam em parte,
-mesmo que a resposta com os dados esteja no mesmo arquivo. Se uma página foi aberta duas vezes e o dado só veio na
-segunda, as duas contam como lidas. Numa tradução e num formulário recusado, uma senha só de letras pode passar calada.
-O token na resposta do login é apontado, e ali ele é esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva
-cerca de 2 segundos, e um arquivo pode trazer muitos.
+programa não avisa. Um pedido que ficou sem resposta também não é contado nem avisado. Uma página de espera do Next.js e
+um componente do Livewire que carrega depois continuam em parte, mesmo que a resposta com os dados esteja no mesmo
+arquivo. Se uma página foi aberta duas vezes e o dado só veio na segunda, as duas contam como lidas. Numa tradução e num
+formulário recusado, uma senha só de letras pode passar calada. O token na resposta do login é apontado, e ali ele é
+esperado. Um `_payload.json` de 3 KB feito para gastar tempo leva cerca de 2 segundos, e um arquivo pode trazer muitos.
+Um HAR de 1,3 MiB feito para isso faz o `jsonl` escrever 308 MiB.
 
 Medido em 2026-12-30, no Windows, com outros programas rodando: uma navegação inventada de 506 MiB levou 21 segundos,
 com 9 MiB de memória, e 506 MiB só de listas de clientes, 106 segundos, com 7 MiB. Um arquivo de 512 MiB com um texto só
@@ -218,7 +222,7 @@ emendas no [ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-liv
 A biblioteca lê cada componente do Livewire de uma página: as propriedades públicas, os eventos disparados no `mount()`
 e os parâmetros de um componente que carrega depois.
 
-**Por quê.** Um `$this->user = $user->toArray()` põe o hash da senha no HTML, e a página saía como não lida.
+**Por quê.** Um `$this->user = $user->toArray()` põe o hash da senha no HTML, e qualquer pessoa o lê no código-fonte.
 
 **Como funciona.** Cada `wire:snapshot` é um payload, com o `wire:effects` da mesma tag. O Livewire escreve um array
 como um par, o valor e o tipo, e o extrator desfaz o par: o caminho sai como `data.user.password`. Uma tag com dois
@@ -249,11 +253,11 @@ nomes do framework, as falhas de cada parte e a tag com dois componentes.
 A biblioteca lê a tag `__NEXT_DATA__` e entrega o JSON inteiro às regras: os dados da página, o que o `_app` põe ao
 lado, os parâmetros da URL e, até a versão 15, a configuração pública.
 
-**Por quê.** Tudo o que `getServerSideProps` devolve vai para o HTML, e a página saía como não lida.
+**Por quê.** Tudo o que `getServerSideProps` devolve vai para o HTML, também o campo que a tela não mostra.
 
 **Como funciona.** O extrator procura a tag pelo `id`. Com `isFallback: true`, a página ainda espera os dados, e sai
-como examinada em parte. A leitura do JSON e o limite de 10 MiB foram para `json_reader.rs`, que todos os extratores
-usam. O limite vale para cada framework de uma página.
+como examinada em parte. A leitura do JSON e o limite de 10 MiB ficam em `json_reader.rs`, que todos os extratores usam.
+O limite vale para cada framework de uma página.
 
 **Onde está.** `next_pages_router.rs`, `json_reader.rs` e `framework.rs`, em `crates/hydraleak/src`.
 
@@ -275,7 +279,7 @@ uma limpa, as formas da tag, cada motivo de um JSON não ser lido e os textos qu
 A biblioteca lê a tag `__NUXT_DATA__` e entrega às regras o que o `useFetch`, o `useAsyncData`, o `useState` e o Pinia
 puseram na página, os erros das buscas e a configuração pública.
 
-**Por quê.** Um `useFetch` que devolve o usuário inteiro põe o hash da senha no HTML, e a página saía como não lida.
+**Por quê.** Um `useFetch` que devolve o usuário inteiro põe o hash da senha no HTML, também se a tela só mostra o nome.
 
 **Como funciona.** O Nuxt grava uma lista em que cada valor cita a posição de outro. O extrator a desfaz, e o achado sai
 como `data.conta.user.password`. Um objeto citado em vários lugares sai uma vez, no caminho mais curto. O `$s` que o
@@ -283,8 +287,8 @@ como `data.conta.user.password`. Um objeto citado em vários lugares sai uma vez
 componente de servidor e o erro da página de erro do Nuxt 3 vão como JSON dentro de um texto, e quem os abre é a [regra
 geral](#um-json-guardado-num-texto-é-aberto). O que está em `error` e `_errors` é dado, e não texto de tela. Uma página
 que só traz o endereço dos dados sai como examinada em parte, com o endereço sem a parte depois do `?`. O nome mostrado
-nessa mensagem pode ter até 500 bytes, e não mais 100. Um limite que corta uma parte não esconde os achados do resto, e
-a página conta como não lida.
+nessa mensagem pode ter até 500 bytes. Um limite que corta uma parte não esconde os achados do resto, e a página conta
+como não lida.
 
 **Onde está.** `nuxt.rs`, `devalue.rs`, `javascript_literal.rs`, `framework.rs`, `unread_framework.rs`, `places.rs` e
 `findings.rs`, em `crates/hydraleak/src`, e `report.rs`, no programa.
@@ -383,12 +387,13 @@ guardado em `api_token_id`, `personal_access_token_id`, `refresh_token_id`, `res
 `token_pointer` passa calado, a não ser que seja um JWT. Num nome com `values_supported` ou `types_supported`, também
 passa uma senha ou outro segredo, a não ser que uma regra que olha o valor conheça a forma dele. Passa também uma senha
 que seja `REDACTED`, `[REDACTED]` ou `UkVEQUNURUQ=`, em maiúsculas ou minúsculas. Outra marca, como `[FILTERED]` ou
-`<redacted>`, ainda é acusada à toa. Uma chave guardada em `private_key_id` ou `encryption_key_id` também, a não ser que
-seja uma chave privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como `manualSetupKey`: em
-`setupKey` ou no desenho do QR code, ele passa. Num endereço `otpauth://`, é achado pela [forma do
+`<redacted>`, ainda é acusada à toa. Uma chave guardada em `private_key_id` ou `encryption_key_id` passa calada, a não
+ser que seja uma chave privada em PEM. O segredo do segundo fator só é achado num nome conhecido, como `manualSetupKey`:
+em `setupKey` ou no desenho do QR code, ele passa. Num endereço `otpauth://`, é achado pela [forma do
 valor](#as-regras-que-olham-o-valor). Uma senha só de letras debaixo de um nome com uma palavra de tradução e sem
 espaço, como `ana_lang` ou `clientes('lang')`, passa, e um rótulo debaixo de `Error messages` ou de
-`conteudo({"tipo":"labels"})` é acusado à toa.
+`conteudo({"tipo":"labels"})` é acusado à toa. Uma mensagem de erro em japonês, em chinês ou em tailandês, com algarismo
+e sem espaço, também.
 
 **Testes.** Um exemplo para cada palavra das regras, os achados exatos das páginas que vazam e nenhum nas seguras, os
 valores que contam e os que não contam, os rótulos, os dois tetos e cada forma de recusar o arquivo.
@@ -403,8 +408,8 @@ valores que contam e os que não contam, os rótulos, os dois tetos e cada forma
 O programa reconhece dez formatos que ainda não lê, do Livewire 2 e do Nuxt em JavaScript ao Astro e ao React on Rails.
 A página sai como não lida, com o nome do framework.
 
-**Por quê.** Tratada como desconhecida, uma página do Angular ao lado de uma lida dava o código 0, e ninguém a tinha
-examinado.
+**Por quê.** Tratada como desconhecida, uma página do Angular ao lado de uma lida sairia com o código 0, sem ninguém a
+ter examinado.
 
 **Como funciona.** Cada framework tem as marcas que a documentação ou o código dele mostram, como o `id` `ng-state`. A
 marca só conta numa tag, num atributo ou no código de um `<script>`, e é procurada também numa página já lida. Os
@@ -431,29 +436,32 @@ Seis regras apontam um valor pela forma dele, com qualquer nome de chave: `passw
 `two-factor-value`, `jwt-value`, `cpf-value` e `email-value`. Elas apontam também um nome de chave que é, ele mesmo, o
 dado.
 
-**Por quê.** Um dado com outro nome passava calado, como o CPF das páginas do lab, numa chave `document`, uma chave
-privada em `signingKey` ou o segredo do segundo fator em `qrCodeUrl`. E a página de uma aplicação que guarda os pedidos
-debaixo do e-mail do cliente saía como limpa, com o código 0.
+**Por quê.** Só pelo nome da chave, passaria calado um CPF numa chave `document`, uma chave privada em `signingKey` ou o
+segredo do segundo fator em `qrCodeUrl`. E a página de uma aplicação que guarda os pedidos debaixo do e-mail do cliente
+sairia como limpa, com o código 0.
 
-**Como funciona.** O arquivo de regras ganha `value_patterns`, com expressões regulares, e `value_check`, que confere os
+**Como funciona.** O arquivo de regras tem `value_patterns`, com expressões regulares, e `value_check`, que confere os
 dígitos do CPF. O valor inteiro tem de casar. A chave privada é achada pelo começo do formato PEM e por 40 letras de
-base64, com a quebra de linha escrita de vários jeitos, cortada ou inteira em base64. O segredo do segundo fator é
-achado no endereço `otpauth://`, também dentro do link de um QR code. Um nome de chave passa pelas mesmas regras, como
-veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da chave, e não o nome. Um JSON que
-é só um texto, ou uma lista com um texto, também passa por elas, com o caminho vazio no `jsonl` e `(raiz)` no `text`:
-nenhuma página lida hoje traz um, e uma resposta de uma navegação gravada pode ser um. As expressões usam só o que Rust,
-Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência, a `regex-lite`.
+base64, com a quebra de linha escrita de vários jeitos ou cortada. Inteira em base64, ela precisa de perto de 70 letras.
+O segredo do segundo fator é achado no endereço `otpauth://`, também dentro do link de um QR code. Um nome de chave
+passa pelas mesmas regras, como veio e depois de desfeita uma vez a codificação de URL, e o achado mostra a posição da
+chave, e não o nome. Um JSON que é só um texto, ou uma lista com um texto, também passa por elas, com o caminho vazio no
+`jsonl` e `(raiz)` no `text`: nenhuma página lida hoje traz um, e uma resposta de uma navegação gravada pode ser um. As
+expressões usam só o que Rust, Go e Java leem igual, e o resto é recusado na leitura do arquivo. Entra uma dependência,
+a `regex-lite`.
 
 **Onde está.** `rules/rules.yaml`, e `value_pattern.rs`, `cpf.rs`, `rules.rs` e `findings.rs`, em
 `crates/hydraleak/src`, e `report.rs`, no programa.
 
 **Limites.** O CPF só com dígitos, o valor no meio de um texto, um hash com prefixo, como o do Django, as chaves da
 Stripe e do GitHub e uma chave privada com texto em volta, no formato do PuTTY ou do PGP com cabeçalho passam. Passa
-também um endereço `otpauth://` com acento sem codificar, com um texto antes, com um texto acentuado depois ou
-codificado duas vezes. Um nome de chave que só tem o dado no meio também passa. Se o nome e o valor casam com a mesma
-regra, sai um achado só, que só com `--show-values` diz em qual dos dois o dado está. São acusados à toa um molde de
-chave privada com 40 letras seguidas e um endereço de exemplo com 16 no lugar do segredo. O e-mail da própria conta é
-achado, e toda página com login de um app feito com o kit do Laravel sai com 1.
+também um endereço `otpauth://` com acento sem codificar, com um texto antes, seguido de acento, quebra de linha,
+tabulação ou um sinal como `<`, `[` ou `{`, ou codificado duas vezes. Debaixo de uma chave de texto de tela, como
+`errors`, `messages` ou `label`, um e-mail sem algarismo passa calado. Um nome de chave que só tem o dado no meio também
+passa. Se o nome e o valor casam com a mesma regra, sai um achado só, que só com `--show-values` diz em qual dos dois o
+dado está. São acusados à toa uma anotação do OData no nome da chave, como `pedidos@odata.count`, tomada por um e-mail,
+um molde de chave privada com 40 letras seguidas e um endereço de exemplo com 16 no lugar do segredo. O e-mail da
+própria conta é achado, e toda página com login de um app feito com o kit do Laravel sai com 1.
 
 **Testes.** Um exemplo para cada expressão, a conta do CPF contra outra escrita de outro jeito, cada construção de
 expressão regular aceita e recusada, os achados das páginas do lab que vazam e cada exemplo `found` usado como nome de
@@ -463,16 +471,15 @@ expressões sorteadas deram o mesmo resultado em Rust, Java, Python e JavaScript
 **Referências.** As emendas nos ADRs [0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) e
 [0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
-**Para quem usa:** hash de senha, chave privada, endereço do segundo fator, JWT, CPF pontuado e e-mail são achados com
-qualquer nome de chave, e também quando são o nome dela. A coluna da regra ficou mais larga.
+**Para quem usa:** hash bcrypt ou argon2, chave privada em PEM, endereço do segundo fator, JWT, CPF pontuado e e-mail
+são achados pela forma, com quase qualquer nome de chave, e também quando são o nome dela.
 
 ### A regra da flag de administrador
 
 A regra `admin-flag`, em `low`, acha `is_admin`, `isSuperuser` e outros nove nomes, só quando a flag está ligada, com
 `true` ou 1.
 
-**Por quê.** O `README.md` promete achar flags de administrador, e nenhuma regra as olhava. Numa lista de usuários, a
-flag mostra quem atacar primeiro.
+**Por quê.** Numa lista de usuários, a flag mostra quem atacar primeiro.
 
 **Como funciona.** Uma regra pode ter o nome da chave e a forma do valor, e só acha quando os dois batem. Os exemplos
 dela são pedaços de payload, como `is_admin: true`, conferidos pela própria busca do programa. As outras regras
@@ -488,16 +495,17 @@ debaixo de um rótulo, `true` e 1 nas outras regras, e as páginas do lab, em qu
 
 **Referências.** A emenda no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md).
 
-**Para quem usa:** entra o primeiro achado `low`. Uma página vista com conta de administrador pode passar a sair com 1.
+**Para quem usa:** uma flag de administrador ligada, como `is_admin: true`, é um achado `low`. Uma página vista com
+conta de administrador pode sair com 1 só por causa dela.
 
 ### Um JSON guardado num texto é aberto
 
 As regras passam também por um JSON guardado como texto dentro de outro, na página e na resposta:
-`data[0].meta.password`, em que `meta` é um texto. Antes, ele era um texto só, e a página saía como limpa com a senha
-dentro.
+`data[0].meta.password`, em que `meta` é um texto.
 
-**Por quê.** O cache do urql, um método do ASP.NET que devolve um texto já em JSON e os metafields da Shopify chegam ao
-navegador assim. Uma coluna JSON do Laravel sem `cast` também deve chegar, e isso não foi conferido num app.
+**Por quê.** Lido como um texto só, ele deixaria a página sair como limpa com a senha dentro. O cache do urql, um método
+do ASP.NET que devolve um texto já em JSON e os metafields da Shopify chegam ao navegador assim. Uma coluna JSON do
+Laravel sem `cast` também deve chegar, e isso não foi conferido num app.
 
 **Como funciona.** O texto tem de ser, inteiro, um objeto ou uma lista em JSON. Um dentro do outro e um codificado duas
 vezes também são abertos, até 10 MiB por página ou por resposta. Um texto cortado, com um erro depois de um campo
@@ -526,19 +534,19 @@ novos sobre 1.294, e nenhum sumiu.
 [0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) e
 [0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md).
 
-**Para quem usa:** uma página ou uma resposta que saía com o código 0 pode passar a sair com 1 ou 2.
+**Para quem usa:** um JSON guardado como texto dentro de outro também é examinado.
 
 ### A página examinada em parte
 
 Uma página do Inertia que deixa dados para depois, ou que diz que um dado falhou no servidor, sai como "examinada em
 parte", com o nome deles, e com o código 2 se não houver achado.
 
-**Por quê.** O HTML dessa página só traz o nome dos dados. Ela passava por limpa, com o código 0, mesmo que o vazamento
-estivesse no que o navegador busca em seguida.
+**Por quê.** O HTML dessa página só traz o nome dos dados. Sem o aviso, ela passaria por limpa, com o código 0, mesmo
+que o vazamento esteja no que o navegador busca em seguida.
 
 **Como funciona.** O extrator lê os nomes em `deferredProps`, dos dados que o navegador busca depois, e em
 `rescuedProps`, dos que falharam no servidor, e os entrega com o payload. Cada caso tem a sua frase. O programa os
-mostra na saída de erro, e a linha final ganha a conta `em parte`. Ele não faz a segunda requisição.
+mostra na saída de erro, e a linha final as conta em `em parte`. Ele não faz a segunda requisição.
 
 **Onde está.** `inertia.rs`, `extraction.rs` e `examination.rs`, na biblioteca, `report.rs`, no programa, e as rotas
 `/conta-adiada` e `/conta-com-falha` do lab.
@@ -554,9 +562,9 @@ contra o lab, em 2026-12-28.
 [0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) e
 [0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md).
 
-**Para quem usa:** a linha final tem uma conta a mais, `em parte`. O CI de um site que usa `Inertia::defer` passa a sair
-com 2 até a página ser salva [com o cabeçalho que traz tudo](../reference/how-it-works.md#como-ver-o-resto). Se um dado
-com `rescue` falhar no servidor, ela continua em 2.
+**Para quem usa:** uma página que diz que dados ficaram para depois, como a de um site que usa `Inertia::defer`, sai
+como examinada em parte, com o código 2 se não houver achado. A documentação diz como ver o resto. Uma página que busca
+os dados numa API sem avisar sai como lida: para ela, use o `--har`.
 
 ## Build e publicação
 
@@ -579,10 +587,10 @@ fecha. A `main` é protegida no GitHub: o merge pede os oito checks verdes e as 
 
 **Onde está.** `justfile`, `.pre-commit-config.yaml`, `.github/workflows/` e `scripts/`.
 
-**Limites.** A publicação de versões ainda não rodou neste repositório. A release imutável está desligada, e será ligada
-antes da primeira versão. O job do Rust mais antigo não é obrigatório para o merge. O bloqueio de nomes de clientes só
-protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI, o hook passa com um aviso. Um HAR é
-reconhecido só pelo nome, e um salvo como `.json` passa por esse hook.
+**Limites.** Os jobs que conferem a tag e publicam rodam pela primeira vez neste repositório com esta versão. A release
+imutável foi ligada antes dela. O job do Rust mais antigo não é obrigatório para o merge. O bloqueio de nomes de
+clientes só protege na máquina em que a lista existe, em `.git/blocked-clients.txt`: no CI, o hook passa com um aviso.
+Um HAR é reconhecido só pelo nome, e um salvo como `.json` passa por esse hook.
 
 **Referências.** [ADR-0004](../adr/0004-every-change-starts-as-an-issue-and-reaches-main-through-a-pull-request.md),
 [ADR-0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md),
@@ -683,23 +691,23 @@ fork não foi testado neste repositório, de hashes SHA-256.
 ### A documentação técnica, e a regra de mantê-la em dia
 
 `docs/reference` descreve a ferramenta para quem a usa, lê a saída dela com outro programa ou audita o que ela faz: a
-instalação, a linha de comando, a saída, o caminho da página até o achado e as regras. Antes, isso só aparecia resumido
-no `README.md` e nas convenções de código. Uma convenção nova diz que texto acompanha cada mudança e quando cada um é
-relido.
+instalação, a linha de comando, a saída, o caminho da página até o achado e as regras. Uma convenção diz que texto
+acompanha cada mudança e quando cada um é relido.
 
-**Por quê.** O projeto está no começo, e quase tudo o que os textos descrevem ainda não existe. Sem uma marca em cada
-seção, quem lê toma o plano por pronto. Sem uma regra, o texto fica para trás quando o código entra.
+**Por quê.** Os textos descrevem também o que ainda não existe. Sem uma marca em cada seção, quem lê toma o plano por
+pronto. Sem uma regra, o texto fica para trás quando o código entra.
 
 **Como funciona.** Cada seção de `docs/reference` diz se está em Existe, Decidido ou Planejado. A documentação muda no
 mesmo pull request que muda o comportamento, e um item do modelo de pull request lembra disso. A leitura periódica, com
-o prazo de cada texto, está na convenção nova.
+o prazo de cada texto, está na convenção: antes de um pré-lançamento, as páginas que falam do programa, e antes de uma
+versão final, todas.
 
 **Onde está.** [`docs/reference`](../reference/README.md) e
 [`docs/contributing/documentation.md`](../contributing/documentation.md).
 
-**Limites.** Do que está decidido ou planejado, só os comandos de instalar uma versão foram rodados, e não todos: a
-página diz [quais](../reference/install.md#onde-foi-testado). Os outros exemplos foram escritos à mão. Nenhuma
-ferramenta confere se um texto ficou para trás, se um link existe nem se uma leitura foi feita.
+**Limites.** Os comandos de instalar foram rodados antes desta versão, com pacotes do CI, e não todos: a página diz
+[quais](../reference/install.md#onde-foi-testado). Os exemplos do que está decidido ou planejado foram escritos à mão.
+Nenhuma ferramenta confere se um texto ficou para trás, se um link existe nem se uma leitura foi feita.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
@@ -718,8 +726,8 @@ uma página que ninguém examinou passaria por limpa.
 patterns, extratores e regras, privacidade, aspectos legais e fontes dos frameworks. O `CLAUDE.md`, a skill
 `add-extractor` e o agente `privacy-reviewer` acompanham a decisão.
 
-**Limites.** Só o `--html`, o `--har` e os formatos `text` e `jsonl` têm código. Continua em aberto o formato da linha
-para o `wlbr` e o redirecionamento.
+**Limites.** O formato `wlbr` ainda não tem código. Continuam em aberto o formato da linha dele e o que fazer com um
+redirecionamento.
 
 **Referências.** [ADR-0016](../adr/0016-hydraleak-only-requests-the-urls-it-receives.md) e
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md).
@@ -727,7 +735,8 @@ para o `wlbr` e o redirecionamento.
 ### O que fica fora da v0.1
 
 O leitor do payload RSC, do Next.js com App Router, passa para a v0.2. O proxy e as páginas simultâneas saem da v0.1,
-sem versão marcada.
+sem versão marcada. A lista de URLs, o formato `wlbr` e o arquivo de regras próprias também ficam para depois da
+`0.1.0`.
 
 **Por quê.** O React não documenta o formato do RSC, e o leitor dele atrasaria os quatro extratores da v0.1. Quem usa um
 proxy já pode salvar a página. Pedir uma página por vez põe menos carga no alvo.
@@ -739,7 +748,8 @@ a regra de [toda página não lida](../reference/command-line.md#códigos-de-sa�
 extratores e regras.
 
 **Limites.** Nenhum lab confirmou ainda que as marcas `self.__next_f` e `data-next-flight` bastam para reconhecer a
-página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Uma lista grande de URLs vai demorar.
+página, e uma que não for reconhecida, ao lado de uma lida, não muda o código. Quando a lista de URLs existir, uma
+grande vai demorar.
 
 ### O card do perfil
 
