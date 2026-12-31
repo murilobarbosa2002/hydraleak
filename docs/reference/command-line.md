@@ -186,7 +186,7 @@ não lida.
   precise disso lê o `jsonl` e decide por ele, como no [exemplo](#parar-só-com-um-achado-high).
 - **O 1 pode esconder uma falha.** Se uma página tem achado e outra não foi lida, o código é 1. A página que não foi
   lida sai nas [mensagens](#mensagens) e na conta final.
-- **O que o `--har` não examina não muda o código.** Um CSV, um PDF ou um JavaScript só entra na [conta por
+- **O que o `--har` não examina não muda o código.** Um CSV, um PDF ou um JavaScript comum só entra na [conta por
   tipo](output.md#o-text-de-uma-navegação), e uma imagem, nem isso. Um arquivo que só tem essas respostas dá 2. Um
   pedido que [ficou sem resposta](how-it-works.md#o-que-falta-no-arquivo-sem-aviso) também não muda.
 - **Uma navegação longa quase sempre sai com 1 ou 2.** O token na resposta do login, por exemplo, é apontado, e ali ele

@@ -97,7 +97,8 @@ nenhum endereço do arquivo vira requisição:
    `Content-Length`, que mostra um corpo que se perdeu.
 2. **Reconhecer.** O começo do corpo decide antes do tipo que o servidor declarou: um JSON chamado de `text/html` é lido
    como JSON. Há duas exceções. O que o servidor chama de imagem, fonte, áudio, vídeo, CSS ou JavaScript nunca é
-   examinado. E um formato sem leitor é reconhecido antes, quase sempre pelo tipo ou pelo endereço, e sai como não lido.
+   examinado. E um formato sem leitor é reconhecido antes, pelo tipo, pelo endereço ou pela forma do corpo, também num
+   JavaScript, e sai como não lido.
 3. **Examinar,** conforme a tabela abaixo.
 4. **Relatar.** Cada achado sai com o método, o endereço e a posição da resposta no arquivo, a contar de 1. Do endereço,
    só sai o que parece rota, e o resto vira `…` ([o que sai de um endereço](output.md#o-que-sai-de-um-endereço)).
@@ -108,7 +109,7 @@ nenhum endereço do arquivo vira requisição:
 | O JSON que o Inertia busca ao navegar, ou o `_payload.json` do Nuxt | Passa pelo leitor da página ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Lida, em parte ou não lida |
 | Outro JSON | Aplica as [regras](rules.md) a cada chave e a cada valor | Lida, em parte, se guarda num texto [um JSON que não foi lido](#um-json-guardado-num-texto), ou não lida, se está cortado, tem um erro ou passa de 10 MiB |
 | Um texto de até 64 KiB que é inteiro um dado, como um JWT, um CPF ou um e-mail | Aplica as regras que olham o valor. Um JSON entre aspas é [aberto](#um-json-guardado-num-texto) e passa por todas | Lida, ou em parte, se esse JSON não foi lido |
-| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, também na resposta de um formulário ou de uma função remota, do Astro e do Nuxt em JavaScript, o `update` do Livewire e o JSON por linha ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
+| Um formato conhecido e sem leitor: o do App Router do Next.js, do Remix e React Router, do SvelteKit, também na resposta de um formulário ou de uma função remota, do Astro e do Nuxt em JavaScript, o `update` do Livewire, também o da 1 e o da 2, uma server function do SolidStart e o JSON por linha ([como cada um é reconhecido](../framework-sources.md#o-que-o-navegador-busca-depois)) | Só diz o nome. Lido como um JSON comum, ele passaria por limpo ou daria o achado errado | Não lida |
 | Uma página, um JSON, um `text/plain`, um `application/octet-stream` ou uma resposta sem tipo, com um corpo que o arquivo mostra que existia e não traz, que passa de 50 MiB ou que está num base64 inválido | Diz o motivo | Não lida |
 | CSV, XML, PDF, formulário, outro texto, JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo | Não examina | Não entra. A linha `não examinadas`, antes dela, diz quantas são de cada tipo |
 | Imagem, fonte, áudio, vídeo e CSS. Também a resposta que não tem corpo, como a 204 | Não examina | Não entra, nem na linha `não examinadas` |

@@ -7,8 +7,8 @@ Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem o
 ([ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md)). A decisão é a mesma.
 Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre. No mesmo dia: entram os
 arquivos da opção `--har` ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
-Emendado (2026-12-31): entram o `sveltekit.rs`, o `json_in_text.rs`, o `parameters_in_names.rs`, o `found_value.rs` e o
-`shown_value.rs`.
+Emendado (2026-12-31): entram o `sveltekit.rs`, o `json_in_text.rs`, o `parameters_in_names.rs`, o `found_value.rs`, o
+`shown_value.rs` e o `unread_answers.rs`.
 
 ## Contexto
 
@@ -74,6 +74,7 @@ crates/hydraleak/
   src/media_type.rs           o que o tipo declarado de uma resposta quer dizer
   src/text_of_the_screen.rs   se uma resposta é uma tradução ou um formulário recusado
   src/sveltekit.rs            as respostas do SvelteKit, que ainda não têm leitor
+  src/unread_answers.rs       a forma das respostas conhecidas e sem leitor
   src/whole_field.rs          se um JSON quebrado já tinha um campo inteiro, ou acaba no meio
   src/lost_bodies.rs          os corpos perdidos que outra resposta do arquivo tem
   src/later_data.rs           os dados que uma página espera e outra resposta traz

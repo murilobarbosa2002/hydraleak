@@ -16,12 +16,10 @@ use crate::inertia;
 use crate::json_in_text::ClosedTexts;
 use crate::json_reader::JsonReader;
 use crate::later_data::{FoundIn, LaterData};
-use crate::livewire;
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
-use crate::sveltekit;
 use crate::text_of_the_screen::find_text_of_the_screen;
-use crate::unread_framework::UnreadFramework;
+use crate::unread_answers;
 use crate::whole_field::has_a_whole_field;
 
 pub(crate) const MOST_BYTES_A_COMPRESSION_ADDS: u64 = 32;
@@ -123,9 +121,7 @@ pub fn examine_response<'r>(
         (MediaType::WithoutAReader(format), _) => {
             ResponseExamination::NotRead(NotRead::Format(format))
         }
-        (MediaType::Other(Kind::JavaScript), _) => {
-            ResponseExamination::NotExamined(Kind::JavaScript)
-        }
+        (MediaType::Other(Kind::JavaScript), _) => examine_a_script(response),
         (MediaType::Other(kind), Some(_)) => ResponseExamination::NotExamined(kind),
         (
             MediaType::Json | MediaType::Html | MediaType::PlainText | MediaType::Unsaid,
@@ -166,6 +162,9 @@ fn examine_body<'r>(
     }
     let is_a_page = starts_as_a_page(text);
     if !is_a_page {
+        if let Some(format) = unread_answers::find_in_a_text(text) {
+            return ResponseExamination::NotRead(NotRead::Format(format));
+        }
         let content = read_json(text, media_type);
         if !content.as_ref().is_some_and(Result::is_ok) {
             if let Some(found) = examine_loose_text(text, wanted) {
@@ -194,6 +193,14 @@ fn examine_body<'r>(
         }
     }
     ResponseExamination::NotExamined(media_type.kind())
+}
+
+fn examine_a_script<'r>(response: &Response) -> ResponseExamination<'r> {
+    let (text, _) = decode(response.body.bytes());
+    match unread_answers::find_in_a_text(text.trim_start()) {
+        Some(format) => ResponseExamination::NotRead(NotRead::Format(format)),
+        None => ResponseExamination::NotExamined(Kind::JavaScript),
+    }
 }
 
 fn without_the_guard(text: &str) -> &str {
@@ -258,11 +265,7 @@ fn examine_json<'r>(
             };
         }
     };
-    if livewire::is_an_update(&content) {
-        return ResponseExamination::NotRead(NotRead::Format(UnreadFormat::LivewireUpdate));
-    }
-    if sveltekit::is_an_answer_with_data(&content) {
-        let format = UnreadFormat::Framework(UnreadFramework::SvelteKit);
+    if let Some(format) = unread_answers::find_in_a_json(&content) {
         return ResponseExamination::NotRead(NotRead::Format(format));
     }
     let mut search = PageSearch::new(wanted);
@@ -595,6 +598,24 @@ mod tests {
                 r#"[{"_1":2},"a"]"#,
                 "Framework(RemixAndReactRouter)",
             ),
+            (
+                "text/x-turbo",
+                "/a.data",
+                r#"[{"1":2},"a"]"#,
+                "Framework(RemixAndReactRouter)",
+            ),
+            (
+                "application/javascript",
+                "/_nuxt/static/1700000000/a/payload.js",
+                "a",
+                "Framework(NuxtInJavaScript)",
+            ),
+            (
+                "application/javascript",
+                "/loja/_nuxt/static/1700000000/state.js",
+                "a",
+                "Framework(NuxtInJavaScript)",
+            ),
             ("text/sveltekit-data", "/a", "{}", "Framework(SvelteKit)"),
             (
                 "application/json",
@@ -660,6 +681,68 @@ mod tests {
         let list = r#"[{"email":1,"password":2},"ana@loja.exemplo","inventada-1"]"#;
         assert_eq!(action(list), "não lida, Format(Framework(SvelteKit))");
         assert_eq!(action("-1"), "json, limpo");
+    }
+
+    #[test]
+    fn a_script_with_a_name_of_nuxt_in_another_folder_is_a_common_one() {
+        for url in ["/js/payload.js", "/js/state.js", "/_nuxt/static/1/app.js"] {
+            let script = Response {
+                url: Some(format!("https://loja.exemplo{url}")),
+                ..response("application/javascript", "a")
+            };
+            assert_eq!(describe(&script), "não examinada, JavaScript", "{url}");
+        }
+    }
+
+    #[test]
+    fn a_known_format_is_named_by_its_body_when_the_type_says_something_else() {
+        let turbo = r#"[{"_1":2},"routes/a",{"_3":4},"data",{"_5":6},"password","inventada-1"]"#;
+        let old_turbo = turbo.replace('_', "");
+        let stream = "1:\"$Sreact.fragment\"\n0:{\"password\":\"inventada-1\"}\n";
+        let old_stream = "M1:{\"id\":\"a\"}\nJ0:{\"password\":\"inventada-1\"}\n";
+        let old_livewire = r#"{"effects":{"html":"<div>"},"serverMemo":{"checksum":"a"}}"#;
+        let first_livewire = r#"{"id":"a","dom":"<div>","data":[],"checksum":"a"}"#;
+        let solid = r#";0x0000002c;{"t":10,"p":{"k":["password"],"v":["inventada-1"]}}"#;
+        let solid_in_a_script = r#";0x00000028;(self.$R={}),($R=>$R[0]={password:"a1"})"#;
+        let state = r#"window.__NUXT__={state:{password:"inventada-1"}};"#;
+        let payload = r#"__NUXT_JSONP__("/a", {data:[{password:"inventada-1"}]});"#;
+        for (body, format) in [
+            (turbo, "RemixAndReactRouter"),
+            (old_turbo.as_str(), "RemixAndReactRouter"),
+            (stream, "NextAppRouter"),
+            (old_stream, "NextAppRouter"),
+            (old_livewire, "OldLivewire"),
+            (state, "NuxtInJavaScript"),
+            (payload, "NuxtInJavaScript"),
+            (first_livewire, "OldLivewire"),
+            (solid, "SolidStart"),
+            (solid_in_a_script, "SolidStart"),
+        ] {
+            for media_type in [
+                "",
+                "text/plain",
+                "text/html",
+                "application/octet-stream",
+                "application/json",
+                "application/javascript",
+            ] {
+                let is_a_script = media_type.contains("javascript");
+                let expected = if is_a_script && body.starts_with(['{', '[']) {
+                    "não examinada, JavaScript".to_owned()
+                } else {
+                    format!("não lida, Format(Framework({format}))")
+                };
+                for body in [body.to_owned(), format!("\u{feff}\n {body}")] {
+                    let found = describe_body(media_type, &body);
+                    assert_eq!(found, expected, "{media_type} {body}");
+                }
+            }
+        }
+        let with_later_data = r#"[{"_1":2},"data",["P",2]]"#.to_owned() + "\nP2:[\"a1\"]\n";
+        assert_eq!(
+            describe_body("application/octet-stream", &with_later_data),
+            "não lida, Format(Framework(RemixAndReactRouter))"
+        );
     }
 
     #[test]

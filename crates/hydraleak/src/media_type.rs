@@ -15,6 +15,8 @@ const SHOWN_BY_THE_PAGE: [&str; 8] = [
 const RESOURCES_SHOWN_BY_THE_PAGE: [&str; 4] = ["image", "font", "media", "stylesheet"];
 const ERROR_OF_WHAT_IS_NOT_AN_IMAGE: &str = "net::ERR_BLOCKED_BY_ORB";
 const JSON_IN_EACH_LINE: [&str; 4] = ["ndjson", "jsonl", "json-seq", "stream+json"];
+const FOLDER_OF_A_STATIC_NUXT: &str = "/_nuxt/static/";
+const DATA_OF_A_STATIC_NUXT: [&str; 2] = ["/payload.js", "/state.js"];
 const DATA_OF_SVELTEKIT: [&str; 2] = ["/__data.json", ".html__data.json"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,11 +160,13 @@ pub(crate) fn was_asked_to_be_shown(response: &Response) -> bool {
 fn find_unread_format(name: &str, path: &str) -> Option<UnreadFormat> {
     let framework = match name {
         "text/x-component" => UnreadFramework::NextAppRouter,
-        "text/x-script" => UnreadFramework::RemixAndReactRouter,
+        "text/x-script" | "text/x-turbo" => UnreadFramework::RemixAndReactRouter,
         "text/sveltekit-data" => UnreadFramework::SvelteKit,
         "application/json+devalue" => UnreadFramework::Astro,
         _ if DATA_OF_SVELTEKIT.iter().any(|end| path.ends_with(end)) => UnreadFramework::SvelteKit,
-        _ if nuxt::is_a_file_of_the_data(path, ".js") => UnreadFramework::NuxtInJavaScript,
+        _ if nuxt::is_a_file_of_the_data(path, ".js") || is_a_static_file_of_nuxt(path) => {
+            UnreadFramework::NuxtInJavaScript
+        }
         _ => {
             return JSON_IN_EACH_LINE
                 .iter()
@@ -171,6 +175,11 @@ fn find_unread_format(name: &str, path: &str) -> Option<UnreadFormat> {
         }
     };
     Some(UnreadFormat::Framework(framework))
+}
+
+fn is_a_static_file_of_nuxt(path: &str) -> bool {
+    path.contains(FOLDER_OF_A_STATIC_NUXT)
+        && DATA_OF_A_STATIC_NUXT.iter().any(|end| path.ends_with(end))
 }
 
 #[cfg(test)]
