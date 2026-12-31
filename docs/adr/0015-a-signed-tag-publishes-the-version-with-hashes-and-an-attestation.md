@@ -2,8 +2,8 @@
 
 ## Status
 
-Aceito (2026-12-27). Emendado (2026-12-31): a release imutável está ligada neste repositório, e o workflow já montou os
-pacotes, sem publicar.
+Aceito (2026-12-27). Emendado (2026-12-31): a release imutável está ligada neste repositório, e o workflow publicou a
+`0.1.0-rc.1`.
 
 ## Contexto
 
@@ -23,8 +23,8 @@ repositório usa. Em 2026-12-27, ele publicou lá a `0.1.0-rc.1` do `wlbr`, com 
 o atestado. A versão anterior, a `0.1.0-rc.0`, levava dentro a biblioteca da Microsoft, e a release dela foi apagada.
 Por isso o alvo de Windows aqui é o MinGW-w64 desde o começo.
 
-Neste repositório, o `build` do workflow já rodou em pull requests. O que confere a tag e o que publica só rodam com uma
-tag, e a primeira é a da `0.1.0-rc.1`.
+Neste repositório, a primeira tag foi a da `0.1.0-rc.1`, em 2026-12-31: os quatro jobs passaram, e saíram os dois
+pacotes, os hashes e o atestado.
 
 ## Decisão
 
