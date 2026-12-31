@@ -141,7 +141,7 @@ mod tests {
         }
     }
     #[test]
-    fn many_lines_are_written_before_they_fill_the_memory() {
+    fn above_32_mebibytes_the_lines_are_too_many_until_they_are_written() {
         let mut joined = JoinedLines::default();
         let response = PlaceInAFile::default();
         let paths: Vec<_> = (0..40).map(|number| format!("a{number}.b")).collect();

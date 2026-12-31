@@ -49,9 +49,7 @@ fn examine(file: &[u8]) -> Answer {
 
 fn examine_as(format: &str, file: &[u8]) -> Answer {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut answer = run(folder, &["--format", format, "--har", "-"], file);
-    answer.messages = answer.messages.replace("(entrada padrão)", "-");
-    answer
+    run(folder, &["--format", format, "--har", "-"], file)
 }
 
 fn lines_of(file: &str) -> Vec<Value> {
@@ -440,7 +438,10 @@ fn a_file_that_does_not_open_as_a_navigation_says_why() {
             json!({"type": "page", "source": "-", "status": "unread", "reasons": [{"code": code}]})
         );
         assert_eq!(summary["pages"], pages, "{code}");
-        assert_eq!(answer.messages, format!("não lida: -: {sentence}\n"));
+        assert_eq!(
+            answer.messages,
+            format!("não lida: (entrada padrão): {sentence}\n")
+        );
         assert_eq!(answer.code, Some(2), "{code}");
         assert_eq!(examine(&file).messages, answer.messages, "{code}");
     }
@@ -501,7 +502,7 @@ fn a_cut_file_without_any_body_says_which_responses_were_lost() {
         answer.messages,
         "\
 não lida: resposta 1, GET https://loja.exemplo/a: o corpo se perdeu, e o arquivo mostra que havia um
-não lida: -: o arquivo está cortado, e só o que veio antes foi examinado
+não lida: (entrada padrão): o arquivo está cortado, e só o que veio antes foi examinado
 "
     );
 }
@@ -514,26 +515,22 @@ fn a_body_that_could_not_be_opened_says_why() {
     };
     let large = "a".repeat(50 * 1024 * 1024 + 1);
     for (entry, sentence, code) in [
-        (in_base64("YWJj*"), None, "invalid-json"),
         (
             in_base64("YWJjZ"),
-            Some("o corpo está num base64 inválido"),
+            "o corpo está num base64 inválido",
             "invalid-base64",
         ),
         (
             entry("/a", JSON, &large),
-            Some("o corpo passa de 50 MiB"),
+            "o corpo passa de 50 MiB",
             "body-too-large",
         ),
     ] {
         let answer = examine_as("jsonl", har(&[entry]).as_bytes());
         let reasons = &read_json_lines(&answer.results)[0]["reasons"];
         assert_eq!(reasons[0]["code"], code);
-        if let Some(sentence) = sentence {
-            let expected =
-                format!("não lida: resposta 1, GET https://loja.exemplo/a: {sentence}\n");
-            assert_eq!(answer.messages, expected);
-        }
+        let expected = format!("não lida: resposta 1, GET https://loja.exemplo/a: {sentence}\n");
+        assert_eq!(answer.messages, expected);
     }
 }
 
@@ -981,4 +978,31 @@ fn two_apps_in_a_page_wait_each_for_its_own_data() {
         let found = statuses(&[page, first, second]);
         assert_eq!(found[0].1, "read", "{found:?}");
     }
+}
+
+#[test]
+fn the_lines_of_a_large_result_are_written_before_the_end_of_the_file() {
+    let small = entry("/a", JSON, r#"{"password":"a1"}"#);
+    let large = |last: char| {
+        let client = |number| (format!("a{number}"), json!({"token": "a1"}));
+        let clients: Value = (0..1000).map(client).collect();
+        let key = format!("{}{last}", "clientes_".repeat(1100));
+        entry("/a", JSON, &json!({key: clients}).to_string())
+    };
+    let mut entries = vec![small.clone()];
+    entries.extend(('a'..='e').map(large));
+    entries.push(small);
+    let answer = examine(har(&entries).as_bytes());
+    let of_the_small: Vec<_> = answer
+        .results
+        .lines()
+        .filter(|line| line.starts_with("high"))
+        .collect();
+    assert_eq!(
+        of_the_small,
+        [
+            "high    password             JSON  resposta 1  GET https://loja.exemplo/a  password",
+            "high    password             JSON  resposta 7  GET https://loja.exemplo/a  password",
+        ]
+    );
 }

@@ -85,7 +85,7 @@ monta o seu no próprio código, com respostas inventadas: em `tests/navigations
 | O arquivo cortado em cada posição, em `har.rs` | As respostas que acabaram antes do corte são lidas, e o corte é dito | |
 | Uma tabela de endereços, em `address.rs` | Um CPF, um CNPJ, um e-mail, um telefone, uma placa, um UUID e um token viram `…` | Que todo dado vira `…`: um que parece palavra [ainda aparece](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências) |
 | Uma página do lab que deixou dados para depois, com a resposta certa e com as erradas, em `navigations.rs` e em `later_data.rs` | Ela só conta como lida com a resposta do lugar certo, que vem depois dela e pôde ser lida | Que um Inertia ou um Nuxt de verdade manda a resposta assim: as respostas são inventadas |
-| 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas guardadas são dadas como demais ao passar de 32 MiB, e saem todas | Que o programa inteiro faz isso: só foi visto à mão, com 250 mil chaves diferentes |
+| Uma navegação que escreve 48 MiB no `text`, em `navigations.rs`, e 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas saem ao passar de 32 MiB, e a mesma linha se repete depois | A memória que o programa usa |
 
 **O arquivo de um navegador só foi lido fora do repositório.** Foram 44, exportados do Chrome 159 e do Firefox 162, sem
 janela, com dados inventados, e nada repete essa conferência. Não foram testados um navegador com janela, o Edge, o

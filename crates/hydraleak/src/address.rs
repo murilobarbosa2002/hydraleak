@@ -285,8 +285,8 @@ mod tests {
                 "https://….loja.exemplo/",
             ),
             (
-                "https://loja-20261230.s3.us-east-1.amazonaws.com/a",
-                "https://….s3.us-east-1.amazonaws.com/a",
+                "https://loja-20261230.s3.us-east-1.nuvem.exemplo/a",
+                "https://….s3.us-east-1.nuvem.exemplo/a",
             ),
             (
                 "https://api.529.982.247-25.api1.loja.exemplo/a",

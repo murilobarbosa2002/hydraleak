@@ -81,6 +81,7 @@ fn an_invalid_argument_is_refused_without_repeating_what_was_typed() {
         &["--token=ficticio"],
         &["--help=ficticio"],
         &["--html"],
+        &["--har"],
         &["--html", "https://loja.exemplo/conta?token=ficticio"],
         &["--html=HTTP://loja.exemplo/conta?token=ficticio"],
         &["--html", "conta.html", "--har", "ficticio.har"],
@@ -123,7 +124,6 @@ fn an_address_instead_of_a_navigation_is_refused_without_repeating_it() {
     for arguments in [
         ["--har", "https://loja.exemplo/conta?token=ficticio"].as_slice(),
         &["--har", "a.har", "HTTP://loja.exemplo/conta?token=ficticio"],
-        &["--har"],
     ] {
         cargo_bin_cmd!("hydraleak")
             .args(arguments)
