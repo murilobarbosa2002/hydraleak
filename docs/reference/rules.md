@@ -1,7 +1,7 @@
 # Regras
 
 O que uma regra olha, como conferir um achado e o arquivo de regras. Umas regras olham o nome da chave, outras, a forma
-do valor, e uma, os dois. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
+do valor, e algumas, os dois. O que cada situação quer dizer está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
 Quem vai escrever uma regra para o projeto lê
 [extratores e regras](../contributing/extractors-and-rules.md#como-entra-uma-regra).
@@ -17,8 +17,8 @@ funciona](how-it-works.md#um-exemplo):
 | A regra olha | O que ela acha no exemplo | O que ela não sabe |
 | --- | --- | --- |
 | O nome da chave | `"password": "$2b$10$exemplo"` | Se o valor é mesmo uma senha. Fora de uma chave como `translations`, um rótulo que vale "Senha" também é achado |
-| O valor | `"document": "529.982.247-25"` | Se o número é o CPF de alguém. Um CPF só com dígitos não é achado, porque um em cada cem números de 11 dígitos passa na conta |
-| Os dois | Nada, porque a página não tem uma flag. Com `"is_admin": true`, ela seria achada | De quem é a conta. A da própria conta também é achada |
+| O valor | `"document": "529.982.247-25"` | Se o número é o CPF de alguém. Sem os pontos e o traço, ele só é achado numa chave de documento ou com `cpf` no nome, porque um em cada cem números de 11 dígitos passa na conta |
+| Os dois | Nada, porque a página não tem uma flag. Com `"is_admin": true`, ela seria achada, e com `"document": "52998224725"`, o CPF | De quem é a conta. A da própria conta também é achada |
 
 ## As regras de hoje
 
@@ -32,6 +32,7 @@ funciona](how-it-works.md#um-exemplo):
 | `secret` | `high` | Segredo de servidor, chave privada ou a metade secreta de um token em duas partes: `client_secret`, `private_key`, `tokenSecret` | O `client_secret` de um pagamento da Stripe |
 | `two-factor` | `high` | Segredo ou código de recuperação do segundo fator: `two_factor_secret`, `manualSetupKey`, `recovery_codes` | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
+| `cpf-document` | `medium` | Um CPF só com dígitos numa chave de documento: `document`, `numeroDocumento`, `tax_id`, `taxpayer_id`, `registry_code`, `identification`, `identity`, `id_number`, ou `sub` e `preferred_username`, do login do gov.br. O número tem de estar na própria chave, e não num objeto dentro dela | O da própria conta, na página de perfil. Um em cada cem números de 11 dígitos também passa na conta, e perto de uma em cada onze CNHs |
 | `admin-flag` | `low` | Uma flag de administrador ligada: `is_admin`, `isSuperuser` ou `super_admin` com `true` ou 1 | A da própria conta, que a tela usa para mostrar o menu. Também um filtro da tela, ou um papel do sistema |
 | `password-hash-value` | `high` | Um valor que é um hash bcrypt ou argon2 | Nunca |
 | `private-key-value` | `high` | Um valor que é uma chave privada no formato PEM, inteira ou cortada no fim, com a primeira linha e ao menos 40 letras dela. Também em base64, com ao menos 100 letras depois do nome `PRIVATE KEY`, perto de 70 letras da chave | Nunca |
@@ -45,7 +46,7 @@ funciona](how-it-works.md#um-exemplo):
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
 
 **As que terminam em `-value` olham o valor,** com qualquer nome de chave, e também o próprio nome, quando ele é o dado.
-A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
+A `admin-flag` olha o nome inteiro e o valor, e a `cpf-document`, uma palavra do nome e o valor. As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados.
 - **Uma palavra que explica o nome cala as regras que olham o nome.** `password_reset_url` é um endereço, e
@@ -62,10 +63,10 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
 - **O que um provedor de login suporta também é calado,** quando o nome traz `values_supported` ou `types_supported`,
   como `id_token_signing_alg_values_supported`, a lista de algoritmos com que ele pode assinar. Um segredo guardado numa
   chave assim só é achado se uma regra que olha o valor conhecer a forma dele.
-- **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número, nem
-  uma chave privada no meio de um texto. Um certificado antes ou depois da chave não atrapalha. Depois de um endereço
-  `otpauth://`, um texto na mesma linha e sem acento também não. Com acento, quebra de linha, tabulação ou um sinal como
-  `<`, `[` ou `{`, o endereço passa calado.
+- **O valor inteiro tem de ter a forma.** "Fale com ana@loja.exemplo" não é achado, nem um CPF escrito como número fora
+  de uma chave de documento, nem uma chave privada no meio de um texto. Um certificado antes ou depois da chave não
+  atrapalha. Depois de um endereço `otpauth://`, um texto na mesma linha e sem acento também não. Com acento, quebra de
+  linha, tabulação ou um sinal como `<`, `[` ou `{`, o endereço passa calado.
 - **Um dado que é o nome da chave também é achado.** Em `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`, a `email-value`
   aponta `pedidos["…0"]`, e o e-mail só sai com `--show-values`. O nome inteiro tem de ter a forma, como está na página
   ou depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. `pedidos de ana@loja.exemplo` não é achado,
@@ -102,7 +103,7 @@ A `admin-flag` olha o nome inteiro e o valor. As outras olham o nome.
   JSON-LD guardado num texto também.
 - **Um lugar que casa com duas regras** dá dois achados, como um hash numa chave `password`, uma chave privada em
   `private_key` ou um `access_token_secret`, que é das regras `access-token` e `secret`. Um `two_factor_secret` com o
-  endereço `otpauth://` também.
+  endereço `otpauth://` e um CPF só com dígitos em `cpf_document` também.
 - **Uma lista só de textos dá um achado por regra,** na chave dela, com quantos itens tiver. 500 e-mails numa lista
   contam como um achado ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md)).
 - **O e-mail da própria conta é achado.** Uma página com login de um app feito com o kit do Laravel sai com o código 1

@@ -470,6 +470,7 @@ rules:
                 ("secret", Severity::High),
                 ("two-factor", Severity::High),
                 ("cpf", Severity::Medium),
+                ("cpf-document", Severity::Medium),
                 ("admin-flag", Severity::Low),
                 ("password-hash-value", Severity::High),
                 ("private-key-value", Severity::High),

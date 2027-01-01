@@ -82,6 +82,35 @@ rules:
       found: [cpf, cpfCnpj, cpfcnpj, cliente_cpf]
       ignored: [cnpj, cpfl, cpf_mask]
 
+  - id: cpf-document
+    severity: medium
+    description: >-
+      CPF só com dígitos numa chave de documento, que passa na conta. Um em cada cem números de 11 dígitos também passa, e
+      perto de uma em cada onze CNHs. O da própria conta, na página de perfil, é esperado.
+    key_words: [document, documento, tax_id, taxpayer_id, registry_code, identification, identity,
+      id_number]
+    whole_keys: [sub, preferred_username]
+    value_patterns: ['[0-9]{11}']
+    value_check: cpf
+    examples:
+      found:
+        - document: '52998224725'
+        - numeroDocumento: '52998224725'
+        - customer_tax_id: 52998224725
+        - taxpayer_id: '52998224725'
+        - registry_code: '52998224725'
+        - identification: '52998224725'
+        - Identity: '52998224725'
+        - id_number: '52998224725'
+        - sub: '52998224725'
+        - preferred_username: '52998224725'
+      ignored:
+        - document: '52998224724'
+        - document: '11222333000181'
+        - document: '529.982.247-25'
+        - document_type: '52998224725'
+        - pedido: '52998224725'
+
   - id: admin-flag
     severity: low
     description: >-

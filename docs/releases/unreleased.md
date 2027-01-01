@@ -2,8 +2,8 @@
 
 - **Situação:** Em desenvolvimento
 - **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
-  forma, com qualquer nome de chave, e também uma URL com a senha dentro. A página de instalação diz o que foi testado
-  com a `0.1.0-rc.1` publicada.
+  forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
+  documento. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -63,6 +63,32 @@ acusadas URLs com senha de exemplo.
 
 **Para quem usa:** uma URL com a senha dentro, como a de um banco de dados, é um achado `high`. Uma página que saía com
 o código 0 pode passar a sair com 1.
+
+### O CPF só com dígitos, numa chave de documento
+
+A regra `cpf-document`, em `medium`, aponta um CPF sem pontos nem traço debaixo de um nome de documento, como
+`document`, `numeroDocumento` ou `tax_id`, e em `sub`, onde o login do gov.br o devolve.
+
+**Por quê.** Muitos sistemas brasileiros mandam o CPF assim. Ele só era achado debaixo de uma chave com `cpf` no nome.
+
+**Como funciona.** O nome, os 11 dígitos e a conta do CPF têm de bater juntos. As palavras vêm da documentação pública
+de meios de pagamento, de lojas, do Banco Central e do gov.br.
+
+**Onde está.** `rules/rules.yaml`. O formato do arquivo não muda.
+
+**Limites.** Um número de 11 dígitos que não é um CPF é acusado à toa em um de cada cem casos, e uma CNH, em perto de um
+de cada onze. Passam calados um CPF num nome genérico, como `number` ou `codigo`, ou num objeto dentro da chave, um com
+só parte da pontuação e, num número em JSON, o que começa por zero.
+
+**Testes.** Quatorze nomes de chave, com texto, número e lista, e vinte casos que não são achados, em `findings.rs`. Em
+22 contratos públicos de API, em 2026-12-31, entraram 9 achados, todos números de exemplo que passam na conta: 6 da VTEX
+e 3 do Open Finance Brasil.
+
+**Referências.** A emenda no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#uma-regra-que-olha-a-chave-e-o-valor).
+
+**Para quem usa:** um CPF só com dígitos é achado numa chave de documento, como `document` ou `tax_id`. Uma página que
+saía com o código 0 pode passar a sair com 1.
 
 ## Documentação
 
