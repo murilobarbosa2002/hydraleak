@@ -313,6 +313,26 @@ duas saíram como lidas.
 **Referências.** O que o navegador pede depois está nas
 [fontes](../framework-sources.md#o-que-o-navegador-busca-depois).
 
+### O `--har` em HTTPS e HTTP/2
+
+O `--har` foi conferido com quatro arquivos gravados em HTTPS e HTTP/2, dois do Chrome 159 e dois do Firefox 162.
+
+**Por quê.** Todas as gravações de antes eram em HTTP, e a ferramenta é para sites em HTTPS.
+
+**Como funciona.** O lab do Inertia ficou atrás de um servidor Caddy local, com compressão e uma tela de entrar. O
+caminho foi abrir uma página que deixa dados para depois, entrar em outra, voltar e mandar o formulário, com uma senha
+fictícia.
+
+**Onde está.** O servidor e os arquivos ficaram fora do repositório. O resultado está no `README.md`, na [linha de
+comando](../reference/command-line.md#como-gravar-uma-navegação) e em [testes](../contributing/testing.md).
+
+**Limites.** Quem clicou foi um script, e o navegador não tinha janela. Uma navegação feita por uma pessoa continua sem
+teste ([issue 117](https://github.com/murilobarbosa2002/hydraleak/issues/117)).
+
+**Testes.** Cada arquivo deu os 27 achados esperados, e as seis respostas do Inertia foram lidas. A senha digitada está
+nos quatro arquivos, e o cookie da sessão, nos dois do Firefox. Nenhum dos dois aparece no resultado, também com o
+`--show-values`.
+
 ## Documentação
 
 ### A instalação, conferida com a versão publicada

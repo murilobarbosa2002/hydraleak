@@ -88,11 +88,11 @@ monta o seu no próprio código, com respostas inventadas: em `tests/navigations
 | Uma página de cada framework e uma resposta com um JSON num texto, em `saved_pages.rs` e `navigations.rs`, e os textos que não são lidos, em `json_in_text.rs` | O dado é achado, com o caminho, e o que não foi aberto deixa a página examinada em parte | Que uma aplicação de verdade escreve assim: os textos são inventados, na forma que está nas [fontes](../framework-sources.md#um-json-dentro-de-um-texto) |
 | Uma navegação que escreve 37 MiB no `text`, em `navigations.rs`, e 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas saem ao passar de 32 MiB, e a mesma linha se repete depois | A memória que o programa usa |
 
-**O arquivo de um navegador só foi lido fora do repositório.** Foram 120, do Chrome 159 e do Firefox 162, no Windows e
-com dados inventados: 68 exportados sem janela e 52 com janela, estes com os cliques feitos por um script. Nenhum teste
-repete essa conferência. Para refazer à mão a parte do Inertia, use o [lab
-dele](../../labs/README.md#gravar-uma-navegação). Não foram testados o Edge, o Safari, o HTTPS, o HTTP/2 nem uma
-navegação feita por uma pessoa.
+**O arquivo de um navegador só foi lido fora do repositório.** Foram 124, do Chrome 159 e do Firefox 162, no Windows e
+com dados inventados: 72 exportados sem janela e 52 com janela, com os cliques feitos por um script. Quatro dos sem
+janela foram gravados em HTTPS e HTTP/2, no lab do Inertia atrás de um servidor local. Nenhum teste repete essa
+conferência. Para refazer à mão a parte do Inertia, use o [lab dele](../../labs/README.md#gravar-uma-navegação). Não
+foram testados o Edge, o Safari nem uma navegação feita por uma pessoa.
 
 ## Rede e dados
 
