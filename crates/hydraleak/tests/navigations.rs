@@ -696,6 +696,33 @@ fn a_key_of_a_provider_in_an_address_never_comes_out() {
 }
 
 #[test]
+fn the_password_of_a_url_inside_an_address_never_comes_out() {
+    for sign in ["/", ";", "?", "#"] {
+        let url = format!("postgres://loja:ficticia{sign}forte@banco.exemplo/loja");
+        let page = format!(
+            r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="/p/{url}">[{{"state":1}},{{}}]</script></html>"#
+        );
+        let file = har(&[
+            entry(&format!("/v1/{url}"), JSON, CLIENT),
+            entry(&format!("/v1/cortada/{url}"), JSON, "{"),
+            without_a_body(entry(&format!("/v1/perdida/{url}"), JSON, ""), 900),
+            entry(&format!("/conta/{url}"), "text/html", &page),
+        ]);
+        for format in ["text", "jsonl"] {
+            let answer = examine_as(format, file.as_bytes());
+            let whole = [answer.results, answer.messages]
+                .concat()
+                .replace(r"\u2026", "…");
+            for route in ["/v1/", "/v1/cortada/", "/v1/perdida/", "/conta/", "/p/"] {
+                let shown = format!("{route}postgres://…");
+                assert!(whole.contains(&shown), "{shown}: {whole}");
+            }
+            assert!(!whole.contains("ficticia"), "{whole}");
+        }
+    }
+}
+
+#[test]
 fn a_key_of_a_provider_in_the_name_of_a_key_never_comes_out() {
     let letters = "exemploinventado";
     let key = ["sk", "_live_", letters].concat();

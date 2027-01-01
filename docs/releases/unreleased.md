@@ -4,7 +4,9 @@
 - **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
   forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
   documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. Ela também não sai mais no
-  meio do nome de uma chave do JSON. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
+  meio do nome de uma chave do JSON. No endereço de uma resposta e no dos dados que faltam numa página, a senha de uma
+  URL dentro do caminho de outra some também quando tem uma barra. A página de instalação diz o que foi testado com a
+  `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -146,6 +148,42 @@ o [registro do bug](../bugs/rules.md#uma-chave-de-provedor-no-meio-do-nome-de-um
 **Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure nele uma dessas chaves no caminho dos achados e
 no nome ou no endereço dos dados que o navegador busca depois, também nas mensagens. Um caminho que tinha a chave muda,
 e, no `text` do `--har`, achados que saíam em linhas separadas podem sair numa só, com a conta.
+
+### A senha de uma URL dentro do caminho aparecia no endereço
+
+A senha de uma URL que está dentro do caminho de outra, como a que passa por um proxy, some do endereço de uma resposta,
+com o `--har`, e do endereço dos dados que faltam numa página do Nuxt, com o `--html`. No lugar do usuário, da senha e
+do servidor aparece um `…`: `https://proxy.exemplo/x/postgres://…/loja`.
+
+**Por quê.** O endereço era cortado em `?`, `#` e `/`, e com o `--har` também em `;`, antes de o programa olhar a senha.
+Se ela tinha um desses sinais, sobrava um pedaço como `loja:senhaficticia`, que parece uma rota. Com o `--html`, a senha
+de uma URL sem servidor, como `postgres://loja:senhaficticia@/loja`, aparecia inteira: um `@` sem texto depois dele não
+contava como dado.
+
+**Como funciona.** Antes de o caminho ser separado nas barras, some tudo o que está entre um `esquema://` e o servidor
+depois do último `@`, se o primeiro pedaço tem um `:`. Sem um `@` adiante, some o resto do caminho, a não ser que depois
+do `:` venha uma porta ou nada, como em `root:/planilha.xlsx:/content`. Vale também com uma barra só, como em
+`postgres:/`, porque um servidor pode juntar as duas.
+
+**Onde está.** `hide_the_passwords`, em `address.rs`, e `LeftOut::hiding`, em `extraction.rs`.
+
+**Limites.** Um pedaço da senha ainda aparece se ela tem um `?` ou um `#` e, antes dele, um `@`, uma barra logo no
+começo ou um começo que parece uma porta, como em `12345/forte?1`. Aparece também numa URL codificada, como
+`postgres%3A//`, e numa que não tem a forma `esquema://usuario:senha@`, como a do Oracle. Some à toa o resto de um
+caminho como `at://did:plc:exemplo/posts`. Os outros casos estão no ADR-0022.
+
+**Testes.** Dezessete URLs em que a senha some e dez em que a rota fica, em `address.rs`, doze nomes em `extraction.rs`,
+e a saída inteira do programa, em `navigations.rs` e em `saved_pages.rs`. De 80 mil senhas sorteadas, em 2027-01-01, a
+versão anterior mostrava 4 sinais seguidos ou mais de 6.374, e esta, de 30. Nenhuma de 73.467 rotas de contratos
+públicos de API tem um `:/`, e a saída é a mesma de antes, com a rota sozinha ou dentro de uma URL sem porta.
+
+**Referências.** As emendas no
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e no
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o [registro do
+bug](../bugs/command-line.md#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-endereço).
+
+**Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas
+mensagens, e troque a senha que aparecer ao lado dele, mesmo só um pedaço.
 
 ## Documentação
 

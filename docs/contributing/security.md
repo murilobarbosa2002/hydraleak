@@ -113,8 +113,9 @@ ficam em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs`, `findings
   serializador, e nunca uma concatenação de texto. Dos caracteres de controle, ele só escapa os que vêm antes do espaço:
   o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
 - **O dado que o programa reconhece num nome de chave é trocado na biblioteca.** No caminho, quem diz o que pode sair é
-  `Rules::part_to_show`, e no nome dos dados que faltam numa página, `Rules::take_for_data`. A troca é feita em
-  `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
+  `Rules::part_to_show`, e no nome dos dados que faltam numa página, `Rules::take_for_data`. Num endereço,
+  `hide_the_passwords`, de `address.rs`, esconde antes a senha de uma URL. A troca é feita em `places.rs` e em
+  `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
   [reconhecido](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
   `Place::path` devolvem o nome como ele veio: um formato que os use, como o `wlbr`, precisa fazer a troca.
 

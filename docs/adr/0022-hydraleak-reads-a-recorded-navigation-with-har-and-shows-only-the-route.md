@@ -5,7 +5,8 @@
 Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto também numa resposta, que pode sair
 examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`. Depois, no mesmo
 dia: um formato sem leitor é reconhecido também pela forma do corpo. Por fim, no mesmo dia: a chave de um provedor some
-do endereço, mesmo só com letras.
+do endereço, mesmo só com letras. Emendado (2027-01-01): a senha de uma URL dentro do caminho some antes de ele ser
+separado nas barras.
 
 ## Contexto
 
@@ -83,6 +84,16 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   arquivo. Uma palavra que o programa já toma por dado num nome de chave, como um texto sorteado, também vira `…`, e com
   ela o pedaço em que cabe inteira a forma de uma regra que só olha o valor, como uma chave da Stripe só com letras,
   também colada a outra palavra.
+- **A senha de uma URL dentro do caminho some antes de ele ser separado nas barras,** com o usuário e o servidor, porque
+  ela pode ter uma barra, e um pedaço dela parece rota. Num proxy,
+  `https://proxy.exemplo/x/postgres://loja:senha/forte@banco.exemplo/loja` sai como
+  `https://proxy.exemplo/x/postgres://…/loja`. O que a denuncia é um `esquema:/`, com uma barra ou mais, seguido de um
+  pedaço com `:`. Se há um `@` adiante, some tudo até a barra depois do servidor, contado do último `@`. Se depois dele
+  ainda há um `:` que não é de uma porta, o `@` é o de um usuário que é um e-mail, e some até o fim. Se não há um `@`, o
+  `?` ou o `#` da senha pode ter cortado o endereço, e some até o fim. A exceção, só sem um `@` adiante, é uma porta, de
+  1 a 5 algarismos, ou nada depois do `:`, como em `root:/planilha.xlsx:/content`, a forma do [Microsoft
+  Graph](https://learn.microsoft.com/en-us/graph/onedrive-addressing-driveitems). O outro caminho era esconder só o
+  pedaço com o `:`, e o meio da senha continuaria a aparecer.
 - **O host sai,** porque quem testa precisa saber de que sistema é a resposta. Viram `…` os pedaços de um número com 7
   algarismos ou mais, também com ponto ou hífen no meio, um UUID, um pedaço com a forma inteira de uma dessas regras e
   um com mais de 40 letras.
@@ -116,8 +127,19 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   segundos.
 - **Some também a rota que tem a forma de uma chave no meio de uma palavra,** como `task_live_` seguido de 16 letras ou
   mais, e uma palavra comprida só de maiúsculas com `ASIA` no meio.
-- **A forma que passa de um pedaço ainda sai:** um JWT curto no host, partido pelos pontos, e o começo da senha de uma
-  URL dentro do caminho, se a senha tem `/`, `;`, `?` ou `#`.
+- **Some também uma rota que parece a senha de uma URL:** o resto do caminho em `at://did:plc:exemplo/posts` e depois de
+  uma lista de servidores, como a do MongoDB. Numa URL com porta e um `@` adiante, como
+  `https://loja.exemplo:8443/v1/@escopo/pacote`, some do servidor ao `@escopo`, também se ela é o endereço dos dados da
+  própria página. De 73.467 rotas de contratos públicos de API, em 2027-01-01, nenhuma tem um `:/`, e 33 têm um `@`: só
+  elas mudam, e só dentro de uma URL com porta.
+- **A forma que passa de um pedaço ainda sai:** um JWT curto no host, partido pelos pontos.
+- **Um pedaço da senha de uma URL dentro do caminho ainda pode sair** se ela tem um `?` ou um `#` e, antes dele, um `@`,
+  uma barra logo no começo ou um começo que parece uma porta, como em `12345/forte?1`. De 40 mil senhas sorteadas com
+  `?`, `#` e outros sinais, em 2027-01-01, 30 mostraram 4 sinais seguidos ou mais. De 40 mil só com letras, algarismos,
+  `/`, `+` e `=`, nenhuma. A regra só conhece `esquema://usuario:senha@servidor` sem codificar: não conhece
+  `postgres%3A//`, o `jdbc:oracle:thin:loja/senha@` do Oracle, uma senha num parâmetro, como no `jdbc:sqlserver`, um
+  usuário com uma barra, como em `ldap://LOJA/ana:senha@`, nem um token sem `:`. Também não olha o endereço da própria
+  resposta, em que um navegador não grava uma senha com barra. Nesses casos, cada pedaço segue a regra da rota.
 - **Duas linhas do `text` podem esconder uma diferença:** um item da lista que é o único com senha aparece como um lugar
   a menos na conta. O `jsonl` mostra todos.
 - **Uma linha `page` do `jsonl` passa a ser também uma resposta,** e o `framework` ganha um valor que não é framework.

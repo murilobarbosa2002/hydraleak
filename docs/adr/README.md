@@ -31,7 +31,7 @@ assunto antes de propor uma mudança que vá contra ele.
 | [0016](0016-hydraleak-only-requests-the-urls-it-receives.md) | O hydraleak usa a rede só nas URLs recebidas, sem crawling nem varredura em massa | Emendado (2026-12-30) | 2026-12-27 |
 | [0017](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md) | O hydraleak lê páginas salvas com --html e só sai com 0 se nenhuma leitura falhou | Emendado (2026-12-31) | 2026-12-27 |
 | [0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md) | Um extrator devolve cada payload que achou, e uma leitura que falhou nunca some | Emendado (2026-12-31) | 2026-12-27 |
-| [0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) | O caminho de uma chave se lê como código, e dois lugares nunca têm o mesmo | Emendado (2026-12-31) | 2026-12-27 |
+| [0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) | O caminho de uma chave se lê como código, e dois lugares nunca têm o mesmo | Emendado (2027-01-01) | 2026-12-27 |
 | [0020](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md) | Uma regra é uma lista de palavras ou de formas de valor, com exemplos que a provam | Emendado (2026-12-31) | 2026-12-28 |
 | [0021](0021-the-profile-card-is-in-english-and-changes-with-the-project.md) | O card do perfil é em inglês e muda junto com o projeto | Aceito | 2026-12-28 |
-| [0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md) | O hydraleak lê uma navegação gravada com --har e só mostra a rota de cada endereço | Emendado (2026-12-31) | 2026-12-30 |
+| [0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md) | O hydraleak lê uma navegação gravada com --har e só mostra a rota de cada endereço | Emendado (2027-01-01) | 2026-12-30 |
