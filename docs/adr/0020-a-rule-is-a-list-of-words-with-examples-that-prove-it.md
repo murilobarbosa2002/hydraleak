@@ -18,7 +18,8 @@ tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, tamb
 navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
 passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
-nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha.
+nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha. Entra também
+o CPF só com dígitos, numa chave de documento.
 
 ## Contexto
 
@@ -92,8 +93,8 @@ eles](#que-valor-conta-numa-regra-de-nome).
   (menos `<` e `>`), `\n`, `\r`, `\t`, `[...]`, `(?:...)`, `|`, `?`, `*`, `+` e `{n,m}` até 1000, sem zero à esquerda.
   Não pode: `^`, `$`, `.` sem barra, `\d`, `\w`, `\s`, `(?i)`, `[^...]`, `&&` e um grupo repetido, que estourou a pilha
   do Java num teste. `value_pattern.rs` recusa o que não está na lista.
-- **O CPF só é achado com pontos e traço,** e se os dígitos verificadores batem. Um em cada cem números de 11 dígitos
-  passa na conta: numa página com 200 telefones, isso daria ao menos um falso em 87% dos sorteios.
+- **Sozinho, o CPF só é achado com pontos e traço,** e se os dígitos verificadores batem. Um em cada cem números de 11
+  dígitos passa na conta: numa página com 200 telefones, isso daria ao menos um falso em 87% dos sorteios.
 - **`unless_words` não vale aqui:** uma palavra como `name` explica um nome, e não muda o que o valor é.
   `interface_text` só cala um texto sem algarismo, como um e-mail de exemplo num `placeholder`. O espaço não conta: uma
   chave privada tem espaço e não é um rótulo.
@@ -186,6 +187,33 @@ nome: `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`. Uma página assim saía como 
 
 O outro caminho era um campo só para "vale com `true` ou 1". Ele pede menos código, e não serviria a uma regra como a do
 CPF só com dígitos numa chave de documento.
+
+O CPF só com dígitos usa a mesma forma, na regra `cpf-document`: o nome é de um documento, o valor tem 11 dígitos, em
+texto ou em número, e os dois últimos batem na conta.
+
+- **As palavras vêm da documentação pública de quem manda um CPF assim,** consultada em 2026-12-31: `document`
+  ([VTEX](https://github.com/vtex/openapi-schemas), [Pagar.me](https://docs.pagar.me/reference/criar-cliente-1), [Melhor
+  Envio](https://docs.melhorenvio.com.br/reference/exibir-informacoes-de-item-do-carrinho.md)), `documento`
+  ([Bling](https://developer.bling.com.br/referencia), em `numeroDocumento`), `tax_id`
+  ([PagBank](https://developer.pagbank.com.br/reference/criar-pedido) e o
+  [DICT](https://www.bcb.gov.br/content/estabilidadefinanceira/pix/API-DICT.html) do Banco Central), `taxpayer_id`
+  ([Zoop](https://docs.zoop.co/reference/post_v1-marketplaces-marketplace-id-buyers.md)), `registry_code`
+  ([Vindi](https://app.vindi.com.br/api/v1/docs)), `identification`
+  ([Nuvemshop](https://tiendanube.github.io/api-documentation/resources/customer) e [Open
+  Finance](https://github.com/OpenBanking-Brasil/openapi)), `identity`
+  ([Cielo](https://docs.cielo.com.br/ecommerce-cielo/reference/criar-pagamento-credito.md)) e `id_number` ([Stripe
+  Identity](https://docs.stripe.com/api/identity/verification_sessions/object)). O login do
+  [gov.br](https://acesso.gov.br/roteiro-tecnico/iniciarintegracao.html) devolve o CPF em `sub` e em
+  `preferred_username`, que só contam como nome inteiro. Um nome que só uma API pública usa também entra, porque muitas
+  lojas o repassam.
+- **Os nomes genéricos ficam de fora,** como o `number` do Mercado Pago, o `codigo` do Portal da Transparência e a
+  `chave` do Pix: neles cabe um telefone, um pedido ou um endereço. Por isso, um CPF dentro de um objeto, como
+  `{"identification": {"number": "52998224725"}}`, passa calado.
+- **O que se perde:** um número de 11 dígitos que não é um CPF é acusado à toa em 1% dos casos, medido com 200 mil
+  números de cada tipo: o CUIT da Argentina, o RUC do Peru e um celular com DDD. Com o NIS, são 0,2%. Com a CNH, são 9%,
+  porque as contas das duas se parecem, e ela também identifica uma pessoa. O falso cresce com a lista: com 200 números
+  de boleto ou de título em `numeroDocumento`, sai ao menos um em 87% dos sorteios. Passam calados um CPF com só parte
+  da pontuação, como `529982247-25`, e, num número em JSON, o que começa por zero, porque o zero some.
 
 ### Que valor conta numa regra de nome
 
@@ -361,13 +389,13 @@ outro ataque.
   estorno que pode não abrir nada. Dos exemplos, 339 são eventos, e não respostas, e 2.179 foram montados com o exemplo
   de cada campo. Em textos que são conteúdo, há mais: 27 e-mails de contato em 575 exemplos de JSON-LD, e 5 `high`
   falsos em 1.086 esquemas do SchemaStore. Medido em 2026-12-31. Nenhum desses é a página de uma aplicação.
-- **Passam calados nas regras de valor** o CPF só com dígitos, que Pix e Mercado Pago usam, um token depois de `Bearer`,
-  "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, um e-mail sem algarismo debaixo de
-  `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, no formato do PuTTY ou do PGP com um
-  cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a quebra no meio de `PRIVATE KEY`. Do
-  segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um acento sem codificar, no nome da
-  conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado duas vezes e o
-  `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele, nenhum mostra um
+- **Passam calados nas regras de valor** o CPF só com dígitos fora de uma chave de documento, como no Mercado Pago, um
+  token depois de `Bearer`, "Nome <email>", um hash com prefixo, como os do Django e o `{bcrypt}` do Spring, um e-mail
+  sem algarismo debaixo de `errors`, e uma chave privada com texto antes ou depois, sem a primeira linha, no formato do
+  PuTTY ou do PGP com um cabeçalho, como `Version`. Em base64 quebrado em linhas, também passa a que tem a quebra no
+  meio de `PRIVATE KEY`. Do segundo fator, passam o endereço com menos de 16 letras no segredo, o que tem um acento sem
+  codificar, no nome da conta ou num texto depois dele, porque as expressões só aceitam ASCII, o codificado duas vezes e
+  o `otpauth-migration`, com que o Google Authenticator exporta contas: em 76 trechos públicos com ele, nenhum mostra um
   servidor que o ponha numa página. Das chaves de provedor, passam a `sk_test_` da Stripe, a chave no meio de um texto,
   as de outros provedores, os prefixos `ABIA` e `ACCA` e um identificador com mais de 20 caracteres, da AWS, e um `ghu_`
   que ganhe o formato novo do `ghs_`. São acusados à toa um molde só de letras, como a chave seguida de muitos `x`, o

@@ -153,6 +153,7 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    | Nome `api_token` | `api_token` | `api_token_id`, que é o número dele |
    | Valor com forma de CPF | `529.982.247-25` | `529.982.247-24`, com um dígito errado, e `52998224725`, que pode ser um pedido |
    | Valor com forma de chave privada | O começo do PEM e 40 letras de base64 | Um certificado, uma chave pública e um molde, como `YOUR_PRIVATE_KEY` |
+   | Os dois, no CPF só com dígitos | `document: 52998224725` | `pedido: 52998224725`, e `document: 52998224724`, com um dígito errado |
    | Os dois, na flag de administrador | `is_admin: true` | `is_admin: false`, e `isAdminRoute: true`, que é de uma tela |
 
    O valor que não entrega nada, como nulo, vazio, booleano, mascarado ou uma marca como `[REDACTED]`, e o rótulo de
@@ -171,8 +172,9 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
 6. **Diga o impacto** em quem usa o arquivo, como está [abaixo](#quem-mais-usa-o-arquivo-de-regras).
 
 **Uma regra de valor é um palpite.** O CPF mostra o tamanho do erro: os dois últimos dígitos são calculados a partir dos
-nove primeiros, então um em cada cem números de 11 dígitos passa na conta. Por isso a regra pede os pontos e o traço. O
-caminho ajuda quem lê a decidir, e o relatório o traz.
+nove primeiros, então um em cada cem números de 11 dígitos passa na conta. Por isso a `cpf-value` pede os pontos e o
+traço, e a `cpf-document`, que aceita só dígitos, pede também o nome de um documento na chave. O caminho ajuda quem lê a
+decidir, e o relatório o traz.
 
 **Uma regra que só olha o valor também olha o nome de cada chave.** Um nome com a forma dela [vira
 achado](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave) e sai do

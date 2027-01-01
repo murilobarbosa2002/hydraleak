@@ -1494,6 +1494,75 @@ rules:
     }
 
     #[test]
+    fn a_cpf_without_punctuation_is_found_under_the_name_of_a_document() {
+        for key in [
+            "document",
+            "customerDocument",
+            "documentNumber",
+            "documento",
+            "numeroDocumento",
+            "tax_id",
+            "TaxIdNumber",
+            "taxpayer_id",
+            "registry_code",
+            "contact_identification",
+            "Identity",
+            "id_number",
+            "sub",
+            "preferred_username",
+        ] {
+            for value in [
+                json!("52998224725"),
+                json!(" 52998224725"),
+                json!(52_998_224_725_u64),
+                json!(["11222333000181", "52998224725"]),
+            ] {
+                let content = json!({"props": object(key.to_owned(), value.clone())});
+                assert_eq!(
+                    rules_that_find(&content),
+                    ["cpf-document"],
+                    "{key}: {value}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_number_that_is_not_a_cpf_of_a_document_is_not_found() {
+        for (key, value) in [
+            ("pedido", json!("52998224725")),
+            ("phone_number", json!("52998224725")),
+            ("documents", json!("52998224725")),
+            ("documentation", json!("52998224725")),
+            ("sub_id", json!("52998224725")),
+            ("number", json!("52998224725")),
+            ("username", json!("52998224725")),
+            ("document_type", json!("52998224725")),
+            ("document_url", json!("52998224725")),
+            ("document", json!("52998224724")),
+            ("document", json!("11111111111")),
+            ("document", json!("5299822472")),
+            ("document", json!("052998224725")),
+            ("document", json!("11222333000181")),
+            ("document", json!("N52998224725")),
+            ("document", json!("***98224725")),
+            ("document", json!("529 982 247 25")),
+            ("document", json!("529982247-25")),
+            ("document", json!(null)),
+            ("document", json!({"numero": "52998224725"})),
+        ] {
+            let content = json!({"props": object(key.to_owned(), value.clone())});
+            assert!(rules_that_find(&content).is_empty(), "{key}: {value}");
+        }
+    }
+
+    #[test]
+    fn a_cpf_with_punctuation_in_a_document_is_only_one_finding() {
+        let content = json!({"props": {"document": "529.982.247-25"}});
+        assert_eq!(rules_that_find(&content), ["cpf-value"]);
+    }
+
+    #[test]
     fn a_value_that_is_only_similar_is_not_found() {
         for value in [
             json!(52_998_224_725_u64),
