@@ -477,6 +477,7 @@ rules:
                 ("stripe-key-value", Severity::High),
                 ("github-token-value", Severity::High),
                 ("aws-key-id-value", Severity::Low),
+                ("url-password-value", Severity::High),
                 ("jwt-value", Severity::Medium),
                 ("cpf-value", Severity::Medium),
                 ("email-value", Severity::Medium),

@@ -212,6 +212,29 @@ rules:
       found: ["AKIA\x45XEMPLOINVENTADO", "ASIA\x45XEMPLOINVENTADO"]
       ignored: ["AIDA\x45XEMPLOINVENTADO", "AKIA\x45XEMPLOINVENTAD", AKIA]
 
+  - id: url-password-value
+    severity: high
+    description: >-
+      URL com a senha dentro, como a de um banco de dados. Quem a tem entra no sistema do endereço com aquele usuário.
+    value_patterns:
+      - '[A-Za-z][A-Za-z0-9+.:-]*://[A-Za-z0-9._\~!$\&''()*+,;=%@-]*:(?:[0-9._\~!$\&''()*+,;=%@:\^|-]*[A-Za-z][A-Za-z0-9._\~!$\&''()*+,;=%@:\^|?#-]*|[._\~!$\&''()*+,;=%@:\^|-]*[0-9][0-9._\~!$\&''()*+,;=%@:\^|-]*)@[A-Za-z0-9._%-]*(?::[0-9]{1,5})?(?:[/?#,;(\[][A-Za-z0-9._\~!$\&''()*+,;=%@:\^|/?#\[\]{}-]*)?'
+    examples:
+      found:
+        - postgres://loja:senha-inventada@banco.exemplo:5432/loja
+        - redis://:senha-inventada@cache.exemplo
+        - jdbc:mysql://loja:senha-inventada@banco.exemplo/loja
+        - postgresql://loja:senha#inventada@/loja?host=/var/run/postgresql
+        - https://ana%40loja.exemplo:p%40ss@api.loja.exemplo/v1?pagina=1
+      ignored:
+        - https://ana@loja.exemplo/app.git
+        - https://loja.exemplo:8080/@escopo/pacote
+        - https://loja.exemplo:8080?para=ana@loja.exemplo
+        - docker://nginx:1.25@sha256:0a1b2c3d4e5f6071
+        - mysql://root:@localhost/loja
+        - postgres://loja:***@banco.exemplo/loja
+        - postgres://loja:[YOUR-PASSWORD]@banco.exemplo/loja
+        - git@loja.exemplo:loja/app.git
+
   - id: jwt-value
     severity: medium
     description: >-

@@ -1425,6 +1425,75 @@ rules:
     }
 
     #[test]
+    fn an_address_with_a_password_is_found_with_any_scheme_and_under_any_key() {
+        for address in [
+            "postgres://loja:inventada-1@banco.exemplo/loja",
+            "postgresql+psycopg2://loja:inventada-1@banco.exemplo:5432/loja?sslmode=require",
+            "mongodb+srv://loja:inventada-1@banco.exemplo",
+            "mongodb://loja:inventada-1@a.exemplo:27017,b.exemplo:27017/loja?replicaSet=c",
+            "redis://:inventada-1@cache.exemplo:6379",
+            "jdbc:mysql://loja:inventada-1@banco.exemplo/loja",
+            "https://ana:inventada-1@api.loja.exemplo/v1",
+            "smtp://ana@loja.exemplo:inventada-1@smtp.exemplo:587",
+            "smtp://ana%40loja.exemplo:p%40ss@smtp.exemplo",
+            "amqp://loja:p@ss:1^2|3@[2001:db8::1]:5672",
+            "redis://:*1@cache.exemplo",
+            "redis://:a:b^c|d@cache.exemplo",
+            "mysql://loja:Inventada@123!@banco.exemplo",
+            "redis://:1234@[2001:db8::1]:6379",
+            "postgres://loja:Inventada#1@banco.exemplo/loja",
+            "postgres://loja:inventada?1@banco.exemplo/loja",
+            "postgresql://loja:inventada-1@/loja?host=/var/run/postgresql",
+            "postgresql://loja:inventada-1@%2Fvar%2Frun%2Fpostgresql/loja",
+            "mysqlx://loja:inventada-1@[(address=a.exemplo:1111),(address=b.exemplo:2222)]",
+            "oracle://loja:inventada-1@(DESCRIPTION=(ADDRESS=(HOST=a)))",
+            "sqs://chave:inventada-1@",
+            "sqlserver://loja:inventada-1@banco.exemplo;database=loja",
+            "https://ana:inventada-1@loja.exemplo?pagina=1",
+            "https://ana:inventada-1@loja.exemplo#inicio",
+            "jdbc:mysql:loadbalance://loja:inventada-1@a.exemplo,b.exemplo/loja",
+            "r2dbc:postgresql://loja:inventada-1@meu_banco:5432/loja",
+        ] {
+            for key in ["databaseUrl", "campo", ""] {
+                let content = json!({"props": object(key.to_owned(), json!(address))});
+                let found = rules_that_find(&content);
+                assert_eq!(found, ["url-password-value"], "{key}: {address}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_not_an_address_with_a_password_in_the_known_form_is_not_found() {
+        for address in [
+            "https://loja.exemplo/conta",
+            "https://ana@loja.exemplo/app.git",
+            "https://loja.exemplo:8080/@escopo/pacote",
+            "https://loja.exemplo:8080/contas/ana@loja.exemplo",
+            "https://ana@loja.exemplo:8443/a@b",
+            "https://cdn.exemplo/a:b@2x.png",
+            "https://loja.exemplo?de=10:30&para=ana@loja.exemplo",
+            "https://loja.exemplo:8080?para=ana@loja.exemplo",
+            "https://loja.exemplo:8080#ana@loja.exemplo",
+            "docker://nginx:1.25@sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+            "postgres://USER:PASSWORD@HOST:PORT/DATABASE",
+            "ssh://git@loja.exemplo:22/app.git",
+            "git@loja.exemplo:loja/app.git",
+            "mysql://root:@localhost/loja",
+            "postgres://loja:***@banco.exemplo/loja",
+            "postgres://loja:[YOUR-PASSWORD]@banco.exemplo/loja",
+            "postgres://loja:<senha>@banco.exemplo/loja",
+            "postgres://loja:${SENHA}@banco.exemplo/loja",
+            "postgres://loja:{senha}@banco.exemplo/loja",
+            "postgres://loja:inventada/1@banco.exemplo/loja",
+            "://loja:inventada-1@banco.exemplo",
+            "Use postgres://loja:inventada-1@banco.exemplo",
+        ] {
+            let content = json!({"props": {"campo": address}});
+            assert!(rules_that_find(&content).is_empty(), "{address}");
+        }
+    }
+
+    #[test]
     fn a_value_that_is_only_similar_is_not_found() {
         for value in [
             json!(52_998_224_725_u64),

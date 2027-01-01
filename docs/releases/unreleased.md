@@ -2,7 +2,8 @@
 
 - **Situação:** Em desenvolvimento
 - **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
-  forma, com qualquer nome de chave. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
+  forma, com qualquer nome de chave, e também uma URL com a senha dentro. A página de instalação diz o que foi testado
+  com a `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -33,6 +34,35 @@ acusado.
 
 **Para quem usa:** uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados com
 qualquer nome de chave. Uma página que saía com o código 0 pode passar a sair com 1.
+
+### A URL com usuário e senha
+
+A regra `url-password-value`, em `high`, aponta uma URL com a senha dentro, como a de um banco de dados, com qualquer
+esquema e qualquer nome de chave.
+
+**Por quê.** `postgres://loja:senha@banco.exemplo/loja` passava calada, também debaixo de `databaseUrl`, e a página saía
+com o código 0.
+
+**Como funciona.** O valor inteiro tem de ser a URL. O usuário pode faltar, como no Redis, e também o host, como num
+socket do PostgreSQL. Uma URL sem senha, uma senha mascarada com `***` e um molde como `[YOUR-PASSWORD]` não são
+achados.
+
+**Onde está.** `rules/rules.yaml`.
+
+**Limites.** Passam caladas uma conexão escrita como `Server=banco;Pwd=senha`, a que leva a senha num parâmetro, como
+`?password=`, uma URL com um token no lugar do usuário e uma senha com `/`, espaço ou acento sem codificar. Um exemplo
+de documentação e uma URL com `REDACTED` no lugar da senha são acusados à toa.
+
+**Testes.** Vinte e seis URLs com senha debaixo de três nomes de chave, e vinte e duas parecidas que não são achadas, em
+`findings.rs`. Em 22 contratos públicos de API, em 2026-12-31, entraram 15 achados, todos de exemplos da documentação da
+DigitalOcean: 11 são a conexão de um banco, e 4, o endereço de um destino de log. Em 430 MiB de código público, só foram
+acusadas URLs com senha de exemplo.
+
+**Referências.** A emenda no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor).
+
+**Para quem usa:** uma URL com a senha dentro, como a de um banco de dados, é um achado `high`. Uma página que saía com
+o código 0 pode passar a sair com 1.
 
 ## Documentação
 

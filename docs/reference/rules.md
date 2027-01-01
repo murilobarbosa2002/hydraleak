@@ -39,6 +39,7 @@ funciona](how-it-works.md#um-exemplo):
 | `stripe-key-value` | `high` | Uma chave secreta ou restrita da Stripe, de produção: `sk_live_`, `rk_live_` ou `sk_org_live_`. A `pk_live_` é pública, e a `sk_test_` não conta | Nunca |
 | `github-token-value` | `high` | Um token do GitHub: `ghp_`, `github_pat_`, `gho_`, `ghu_`, `ghs_` ou `ghr_` | Nunca |
 | `aws-key-id-value` | `low` | O identificador de uma chave da AWS, `AKIA` ou `ASIA`. O segredo dela só é achado pelo nome, como `secretAccessKey` | Na resposta do Cognito, que dá uma chave temporária ao navegador, e no formulário de envio direto ao S3. Fora disso, procure o segredo ao lado |
+| `url-password-value` | `high` | Uma URL com a senha dentro, com qualquer esquema, como `postgres://loja:senha@banco.exemplo/loja` e `redis://:senha@cache.exemplo` | Num exemplo de formulário ou de documentação, com uma senha inventada |
 | `jwt-value` | `medium` | Um valor que é um JWT | Na resposta do login, quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
@@ -138,9 +139,10 @@ Depois, responda:
 
 1. **O valor é o que a regra diz?** Um `password` pode valer um rótulo, um `access_token_id` ou um `secret_key_id` pode
    ser só o identificador, um `tokenSecret` pode ser o nome de um segredo guardado em outro lugar, um JWT pode ser uma
-   chave pública, e `logo@2x.png` tem a forma de um e-mail. No Next.js, um achado em `query` só repete a URL que você
-   pediu, a não ser que o servidor ponha algo ali. No Nuxt, o que está em `config.public` vai para todo mundo de
-   propósito, e a chave `anon` do Supabase, do formato antigo, é um JWT. O que não pode estar ali é um segredo.
+   chave pública, `logo@2x.png` tem a forma de um e-mail, e `postgres://user:password@localhost/app` é um exemplo. No
+   Next.js, um achado em `query` só repete a URL que você pediu, a não ser que o servidor ponha algo ali. No Nuxt, o que
+   está em `config.public` vai para todo mundo de propósito, e a chave `anon` do Supabase, do formato antigo, é um JWT.
+   O que não pode estar ali é um segredo.
 2. **De quem é o dado?** O e-mail da própria conta, na página de perfil, é esperado. O de outra pessoa é um vazamento.
    Entre com uma segunda conta de teste e compare. Na resposta do login, o token é o da conta que entrou, e também é
    esperado. Numa lista de usuários, não.
