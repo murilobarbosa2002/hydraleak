@@ -18,7 +18,7 @@ tela. Por fim, no mesmo dia: um dado na raiz de um JSON, sem nenhuma chave, tamb
 navegação gravada, uma tradução e um formulário recusado contam como texto de tela. Emendado (2026-12-31): as regras
 passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
-nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS.
+nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha.
 
 ## Contexto
 
@@ -121,6 +121,12 @@ eles](#que-valor-conta-numa-regra-de-nome).
   longo em maiúsculas que comece por `AKIA` ou `ASIA` casaria. O segredo são 40 letras sem prefixo, e só é achado pelo
   nome da chave, como `secretAccessKey`. O identificador é `low` porque sozinho só ajuda outro ataque, e vai ao
   navegador de propósito na resposta do Cognito e no formulário de envio direto ao S3.
+- **Uma URL com a senha dentro é achada com qualquer esquema,** na forma `esquema://usuário:senha@host`, também com um
+  prefixo, como `jdbc:mysql:loadbalance:`, sem o usuário e sem o host. A senha precisa ter uma letra ou um algarismo,
+  para `***` não contar. Um `/` nela não é aceito: sem isso, `https://loja.exemplo:8080/@escopo/pacote` contaria. Um `?`
+  e um `#` só contam depois de uma letra, porque uma porta só tem algarismos. `<`, `[` e `{` não são aceitos, porque são
+  o começo de um molde, como `[YOUR-PASSWORD]`. Depois do host, só vem uma porta de até cinco algarismos: assim, a
+  imagem `docker://nginx:1.25@sha256:...` não conta.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
@@ -138,7 +144,10 @@ eles](#que-valor-conta-numa-regra-de-nome).
   alfabeto](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/) e [o
   `ghs_` novo](https://github.blog/changelog/2026-10-02-stateless-github-app-installation-tokens-rolled-out/), e a AWS,
   com [os prefixos](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html) e [um
-  exemplo](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html).
+  exemplo](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html). As da URL com senha, no
+  mesmo dia: a [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1), o
+  [PostgreSQL](https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING-URIS) e o
+  [MySQL](https://dev.mysql.com/doc/connector-j/en/connector-j-reference-jdbc-url-format.html), para o `jdbc:`.
 
 ### O dado que é o nome da chave
 
@@ -363,14 +372,19 @@ outro ataque.
   as de outros provedores, os prefixos `ABIA` e `ACCA` e um identificador com mais de 20 caracteres, da AWS, e um `ghu_`
   que ganhe o formato novo do `ghs_`. São acusados à toa um molde só de letras, como a chave seguida de muitos `x`, o
   identificador de exemplo da documentação da AWS e um texto de 20 letras maiúsculas que comece por `ASIA`, como o nome
-  de uma região sem espaços.
+  de uma região sem espaços. De uma conexão, passam a que é escrita como `Server=banco;Pwd=senha`, a que leva a senha
+  num parâmetro, como `?password=`, a do Oracle e a do Go sem `://`, a URL com um token no lugar do usuário, como
+  `https://token@host`, e a senha com espaço, acento, aspas, `/`, `<`, `[`, `{` ou uma barra invertida sem codificar.
+  São acusados à toa um exemplo de documentação, como `postgres://user:password@localhost/app`, e uma URL com `REDACTED`
+  ou `xxxxx` no lugar da senha.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
   casaria, nem um endereço `otpauth://`.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
   `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos.
 - **Em Java, a expressão do segundo fator precisa de um limite de tamanho.** Quando o texto não casa, o Java tenta de
   novo a partir de cada `otpauth` e de cada `secret=`, e o tempo cresce umas oito vezes quando o texto dobra: 4 segundos
-  com 15 KB e 33 com 30 KB, num texto hostil. A `regex-lite` e o Go não têm isso.
+  com 15 KB e 33 com 30 KB, num texto hostil. A da URL com senha tem o mesmo problema, menor: até 2,4 segundos com 20 KB
+  e 6,6 com 40 KB, entre dez textos feitos para isso. A `regex-lite` e o Go não têm isso.
 - **Um nome de chave que só tem o dado no meio não dá achado,** como `pedidos de ana@loja.exemplo`, nem um CPF só com
   dígitos, pelo mesmo motivo que num valor. O caminho esconde os dois, e uma página em que não haja mais nada sai com 0.
 - **Uma página com mil clientes debaixo do e-mail de cada um tem mil achados a mais,** um por cliente. Uma estrutura que
@@ -422,6 +436,8 @@ outro ataque.
 - **Um campo novo recusa o arquivo num programa antigo,** mesmo um opcional. Depois da primeira versão publicada, cada
   campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
   arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
+- **As expressões das chaves de provedor e da URL com senha** deram o mesmo resultado em Rust, Go e Java com 7.778
+  valores, montados a partir de exemplos inventados, em 2026-12-31.
 - Com letras raras do Unicode, um leitor em Go ou em Java pode comparar diferente.
 
 ## Rever quando
