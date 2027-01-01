@@ -202,7 +202,7 @@ payload é o corpo dela: o `framework` é `json`, e o `payload`, 1.
 | `payload-cut` | O payload acaba no meio | `framework` e `payload` |
 | `invalid-json` | O payload não é um JSON válido, ou tem 128 níveis ou mais | `framework` e `payload` |
 | `unexpected-shape` | O payload não tem a forma que o framework escreve | `framework` e `payload` |
-| `payload-too-large` | Os payloads daquele framework passam de 10 MiB. No Nuxt, também quando a lista montada passa disso | `framework` e `payload` |
+| `payload-too-large` | Os payloads daquele framework passam de 10 MiB. No Nuxt, também quando o dado montado passa disso ou de 100 vezes o tamanho da lista que está na página | `framework` e `payload` |
 | `too-deep` | O payload passa de 127 níveis depois de montado. No Nuxt, também com mais de 100 tipos em volta de um valor | `framework` e `payload` |
 | `framework-not-supported` | A página ou a resposta é de um framework que o programa conhece e ainda não lê | `framework`, com um item para cada um |
 | `format-not-supported` | A resposta está em outro formato que o programa conhece e ainda não lê | `format`, que é `livewire-update` ou `json-lines` |

@@ -276,7 +276,10 @@ fn examine_json<'r>(
     let (framework, readings) = if inertia::is_a_page_object(&content) {
         (Framework::Inertia, vec![inertia::read_payload(content)])
     } else if content.is_array() && nuxt::is_a_file_of_the_data(response.path(), ".json") {
-        (Framework::Nuxt, nuxt::read_file(content))
+        (
+            Framework::Nuxt,
+            nuxt::read_file(content, response.body.bytes().len()),
+        )
     } else {
         let on_the_screen = find_text_of_the_screen(response, &content);
         return ResponseExamination::Json {
@@ -458,6 +461,14 @@ mod tests {
                 body.len()
             );
         }
+    }
+
+    #[test]
+    fn a_small_file_of_nuxt_does_not_become_a_huge_payload() {
+        let file = serde_json::json!([{"data": 1}, vec![2; 300], vec![3; 300], "a"]).to_string();
+        let mut answer = response("application/json", &file);
+        answer.url = Some("https://loja.exemplo/a/_payload.json".to_owned());
+        assert_eq!(describe(&answer), "nuxt, TooLarge");
     }
 
     #[test]

@@ -12,7 +12,8 @@ a lista de nomes do framework cresce. No mesmo dia: entra o payload do Nuxt, com
 e a configuração pública, e os caminhos em que os dados começam passam a dizer também o que não é texto de tela.
 Emendado (2026-12-30): o JSON que o Inertia e o Nuxt buscam depois, numa navegação gravada, passa pelo leitor de cada
 um, e dos cabeçalhos só se lê o `Content-Length`. Emendado (2026-12-31): um JSON guardado num texto é aberto, também os
-dois que o extrator do Nuxt abria, e o que não foi aberto deixa a página examinada em parte.
+dois que o extrator do Nuxt abria, e o que não foi aberto deixa a página examinada em parte. Emendado (2027-01-01): a
+lista do Nuxt cresce até 100 vezes.
 
 ## Contexto
 
@@ -144,9 +145,20 @@ fora.
   chave decide o achado. Pelo mesmo motivo, uma lista citada de novo volta com os valores simples dela.
 - **Um tipo desconhecido não esconde o que tem dentro.** A aplicação pode criar os seus. O extrator segue a posição que o
   item cita, com qualquer nome.
-- **Três limites valem na montagem:** 10 MiB copiados por página, somando as tags, 127 passos no caminho e 100 tipos em
-  volta de um valor. **O que um limite corta não esconde o resto:** o que foi montado sai como payload, e a falha sai ao
-  lado, para a página contar como não lida. Vale também para uma posição que não existe.
+- **Três limites valem na montagem:** o tamanho do que é copiado, 127 passos no caminho e 100 tipos em volta de um
+  valor. **O que um limite corta não esconde o resto:** o que foi montado sai como payload, e a falha sai ao lado, para
+  a página contar como não lida. Vale também para uma posição que não existe.
+- **O que é copiado soma até 100 vezes o tamanho da lista, e no máximo 10 MiB por página,** contando todas as tags. Uma
+  lista sem repetição nunca passa do próprio tamanho: o que cresce é o que vários lugares citam, um texto ou outra
+  lista. Só com os 10 MiB, uma página de 3 KB, em que uma lista citava 760 vezes outra de 760 itens, levava 2 segundos.
+  Um arquivo HAR de 6 KB que citava muitas vezes um JSON guardado em texto fazia o `jsonl` escrever 3,1 GiB. Um teto
+  para o arquivo HAR inteiro foi descartado: um site hostil o gastaria no lugar dos outros sites da gravação, como no
+  [teto dos caminhos](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados).
+- **O 100 é uma escolha.** Cada resposta de uma amostra foi repetida 100 vezes numa lista gravada pelo `devalue`. As
+  6.245 de contratos públicos de API e de navegações de teste cresceram até 51 vezes. Os 1.620 documentos públicos
+  postos inteiros num texto, como o JSON-LD de uma página, cresceram até 90, e com mais cópias passariam de 100.
+- **O que se perde com ele:** uma página em que muitos itens pequenos repetem um texto muito longo sai como não lida,
+  com o que coube examinado. Numa inventada, de 10 KB, bastaram 200 itens e um texto de 5 mil letras.
 - **O extrator não abre os dois textos com JSON dentro que o Nuxt grava:** as propriedades de um componente de servidor,
   em `params.props`, com ou sem o tipo `Island` em volta, e o `error.data` da página de erro do Nuxt 3. Quem os abre é a
   [regra geral](#um-json-guardado-num-texto), como em qualquer framework. Com dois jeitos de abrir, um texto cortado
@@ -154,8 +166,8 @@ fora.
 - **O que se perde sem um leitor próprio:** o que a regra geral deixa passar sem aviso passa também ali, sem deixar a
   página como não lida: um JSON com outro texto em volta, uma linha de JSON embaixo da outra e um com um erro antes de
   acabar o primeiro campo. O Nuxt grava os dois textos com `JSON.stringify`, que não escreve nenhum desses. Só um texto
-  que a aplicação pôs em `error.data` pode ser assim. Os dois também contam nos limites de 10 MiB, como qualquer texto,
-  e o que passa deles é dito.
+  que a aplicação pôs em `error.data` pode ser assim. Os dois também contam no limite da montagem e no dos textos
+  abertos, como qualquer texto, e o que passa deles é dito.
 - **O `$s` que o `useState` põe na frente do nome sai.** Com ele, `$saccessToken` não casa com nenhuma regra, e um token
   passaria calado. Se já existe uma chave com o nome sem o prefixo, a original fica.
 - **A configuração pública é examinada,** em `config.public`. Ela vai em toda página, e uma chave secreta posta ali por

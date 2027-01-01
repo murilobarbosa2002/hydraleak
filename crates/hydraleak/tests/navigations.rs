@@ -1252,6 +1252,23 @@ fn small_answers_with_many_long_paths_do_not_write_a_huge_result() {
 }
 
 #[test]
+fn a_small_file_of_nuxt_that_cites_a_json_many_times_does_not_write_a_huge_result() {
+    let names = ["cpfPwd", "pwdCpf", "cpf_pwd", "pwd_cpf", "CPFPwd", "PWDCpf"];
+    let text = Value::from_iter(names.map(|name| (name, 2))).to_string();
+    let list = json!([{"data": 1}, vec![2; 100], vec![3; 100], text]);
+    let file = har(&[entry("/a/_payload.json", JSON, &list.to_string())]);
+    let answer = examine_as("jsonl", file.as_bytes());
+    assert_eq!(answer.code, Some(1));
+    assert!(
+        answer.results.len() < 5_000 * file.len(),
+        "{} de um arquivo de {}",
+        answer.results.len(),
+        file.len()
+    );
+    assert!(answer.results.contains(r#""code":"payload-too-large""#));
+}
+
+#[test]
 fn an_answer_with_nothing_but_data_keeps_every_path_and_every_value() {
     let client = json!({"usuario": {"cpf": "529.982.247-25"}});
     let pages = json!([{"items": vec![client; 200]}]);
