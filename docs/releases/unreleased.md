@@ -211,8 +211,9 @@ achado à toa.
 esta, nenhum. Em 45.657 nomes públicos de contratos de API, traduções e tabelas, nada mudou.
 
 **Referências.** A emenda no
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave) e as
-[fontes de cada nome](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave).
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave), as
+[fontes de cada nome](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave) e o [registro do
+bug](../bugs/rules.md#uma-anotação-do-odata-no-nome-de-uma-chave-saía-como-um-e-mail).
 
 **Para quem usa:** uma resposta do OData que saía com 1 pode passar a sair com 0, e o caminho de um achado dentro de uma
 chave dessas muda de `["…0"]` para o nome dela.

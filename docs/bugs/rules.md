@@ -676,3 +676,50 @@ que está no meio de um valor.
 `a_key_of_a_provider_inside_a_name_never_is_in_the_path`, em `crates/hydraleak/src/findings.rs`, e
 `no_key_of_a_provider_inside_a_name_or_an_address_comes_out_in_any_format`, em `crates/hydraleak/tests/saved_pages.rs`,
 falham sem o conserto. O que nada confere: com que frequência uma aplicação usa uma chave dessas num nome.
+
+## Uma anotação do OData no nome de uma chave saía como um e-mail
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `a3957d94`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma resposta do OData, como as do Microsoft Graph e do Dynamics 365, tem chaves como `pedidos@odata.count` e
+`situacao@OData.Community.Display.V1.FormattedValue`. A `email-value` dava um achado `medium` para cada uma, e uma
+resposta sem nenhum dado saía com o código 1. O caminho de um achado debaixo delas perdia o nome, e o de `membros@delta`
+também, que não tem ponto e não virava achado.
+
+### Causa raiz
+
+As regras que só olham o valor passaram a olhar também o nome de cada chave, porque uma aplicação pode usar um e-mail
+como nome. A expressão de um e-mail aceita qualquer texto com um ponto depois do `@`, e serve para um valor, em que
+quase nada mais tem essa forma. Num nome de chave, o OData usa o mesmo `@` para outra coisa, e os testes não tinham um
+nome assim.
+
+### Como foi encontrado
+
+Na revisão da regra que olha o nome das chaves, antes da `0.1.0-rc.1`. Ficou escrito como limite daquela versão e virou
+a issue #100.
+
+### Impacto
+
+A `0.1.0-rc.1`, publicada, tem o defeito. Numa resposta do Dynamics em que o cliente pediu as anotações, com várias
+chaves assim em cada registro, os achados falsos escondem os verdadeiros, e um CI que só olha o código de saída falha à
+toa. Não se sabe de ninguém que tenha passado por isso.
+
+### Correção
+
+`without_the_annotation`, em `annotations_in_names.rs`, tira do nome uma anotação conhecida antes de as regras o
+compararem. A lista e o porquê dela estão no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave).
+
+**O que ainda é acusado à toa:** uma anotação fora da lista, como `empresa@com.exemplo.estilo` e
+`Preco@Core.Permissions`, e um nome como `access_token@odata.context`, achado por uma regra de nome.
+
+### Verificação
+
+`an_annotation_of_odata_in_a_name_is_not_an_email_and_stays_in_the_path`, em `crates/hydraleak/src/findings.rs`, e
+`an_answer_of_odata_without_data_is_a_clean_one`, em `crates/hydraleak/tests/navigations.rs`, falham sem o conserto. O
+que nada confere: uma resposta gravada de um Graph ou de um Dynamics de verdade.
