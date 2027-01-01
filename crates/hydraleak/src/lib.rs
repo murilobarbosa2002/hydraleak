@@ -8,6 +8,7 @@
 )]
 
 pub mod address;
+mod annotations_in_names;
 mod cpf;
 mod data_in_names;
 mod devalue;

@@ -255,6 +255,22 @@ Algumas bibliotecas guardam o resultado de cada busca num objeto e escrevem os p
 - **O urql e o TanStack Query não põem parâmetro no nome.** O primeiro usa um número, e o segundo guarda as consultas numa lista.
 - **Não há como reconhecer um parâmetro em texto livre,** como `cliente-maria`, que a aplicação pode dar ao `useAsyncData` do Nuxt.
 
+### Uma anotação do OData no nome de uma chave
+
+O OData põe, ao lado de uma propriedade, outra chave com o nome dela, um `@` e o que se diz sobre ela: `"pedidos@odata.count": 3`. Ela tem a forma de um e-mail e [não conta como um](reference/rules.md#as-regras-de-hoje). Consultado em 2027-01-01:
+
+| Quem escreve | O que vem depois do `@` | Fonte |
+| --- | --- | --- |
+| OData 4.0, com `odata.` na frente | `associationLink`, `bind`, `count`, `mediaContentType`, `mediaEditLink`, `mediaEtag`, `mediaReadLink`, `navigationLink`, `nextLink` e `type` | [OData JSON Format 4.0](https://docs.oasis-open.org/odata/odata-json-format/v4.0/odata-json-format-v4.0.html), nos exemplos |
+| OData 4.01, sem o `odata.` | Os mesmos, menos o `bind`, e mais `collectionAnnotations`, `delta` e `etag` | [OData JSON Format 4.01](https://docs.oasis-open.org/odata/odata-json-format/v4.01/odata-json-format-v4.01.html#sec_ControlInformation) |
+| Microsoft Graph | Também `odata.context` e `delta` | [`extensibility-open-users.md`](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/79d86eb17cf882c136cee0c7c3152b58f222aa93/concepts/extensibility-open-users.md) e [`directoryobject-delta.md`](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/79d86eb17cf882c136cee0c7c3152b58f222aa93/api-reference/v1.0/api/directoryobject-delta.md) |
+| Dynamics 365 e Dataverse, quando o cliente pede as anotações | `OData.Community.Display.V1.FormattedValue`, `OData.Community.Display.V1.AttributeName`, `Microsoft.Dynamics.CRM.lookuplogicalname` e `Microsoft.Dynamics.CRM.associatednavigationproperty` | [Select columns using OData](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query/select-columns) e [using FetchXml](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/fetchxml/select-columns), que diz que uma coluna de outra tabela vem como `tabela.coluna` |
+| Antes do OData 4.0 (a confirmar) | `odata.navigationLinkUrl`, `odata.associationLinkUrl` e `odata.mediaETag` | O leitor do [Apache Olingo](https://apache.googlesource.com/olingo-odata4-js/+/80db48ba93427d633021b68045592dfbbd8fd1b3/JSLib/src/odata-json-light.js#99). Ele não diz a versão, e os três nomes não estão na 4.0 nem na 4.01 |
+
+- **O programa aceita as 17 palavras com `odata.` e sem ele,** qualquer que seja a versão.
+- **As outras ficam de fora.** O OData deixa cada aplicação criar a sua, como `CompanyName@com.example.display.style`, e nada a separa de um e-mail. Também não estão na lista as dos vocabulários do próprio OData, como `Core.Permissions`.
+- **Medido em 2027-01-01:** em 4.353 páginas da documentação do Graph e 29 da do Dataverse há 154 nomes diferentes com um `@` no meio. A `email-value` acusava 141, e agora nenhum. Nenhum deles é achado por uma regra de nome.
+
 ### Um texto de tela numa resposta
 
 Um arquivo de tradução e um erro de formulário têm `password` como chave e uma frase como valor. A biblioteca os conta como [texto de tela](reference/rules.md#as-regras-de-hoje) em dois casos:

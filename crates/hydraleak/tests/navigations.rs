@@ -740,6 +740,27 @@ fn a_key_of_a_provider_in_the_name_of_a_key_never_comes_out() {
 }
 
 #[test]
+fn an_answer_of_odata_without_data_is_a_clean_one() {
+    let orders = json!({
+        "@odata.context": "https://api.loja.exemplo/$metadata#pedidos",
+        "pedidos@odata.count": 3,
+        "pedidos@odata.nextLink": "https://api.loja.exemplo/pedidos?$skip=10",
+        "situacao@OData.Community.Display.V1.FormattedValue": "Aberto",
+    });
+    let answer = examine(har(&[entry("/v1/pedidos", JSON, &orders.to_string())]).as_bytes());
+    assert_eq!(answer.code, Some(0));
+    assert_eq!(
+        answer.results,
+        "1 resposta: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+    );
+    let client = json!({"membros@delta": [{"password": "a1"}]});
+    let answer = examine(har(&[entry("/v1/grupos", JSON, &client.to_string())]).as_bytes());
+    assert_eq!(answer.code, Some(1));
+    let line = "GET https://loja.exemplo/v1/grupos  [\"membros@delta\"][0].password\n";
+    assert!(answer.results.contains(line), "{}", answer.results);
+}
+
+#[test]
 fn lines_are_joined_only_if_nothing_but_a_position_changes() {
     let list = r#"{"a":[{"token":"t1"},{"token":"t2"}],"b":[{"token":"t3"}]}"#;
     let map = r#"{"ana@loja.exemplo":{"token":"t1"},"bia@loja.exemplo":{"token":"t2"}}"#;

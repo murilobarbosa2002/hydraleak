@@ -10,7 +10,7 @@ com o `--har`, uma linha do `text` pode valer por vários lugares, e de um ender
 o caminho segue por dentro de um texto que é um JSON, sem marca. No mesmo dia: os parâmetros de uma busca, num nome de
 chave, saem como a posição dela. Emendado (2027-01-01): a forma de uma regra que só olha o valor esconde o nome também
 quando está no meio dele. No mesmo dia: no endereço dos dados que faltam, a senha de uma URL some antes de ele ser
-separado nas barras.
+separado nas barras. Por fim, no mesmo dia: a anotação do OData no nome de uma chave não conta nos sinais.
 
 ## Contexto
 
@@ -81,7 +81,10 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   UUID; e um trecho de 12 letras ou algarismos seguidos, ou mais, com cara de sorteio. Ele tem cara de sorteio se troca
   entre letra e algarismo 4 vezes ou mais, ou se as palavras têm em média menos de 3 caracteres. O nome é conferido
   depois de desfeita uma vez a codificação de URL, em que `%40` é `@`. O primeiro sinal olha também o nome como veio: um
-  endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito.
+  endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito. Num nome como
+  `pedidos@odata.count`, a [anotação do
+  OData](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave) não conta, e os
+  sinais olham só o `pedidos`.
 - **O nome e o endereço dos dados que faltam numa página seguem a regra dos cinco sinais,** e não a dos parâmetros. O
   nome some inteiro, porque não tem posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só
   some o pedaço entre barras que tem o sinal: `/clientes/…/_payload.json`. Antes disso, o usuário, a senha e o servidor
@@ -111,19 +114,20 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
 - **Uma chave repetida no mesmo objeto conta uma vez,** com o último valor, como no navegador. O primeiro continua no
   HTML, e a ferramenta não o examina.
 - **O caminho ainda pode ter um dado que os sinais não veem:** nome de pessoa, nome de usuário, placa, passaporte, o
-  CNPJ novo com letras e pontos, uma senha que parece palavra, um e-mail com o nome entre aspas, um dado codificado duas
-  vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, uma URL sem servidor
-  e com uma barra na senha, como `postgres://loja:senha/forte@/loja`, um endereço `otpauth://` com um acento sem
-  codificar e um texto antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos, um código de até 11 letras, um
-  código longo partido por um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas ou só de minúsculas que
-  nenhuma regra conhece, e um parâmetro sem a forma que o programa conhece, como em `Cliente:maria-silva`,
-  `cliente-maria-silva`, `/clientes#maria-silva`, `/clientes;nome=maria-silva`, `%2Fclientes%3Fnome%3Dmaria` e
-  `clientes/maria silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Uma senha com um `?`
-  no meio, numa cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o corte. O que vem antes dos
-  parâmetros segue a mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens
-  sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no
-  sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum
-  dado aparece ([privacidade](../contributing/privacy.md)).
+  CNPJ novo com letras e pontos, uma senha que parece palavra, um usuário num servidor com o nome de uma anotação do
+  OData, como `ana@count`, um e-mail com o nome entre aspas, um dado codificado duas vezes, um e-mail ou um
+  `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, uma URL sem servidor e com uma barra na
+  senha, como `postgres://loja:senha/forte@/loja`, um endereço `otpauth://` com um acento sem codificar e um texto
+  antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos, um código de até 11 letras, um código longo partido por
+  um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas ou só de minúsculas que nenhuma regra conhece, e um
+  parâmetro sem a forma que o programa conhece, como em `Cliente:maria-silva`, `cliente-maria-silva`,
+  `/clientes#maria-silva`, `/clientes;nome=maria-silva`, `%2Fclientes%3Fnome%3Dmaria` e `clientes/maria
+  silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Uma senha com um `?` no meio, numa
+  cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o corte. O que vem antes dos parâmetros segue a
+  mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens sorteados com
+  maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no sorteio, passaram
+  15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum dado aparece
+  ([privacidade](../contributing/privacy.md)).
 - **Num endereço, um dado que tem uma barra vira dois pedaços ou mais, e cada um é conferido sozinho.** Um CNPJ em
   `/clientes/00.000.000/0000-00` sai como `/clientes/…/0000-00`. De 1.000 hashes bcrypt sorteados, 569 tinham uma barra,
   e 358 desses deixaram um pedaço à mostra, em 2026-12-30. Se nenhum pedaço tem o sinal, o dado sai inteiro, como em
