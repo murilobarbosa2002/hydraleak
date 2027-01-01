@@ -141,9 +141,9 @@ pagamento, e o `--har` não escolhe entre eles.
 **O navegador não grava tudo.** O corpo de um redirecionamento, por exemplo, falta no arquivo sem que o programa
 perceba. A lista está em [como funciona](how-it-works.md#o-que-falta-no-arquivo-sem-aviso).
 
-**O que foi testado,** até 2027-01-01: 120 arquivos do Chrome 159 e do Firefox 162, no Windows e com dados inventados,
-68 exportados sem janela e 52 com janela. Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge, o
-Safari, HTTPS e HTTP/2 não foram testados.
+**O que foi testado,** até 2027-01-01: 124 arquivos do Chrome 159 e do Firefox 162, no Windows e com dados inventados,
+72 exportados sem janela e 52 com janela. Quatro dos sem janela foram gravados em HTTPS e HTTP/2, num servidor local.
+Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge e o Safari não foram testados.
 
 ## Opções
 
