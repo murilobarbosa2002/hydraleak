@@ -1,15 +1,12 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
-  forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
-  documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. Ela também não sai mais no
-  meio do nome de uma chave do JSON. No endereço de uma resposta e no dos dados que faltam numa página, a senha de uma
-  URL dentro do caminho de outra some também quando tem uma barra. Uma anotação do OData no nome de uma chave, como nas
-  respostas do Microsoft Graph, não é mais tomada por um e-mail. Os caminhos dos achados de uma página ou de uma
-  resposta somam até 10 vezes o tamanho dela. O limite do que é montado de uma lista do Nuxt acompanha o tamanho dela, e
-  uma página pequena não prende mais o programa. A página de instalação diz o que foi testado com a `0.1.0-rc.1`
-  publicada.
+- **Resumo:** A primeira versão final do `hydraleak`, que acha dado sensível no que o servidor manda ao navegador, pelo
+  nome da chave e pela forma do valor. Ele examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages
+  Router e do Nuxt 3 e 4, e as respostas de uma navegação gravada num arquivo HAR, e ainda não baixa páginas. Em relação
+  à `0.1.0-rc.1`, acha também uma chave secreta da Stripe, um token do GitHub, o identificador de uma chave da AWS, uma
+  URL com senha e um CPF só com dígitos, e esconde melhor uma chave ou uma senha que está num endereço ou num nome de
+  chave. A partir desta versão, tirar ou renomear um campo do `jsonl` muda o número em `format`.
 
 ## Adicionado
 
@@ -39,7 +36,7 @@ acusado.
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor).
 
 **Para quem usa:** uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados com
-qualquer nome de chave. Uma página que saía com o código 0 pode passar a sair com 1.
+qualquer nome de chave. Uma página que na `0.1.0-rc.1` saía com o código 0 pode passar a sair com 1.
 
 ### A URL com usuário e senha
 
@@ -67,13 +64,13 @@ acusadas URLs com senha de exemplo.
 **Referências.** A emenda no
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor).
 
-**Para quem usa:** uma URL com a senha dentro, como a de um banco de dados, é um achado `high`. Uma página que saía com
-o código 0 pode passar a sair com 1.
+**Para quem usa:** uma URL com a senha dentro, como a de um banco de dados, é um achado `high`. Uma página que na
+`0.1.0-rc.1` saía com o código 0 pode passar a sair com 1.
 
 ### O CPF só com dígitos, numa chave de documento
 
 A regra `cpf-document`, em `medium`, aponta um CPF sem pontos nem traço debaixo de um nome de documento, como
-`document`, `numeroDocumento` ou `tax_id`, e em `sub`, onde o login do gov.br o devolve.
+`document`, `numeroDocumento` ou `tax_id`, e em `sub` e `preferred_username`, onde o login do gov.br o devolve.
 
 **Por quê.** Muitos sistemas brasileiros mandam o CPF assim. Ele só era achado debaixo de uma chave com `cpf` no nome.
 
@@ -94,7 +91,7 @@ e 3 do Open Finance Brasil.
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#uma-regra-que-olha-a-chave-e-o-valor).
 
 **Para quem usa:** um CPF só com dígitos é achado numa chave de documento, como `document` ou `tax_id`. Uma página que
-saía com o código 0 pode passar a sair com 1.
+na `0.1.0-rc.1` saía com o código 0 pode passar a sair com 1.
 
 ## Corrigido
 
@@ -120,8 +117,9 @@ host, o identificador da AWS, que o navegador grava em minúsculas.
 [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e o
 [registro do bug](../bugs/command-line.md#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço).
 
-**Para quem usa:** se você guardou um resultado do `--har` da `0.1.0-rc.1`, procure nele uma dessas chaves no endereço
-das respostas.
+**Para quem usa:** com o `--har`, uma chave da Stripe, do GitHub ou da AWS que só tem letras podia sair inteira no
+endereço de uma resposta. Se você guardou um resultado da `0.1.0-rc.1`, procure uma delas nos endereços, também nas
+mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
 
 ### Uma chave de provedor no meio do nome de uma chave saía inteira
 
@@ -134,7 +132,8 @@ regras dessas chaves, mostra até a que está sozinha no nome.
 
 **Como funciona.** A forma de uma regra que só olha o valor é procurada também no meio do nome. Se a chave está nos
 parâmetros de uma busca, o que vem antes deles continua a sair. Nos dados que faltam numa página, o nome some inteiro,
-e, num endereço, só o pedaço com a chave.
+e, num endereço, só o pedaço com a chave. No `text` do `--har`, achados que saíam em linhas separadas podem sair numa
+só, com a conta.
 
 **Onde está.** `Rules::take_for_data`, em `rules.rs`.
 
@@ -148,9 +147,9 @@ em `navigations.rs`.
 **Referências.** A emenda no [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão) e
 o [registro do bug](../bugs/rules.md#uma-chave-de-provedor-no-meio-do-nome-de-uma-chave-saía-inteira).
 
-**Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure nele uma dessas chaves no caminho dos achados e
-no nome ou no endereço dos dados que o navegador busca depois, também nas mensagens. Um caminho que tinha a chave muda,
-e, no `text` do `--har`, achados que saíam em linhas separadas podem sair numa só, com a conta.
+**Para quem usa:** uma chave da Stripe, do GitHub ou da AWS no meio do nome de uma chave do JSON não sai mais no caminho
+de um achado. Se você guardou um resultado da `0.1.0-rc.1`, procure uma delas nos caminhos e nos nomes dos dados que
+faltam, também nas mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
 
 ### A senha de uma URL dentro do caminho aparecia no endereço
 
@@ -185,8 +184,9 @@ públicos de API tem um `:/`, e a saída é a mesma de antes, com a rota sozinha
 [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o [registro do
 bug](../bugs/command-line.md#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-endereço).
 
-**Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas
-mensagens, e troque a senha que aparecer ao lado dele, mesmo só um pedaço.
+**Para quem usa:** a senha de uma URL que estava dentro do caminho de outra podia aparecer no endereço. Se você guardou
+um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas mensagens. Uma senha que apareça ao lado
+dele, mesmo só um pedaço, precisa ser trocada por quem é dono dela.
 
 ### Uma anotação do OData era tomada por um e-mail
 
@@ -217,8 +217,9 @@ esta, nenhum. Em 45.657 nomes públicos de contratos de API, traduções e tabel
 [fontes de cada nome](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave) e o [registro do
 bug](../bugs/rules.md#uma-anotação-do-odata-no-nome-de-uma-chave-saía-como-um-e-mail).
 
-**Para quem usa:** uma resposta do OData que saía com 1 pode passar a sair com 0, e o caminho de um achado dentro de uma
-chave dessas muda de `["…0"]` para o nome dela.
+**Para quem usa:** uma chave como `pedidos@odata.count`, das respostas do Microsoft Graph e do Dynamics 365, não é mais
+tomada por um e-mail. Uma resposta dessas que na `0.1.0-rc.1` saía com o código 1 pode passar a sair com 0, e o caminho
+de um achado debaixo dela mostra o nome da chave, e não `["…0"]`.
 
 ### O teto dos caminhos não olhava o tamanho da resposta
 
@@ -231,7 +232,7 @@ Um arquivo maior podia encher o disco de quem guarda o resultado.
 
 **Como funciona.** Quem procura os achados recebe o tamanho da página ou da resposta. Passando de 10 vezes ele, ou de 10
 MiB, o achado sai sem o caminho, ou sem o valor. Cada resposta gasta só o teto dela, e um site não tira os caminhos de
-outro.
+outro. No `text`, a frase de um valor omitido passa a ser `(omitido, porque os valores já chegaram ao limite)`.
 
 **Onde está.** `findings.rs`, que tem o 10, `found_value.rs`, `examination.rs`, `response.rs` e `shown_value.rs`. O
 `PageSearch::new` agora pede o tamanho.
@@ -251,8 +252,9 @@ do Nuxt](#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos) e o
 [registro do bug](../bugs/command-line.md#um-arquivo-har-de-1-mib-escrevia-centenas-de-mib-de-caminhos).
 
-**Para quem usa:** numa página ou numa resposta pequena com muitos achados, os últimos podem sair com `(caminho
-omitido)`, e no `jsonl` com `key_path` `null`. No `text`, mudou a frase de um valor que passou do teto.
+**Para quem usa:** os caminhos de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e os valores do
+`--show-values` também. Numa pequena com muitos achados, os últimos podem sair com `(caminho omitido)`, e no `jsonl` com
+`key_path` `null`.
 
 ### Uma lista pequena do Nuxt prendia o programa e enchia o disco
 
@@ -283,7 +285,7 @@ navegações de teste e as páginas de `testdata/` dão o mesmo resultado de ant
 [registro do bug](../bugs/extractors.md#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 **Para quem usa:** uma página ou uma resposta do Nuxt que repete muito um texto longo pode passar a sair como não lida,
-com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída passa de 0 para 2.
+com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída, que na `0.1.0-rc.1` era 0, passa a ser 2.
 
 ## Testes
 
@@ -301,9 +303,9 @@ adia um dado que fica dentro de outro, o `auth.notes`.
 
 **Onde está.** `labs/inertia`, `testdata/inertia` e `labs/README.md`, que diz como gravar a navegação.
 
-**Limites.** O lab baixa também a imagem do Node e pacotes do npm, 92 para um adaptador e 56 para o outro. O tamanho não
-foi medido. O Dependabot não atualiza os dois arquivos de versões. O arquivo HAR não entra no repositório, e nenhum
-teste repete a gravação.
+**Limites.** O lab baixa também a imagem do Node e pacotes do npm: os arquivos de versões listam 92 para um adaptador e
+56 para o outro. O tamanho não foi medido. O Dependabot não atualiza os dois arquivos de versões. O arquivo HAR não
+entra no repositório, e nenhum teste repete a gravação.
 
 **Testes.** As sete páginas salvas ganharam só a linha do script, e dão os mesmos achados. A
 `adapter-3-nested-deferred-safe.html` é a oitava. Em 2027-01-01, o Chrome 159 e o Firefox 162, sem janela, gravaram 24
@@ -345,5 +347,5 @@ de outro projeto.
 
 **Onde está.** [`docs/reference/install.md`](../reference/install.md#onde-foi-testado).
 
-**Limites.** O atestado no Linux, o `sudo install`, a mudança do `Path` da conta no Windows e a compilação no Linux não
-foram testados.
+**Limites.** O download com o `curl` no Windows, o atestado no Linux, o `sudo install`, a mudança do `Path` da conta no
+Windows e a compilação no Linux não foram testados.

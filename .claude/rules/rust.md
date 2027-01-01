@@ -14,8 +14,8 @@ Convenções completas em `docs/contributing`: `architecture.md`, `design-princi
 - Nomes de arquivo, pasta, função, tipo e variável em inglês, por extenso. O código não tem comentários, nem `//` nem
   `///` nem `//!`: o nome e o teste explicam. O motivo de um `#[allow]` vai em `reason = "..."`.
 - `unsafe` é proibido (lint do workspace). Nenhum `unwrap` nem `expect` fora de testes, menos numa regex fixa dentro de
-  um `LazyLock`: um erro que precisa subir usa `?` e `anyhow::Context`, e uma leitura que falhou não vira uma
-  lista vazia.
+  um `LazyLock`: um erro que precisa subir usa `?` e `anyhow::Context`, e uma leitura que falhou não vira uma lista
+  vazia. O `anyhow` ainda não é dependência: ele entra com o primeiro erro que precisar subir.
 - A biblioteca só tem regras: texto entra, dado sai. O `clippy` recusa disco, tela, rede, ambiente e relógio nela, pela
   lista do `clippy.toml`. O que requisita, lê e diz fica no programa, em `src/bin/hydraleak`, e o `main.rs` só despacha.
   A exceção é um arquivo HAR, que o programa abre e o `har.rs` lê aos poucos.
@@ -36,3 +36,5 @@ Convenções completas em `docs/contributing`: `architecture.md`, `design-princi
 - `just check` precisa terminar limpo: `clippy::pedantic` sem avisos e nenhum `#[allow]` solto. O `clippy` recusa também
   um `bool` num parâmetro ou num campo de `struct`, e um `_` no `match` de um `enum`: divida a função, use um `enum` ou
   trate o caso. O que ele não vê, e o que fazer com um tipo de fora, está em `code-style.md`.
+- Antes de mexer num extrator, leia `docs/contributing/extractors-and-rules.md`. Para um framework novo, use a skill
+  `add-extractor`.

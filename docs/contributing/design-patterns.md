@@ -6,13 +6,14 @@ O nome de um padrão ajuda a conversar, mas não justifica código. O
 [catálogo de padrões do Rust](https://rust-unofficial.github.io/patterns/patterns/index.html) avisa que os recursos da
 linguagem dispensam muitos deles, e que padrão demais só acrescenta complexidade.
 
-**De onde vêm os exemplos.** O `hydraleak` tem pouco código. O que está marcado como planejado ainda não foi
-escrito, e o que está marcado como exemplo é inventado, com nomes que o código real pode não usar. Os do `wlbr`, o CLI
-do projeto irmão, existem: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do programa, em [`bin/wlbr`][wlbr-bin].
-Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
+**De onde vêm os exemplos.** O que está marcado como planejado ainda não foi escrito, e o que está marcado como exemplo
+é inventado, com nomes que o código real pode não usar. Os do `wlbr`, o CLI do projeto irmão, existem: os arquivos estão
+em [`crates/wlbr/src`][wlbr], e os do programa, em [`bin/wlbr`][wlbr-bin]. Os comandos que geram as listas ficam em
+outro pacote, o [`wlbr-lists`][wlbr-lists]. Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 
 [wlbr]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src
 [wlbr-bin]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src/bin/wlbr
+[wlbr-lists]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr-lists/src
 
 ## Por problema
 
@@ -27,7 +28,7 @@ Quem escrever o primeiro caso daqui troca o exemplo no mesmo pull request.
 | Um texto de fora que o resto do código vai usar | [Analise, não valide](#analise-não-valide): a entrada vira um tipo | Exemplo: cada linha do stdin vira uma `Url`. No `wlbr`, `parse_url` devolve `Option<Url>` |
 | Uma propriedade que vale para qualquer entrada | Teste de propriedades e [fuzzing](testing.md#fuzzing) | Nenhum HTML derruba um extrator (planejado). No `wlbr`, todo CPF válido é detectado (`proptest`) |
 | Um comportamento que muda sem mudar o código | Dado num arquivo, lido por uma função só | As regras, em `rules/rules.yaml`, lidas por `Rules::read` |
-| Um índice escrito à mão que precisa citar todos os arquivos | Um teste compara o índice com a pasta | `tests/extractors.rs` compara `Framework::ALL` com as pastas de `testdata/`. No `wlbr`, `tests/frameworks.rs` confere `docs/framework-sources.md` |
+| Um índice escrito à mão que precisa citar todos os arquivos | Um teste compara o índice com a pasta | `tests/extractors.rs` compara `Framework::ALL` com as pastas de `testdata/`. No `wlbr-lists`, `tests/frameworks.rs` confere `docs/framework-sources.md` |
 
 ## Antes de criar uma `trait`
 
@@ -74,10 +75,11 @@ Um newtype é uma `struct` com um campo só, privado, criada por uma função qu
   [`Deref`](https://rust-unofficial.github.io/patterns/anti_patterns/deref.html), que abre todos os métodos do tipo de
   dentro.
 
-`ValuePattern`, em `value_pattern.rs`, é um: ele só nasce por `read`, que recusa a expressão regular que o projeto não
-aceita, e quem o usa só vê se um valor tem a forma. `Tag`, em `html_pieces.rs`, é parecido e não é um: ele esconde o
-tipo da `html5gum`, mas leva também o texto da tag, que `values_of` relê. `Place`, em `places.rs`, também não é: ele
-guarda os passos, e só `path` escreve o texto. Guardado como `String`, com os nomes juntados por ponto, o caminho de
+`AnyPattern`, em `value_pattern.rs`, é um: ele só nasce por `of`, e quem o usa só pergunta se um texto tem uma das
+formas. `ValuePattern`, no mesmo arquivo, segue a ideia, mas guarda também o texto da expressão. `Tag`, em
+`html_pieces.rs`, é parecido e não é um: ele esconde o tipo da `html5gum`, mas leva também o texto da tag, que
+`values_of` relê. `Place`, em `places.rs`, também não é: ele guarda os passos, e só `path_showing` escreve o texto, com
+os nomes que são um dado escondidos. Guardado como `String`, com os nomes juntados por ponto, o caminho de
 `{"user.email": 1}` seria igual ao de `{"user": {"email": 1}}`. Ele não é um newtype porque leva também o valor.
 
 Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `bool`, que o `clippy` recusa nos dois:
@@ -86,8 +88,9 @@ Um argumento ou um campo que diz um entre poucos casos é um `enum`, e não um `
 - **`OutputFormat`, em `cli.rs`:** `Text` e `Jsonl` são os casos de hoje, e o `wlbr` vai ser o terceiro. Um `is_json`
   não teria lugar para o terceiro formato
   ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
-- **`Extraction`, em `extraction.rs`:** a página não é deste framework, o payload saiu, ou não deu para ler. Dois `bool`
-  dariam uma quarta combinação, a de um payload que saiu de uma página que não é do framework.
+- **`Extraction`, em `extraction.rs`:** a página não é deste framework (`AnotherFramework`), ou é, e vem uma lista
+  (`Recognized`), em que cada item é um `Payload` ou o motivo da falha. Um `bool` ao lado de uma lista deixaria existir
+  um payload de uma página que não é do framework.
 
 ## Os padrões clássicos
 
@@ -99,10 +102,10 @@ of Responsibility e Factory Method, a ligação com o nome do padrão é nossa, 
 | --- | --- | --- |
 | Strategy | [Uma função ou closure como parâmetro](https://rust-unofficial.github.io/patterns/patterns/behavioural/strategy.html). Com casos fixos, um `match` | `has_number`, em `pii.rs`, no `wlbr`, recebe a regra que aplica a cada número |
 | Command | [Um `enum` de subcomandos e um `match`](https://docs.rs/clap/latest/clap/_derive/_tutorial/index.html) | `Command`, em `cli.rs`, e `run`, em `main.rs`, no `wlbr`. O `hydraleak` não tem subcomandos. Sem `trait` com `execute`: nada é enfileirado nem desfeito |
-| Iterator | [Adaptadores em cadeia](https://doc.rust-lang.org/book/ch13-02-iterators.html) | `combine`, em `combine.rs`, no `wlbr`. Com vários acumuladores, o `for` se lê melhor, como em `build_target_lists` |
+| Iterator | [Adaptadores em cadeia](https://doc.rust-lang.org/book/ch13-02-iterators.html) | `combine`, em `combine.rs`, no `wlbr-lists`. Com vários acumuladores, um laço se lê melhor, como o de `read_pieces`, em `html_pieces.rs` |
 | Decorator | [Um adaptador em volta de outro iterador](https://doc.rust-lang.org/std/iter/index.html) | Cada `.filter(...)` do mesmo `combine`. Um filtro a mais é uma linha a mais, com uma função que tem nome |
 | Adapter | Uma função pura que converte o formato de fora no nosso | `extract`, em `inertia.rs`: a página vira uma `Extraction`, com um `Payload` ou uma falha para cada payload achado. No `wlbr`, `decode_file`, em `text_decoding.rs`: UTF-8, UTF-16 e Latin-1 viram `String`, e a regra só conhece texto |
-| Facade | O que o módulo deixa `pub` | `target.rs`, no `wlbr`, só expõe `build_target_lists` e `TargetLists`. Não use `pub use` para isso: num código que não é publicado como biblioteca, ele só [cria dois caminhos para o mesmo item](https://rust-analyzer.github.io/book/contributing/style.html) |
+| Facade | O que o módulo deixa `pub` | Os extratores, como `inertia.rs`, são módulos privados no `lib.rs`, e o programa não os vê. Uma página chega a eles por `Framework::extract`, e a resposta que o navegador busca depois, por `examine_json`, em `response.rs`. Não use `pub use` para isso: num código que não é publicado como biblioteca, ele só [cria dois caminhos para o mesmo item](https://rust-analyzer.github.io/book/contributing/style.html) |
 | Chain of Responsibility | Uma sequência de `if` com saída cedo, ou [`find_map`](https://doc.rust-lang.org/std/iter/trait.Iterator.html) | `pluralize`, em `variations.rs`, no `wlbr`: a primeira regra que serve responde. Uma regra nova tem de entrar na ordem certa |
 | Factory Method | [Uma função associada ao tipo](https://rust-lang.github.io/api-guidelines/predictability.html#c-ctor), como `new`, ou `TryFrom` quando a conversão pode falhar | `Rules::read`, em `rules.rs`: cria o conjunto de regras a partir do texto do YAML, e devolve um `InvalidRules` se ele tiver um erro |
 | Singleton | [`LazyLock`](https://doc.rust-lang.org/std/sync/struct.LazyLock.html), só para uma constante | As regex de `pii.rs`, no `wlbr`. O que muda de uma execução para outra, como um cabeçalho ou um limite, é um argumento, nunca um `static` |
@@ -112,13 +115,13 @@ Estes três não entram hoje:
 | Padrão | Por que não | O que fazer se o problema aparecer |
 | --- | --- | --- |
 | Builder | As `struct` nossas são pequenas. A que tem mais campos opcionais, `Response`, em `har.rs`, é montada num lugar só. O de uma biblioteca, como o de um cliente HTTP, se usa como ela o oferece | Criar um só com [muitos campos opcionais ou uma construção com efeito](https://rust-lang.github.io/api-guidelines/type-safety.html) |
-| State | O programa roda uma vez e termina. Só `PageSearch`, `ValueKeeper`, `TextOpener`, `ClosedTexts`, `JsonReader`, `Unfolder`, `Walk`, `ClosingTags`, `Limited`, `LostBodies`, `LaterData`, `Navigation`, `JoinedLines` e `Report` mudam, e o que muda é uma conta, uma posição, a fila do que falta montar, a lista do que falta achar ou as linhas que esperam para sair, não o que eles sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
+| State | O programa roda uma vez e termina. Os tipos que mudam, como `PageSearch`, `LaterData` e `Report`, mudam uma conta, uma posição, uma fila ou uma lista, e não o que sabem fazer | [Um tipo por estado](https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html), para a transição errada não compilar |
 | Template Method | [Rust não tem herança de `struct`](https://doc.rust-lang.org/book/ch18-01-what-is-oo.html) | Uma função para a parte comum, que recebe pronto o que varia. Não uma `trait` com método padrão só para dividir código |
 
 Os extratores vão parecer pedir um Template Method, porque todos reconhecem a página, acham uma marca no HTML e leem o
-que está nela. O `wlbr` teve o mesmo caso com os comandos `generate` e `combine`, que geram, comparam ou gravam e
+que está nela. O `wlbr-lists` teve o mesmo caso com os comandos `generate` e `combine`, que geram, comparam ou gravam e
 avisam. O que tinham em comum coube em funções comuns, em
-[`text_files.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/bin/wlbr/text_files.rs):
+[`text_files.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/src/bin/wlbr-lists/text_files.rs):
 `is_in_sync` compara, `write_list` grava, e as mensagens iguais saem de `describe_written` e `describe_outdated`. O
 resto é de cada um. Aqui, a parte comum são `read_pieces`, em `html_pieces.rs`, que separa as tags e os scripts, e
 `JsonReader`, em `json_reader.rs`, que lê um payload em JSON com o limite de tamanho.

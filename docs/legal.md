@@ -19,7 +19,7 @@ O aviso para quem usa está no [README](../README.md).
 ## O que o projeto não faz
 
 - Não guarda, não recebe e não envia nada do que a ferramenta acha: ela roda na máquina de quem testa, e o plano não tem telemetria nem serviço próprio.
-- Não distribui dado de site real. O HTML de teste sai dos apps de `labs/`, com dados fictícios ([extratores e regras](contributing/extractors-and-rules.md#o-que-nunca-entra)).
+- Não distribui dado de site real. O HTML de `testdata/` sai dos apps de `labs/`, com dados fictícios ([extratores e regras](contributing/extractors-and-rules.md#o-que-nunca-entra)).
 - Não usa dado vazado (senhas, e-mails, listas de usuários) para escrever nem para testar uma regra.
 
 ## LGPD (Lei 13.709/2018)

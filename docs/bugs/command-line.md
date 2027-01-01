@@ -96,8 +96,8 @@ um script ou de um comentário esconde o corte.
 `a_page_of_the_lab_is_never_unknown_wherever_it_is_cut`, em `crates/hydraleak/src/examination.rs`, corta duas páginas do
 lab em todas as posições, e `a_page_cut_before_the_data_is_never_a_clean_page`, em
 `crates/hydraleak/tests/saved_pages.rs`, roda o programa. Os dois falham sem o conserto. O que nada confere: uma página
-cortada depois do primeiro payload, em que o programa lê o que chegou. Outro conserto, também de 2026-12-29, [trata
-desse corte](#uma-página-cortada-entre-dois-componentes-passava-por-limpa).
+cortada depois do primeiro payload, em que o programa lê o que chegou. Outro conserto, de 2026-12-29, [trata desse
+corte](#uma-página-cortada-entre-dois-componentes-passava-por-limpa).
 
 ## Uma página cortada no meio de um acento recebia o conselho errado
 

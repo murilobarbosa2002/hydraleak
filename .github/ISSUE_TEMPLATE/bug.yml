@@ -10,7 +10,7 @@ body:
 
         Não inclua o HTML nem a saída de um teste num site real, dados pessoais, dados vazados, URLs de sistemas reais nem nomes de clientes, nem nos comandos que você colar. Para mostrar um erro de leitura, monte uma página ou uma resposta em JSON, inventada, que o repita.
 
-        Não anexe um arquivo HAR gravado num site real: ele leva a senha digitada no login, os cookies e os tokens, e quem o baixa pode entrar na sua conta.
+        Não anexe um arquivo HAR gravado num site real: ele leva a senha digitada no login e os tokens das respostas, e pode levar os cookies. Quem o baixa pode entrar na sua conta.
 
         O título é `fix(escopo): o que está errado`, em português. O escopo é opcional: `fix(livewire): o caminho da chave sai errado`.
   - type: textarea

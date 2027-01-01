@@ -94,8 +94,8 @@ Nenhum conhecido: nenhuma versão tinha sido publicada. Num script, um vazamento
 ### Correção
 
 Dentro de um desenho, `read_pieces`, em `html_pieces.rs`, só lê uma tag como texto se o fechamento dela vem antes do
-`</svg>`, e pula o CDATA. Um `<script>` com os dados que não fecha antes do `</svg>` sai como payload cortado. O que
-ainda escapa, e o que se perde, está nas consequências do
+`</svg>`, e pula o CDATA. Se a tag dos dados está dentro de um desenho e o JSON dela tem um `</svg>` escrito, o payload
+sai como cortado. O que ainda escapa, e o que se perde, está nas consequências do
 [ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#consequências).
 
 ### Verificação

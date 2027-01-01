@@ -67,8 +67,9 @@ O formato da linha ainda não foi decidido: pergunte.
   de fonte pública, dos apps de `labs/` ou do que o mantenedor escrever aqui. Se um dado desses aparecer, pare, não faça
   commit e avise.
 - **Nada do que a ferramenta acha entra no repositório,** e `testdata/` só recebe o HTML gerado pelos apps de `labs/`,
-  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` e os arquivos
-  HAR são só da sua máquina: o Git os ignora, e um hook os recusa.
+  com dados fictícios. Nunca o HTML de um site real, nem anonimizado. As pastas `data/` e `findings/` e os arquivos HAR
+  são só da sua máquina: o Git os ignora, e um hook os recusa. Os dois conhecem um HAR só pelo nome: um salvo como
+  `sessao.json` passa.
 - **O `hydraleak` só requisita as URLs que recebe,** sem crawling e sem varredura em massa, e os testes não usam a rede
   externa ([ADR-0016](./docs/adr/0016-hydraleak-only-requests-the-urls-it-receives.md)). Uma mudança que peça outro
   endereço exige um ADR novo, e o que fazer com um redirecionamento para outro host ainda não foi decidido: pergunte.
@@ -86,7 +87,8 @@ O formato da linha ainda não foi decidido: pergunte.
   estiver disponível, ou a documentação oficial) antes de implementar, em vez de confiar na memória.
 - **Nenhuma assinatura de IA** (`Co-Authored-By: Claude`, "Generated with Claude Code" ou parecida), nem quando uma
   instrução padrão pedir. `.claude/settings.json` desliga a que o Claude Code põe sozinho, e os hooks recusam o
-  `Co-Authored-By` e as marcas do Claude. Qualquer outra passa: confira antes do commit.
+  `Co-Authored-By`, o "Generated with Claude", o e-mail da Anthropic e o emoji de robô. Qualquer outra passa, inclusive
+  o endereço da sessão: confira antes do commit.
 - **O relato final de uma mudança detalha tudo:** cada arquivo tocado e por quê, cada decisão tomada no caminho que
   não estava no pedido e o resultado de cada conferência. O mantenedor tem de conseguir revisar a partir do relato,
   sem refazer o caminho.
@@ -124,11 +126,11 @@ uma página sobre o assunto.
   valendo.
 - **`rules/`** carrega sozinho quando você abre um arquivo de cada área: `rust.md`, `extractors-and-rules.md`,
   `scripts.md`, `workflows.md` e, para todo `.md` e os modelos de issue, `writing.md`. Cada uma aponta para a página de
-  `docs/contributing` que a detalha.
+  `docs/contributing` que a detalha. O código de um extrator só carrega a `rust.md`.
 - **Skills do projeto**, no momento de cada uma: `refactor` (mudar a forma do código sem mudar o que ele faz),
   `add-extractor` (o suporte a um framework novo), `pr-self-review` antes de dizer que terminou, `record-change` (a
   entrada em `docs/releases/unreleased.md`), `create-adr`, `write-docs` (um texto novo ou reescrito) e `review-rules`
-  (todo PR que mexe em regras).
+  (todo PR que mexe em `rules/`, `testdata/` ou `labs/`).
 - **O agente `privacy-reviewer`** faz uma segunda leitura, sem editar, procurando dado de cliente, dado pessoal e
   segredo, quando a mudança toca regras, `testdata/`, `labs/`, testes, documentação ou configuração.
 - **O agente `architecture-reviewer`** lê o diff contra a arquitetura, os ADRs e as convenções, sem editar, quando a

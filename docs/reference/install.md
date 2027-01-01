@@ -58,6 +58,10 @@ gh attestation verify (Get-Item hydraleak-*-windows-x86_64.zip) --repo murilobar
 | Hash, no Windows | A linha do `SHA256SUMS` com o nome do pacote | Não aparece nada |
 | Atestado | `Verification succeeded!` | `HTTP 404: Not Found`, ou outro erro sobre o atestado |
 
+Num job de CI, ou com a saída num arquivo, o `gh` não escreve nada quando o atestado está certo: olhe o código de saída,
+que é 0 se ele confere e outro número se não. No GitHub Actions, em vez do `gh auth login`, ponha o token do job na
+variável `GH_TOKEN`.
+
 Se o Linux disser `no file was verified`, ou o PowerShell, que o `Pattern` é nulo, o arquivo não foi conferido: o
 navegador pode ter mudado o nome dele, como em `… (1).zip`. Volte ao nome original e confira de novo.
 

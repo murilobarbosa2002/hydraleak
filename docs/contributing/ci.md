@@ -112,7 +112,14 @@ gh api repos/murilobarbosa2002/hydraleak/immutable-releases --jq .enabled
   `assert_eq!`. Confira primeiro se o dado é mesmo inventado. Se for, tire o texto da mensagem e ponha `#[track_caller]`
   na função do teste: a falha passa a mostrar a linha de quem a chamou.
 - **O job `secrets` só protege no PR.** No push do merge para a `main` ele roda, mas não lê commit algum, porque pula
-  merges. Nenhuma checagem automática varre o histórico inteiro.
+  merges. O `gitleaks` não varre o histórico inteiro.
+- **Quem varre o histórico inteiro é o secret scanning do GitHub,** que está ligado, e a proteção no envio recusa um
+  push com um segredo
+  ([documentação](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)). Os dois
+  conhecem a forma das chaves dos provedores que o GitHub lista, e a proteção no envio, só de uma parte deles. Uma chave
+  privada e uma URL de banco com senha passam, porque os padrões genéricos estão desligados, e uma senha solta eles não
+  conhecem. É outra configuração que nenhum arquivo guarda. Para vê-la: `gh api repos/murilobarbosa2002/hydraleak --jq
+  .security_and_analysis`.
 - **O job `commits` só roda em PR,** então uma mensagem fora do padrão só é pega lá se o hook local foi contornado.
 - **Título, corpo e nome de branch de um PR são entrada não confiável:** nunca são interpolados no script nem postos em
   `env`, porque o GitHub imprime essas variáveis no log, que é público. O `check_flow.py` lê o título, o texto e a

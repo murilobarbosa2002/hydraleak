@@ -131,7 +131,7 @@ um:
 | 2 e 3 | `/app.js` e `/logo.png` | Não são examinados. O JavaScript entra na conta por tipo, e a imagem, não |
 | 4 | `/locales/pt.json`, com `{"login":{"password":"Senha"}}` | É lida, e o rótulo é [calado](rules.md#as-regras-de-hoje) |
 | 5 | O login, que devolve `{"token":"t1-inventado"}` | O token é achado, e ali ele é [esperado](rules.md#como-conferir-um-achado). A senha digitada vai no corpo da requisição, que é pulado |
-| 6 e 7 | Duas páginas da lista de clientes, com 50 em cada uma, o CPF e o hash da senha | São 200 achados, que o `text` junta em duas linhas |
+| 6 e 7 | Duas páginas da lista de clientes, com 50 em cada uma, o CPF e o hash da senha | São 200 achados, que o `text` junta em duas linhas. O hash do exemplo, `$2b$10$exemplo`, é curto demais para uma regra de valor: um bcrypt inteiro daria mais uma linha, da `password-hash-value` |
 | 8 | A mesma lista em CSV | Não é examinada, mesmo com um CPF dentro |
 
 ```text
@@ -278,7 +278,9 @@ medium  cpf-value            Inertia  resposta 2  GET https://loja.exemplo/conta
   deixou de receber ninguém examinou. O mesmo vale para uma resposta que só traz um pedaço do dado, sem a página dizer
   isso.
 - **A página continua em parte** se falta outra coisa, como o `</html>`, se ela espera um dado e também um pedaço dele,
-  como `auth` e `auth.notes`, ou se, somada às visitas anteriores que ainda esperam, ela passa de 100 nomes.
+  como `auth` e `auth.notes`, se, somada às visitas anteriores que ainda esperam, ela passa de 100 nomes, ou se os nomes
+  e os endereços que as páginas à espera guardam somam mais de [16 MiB no arquivo
+  todo](../contributing/security.md#um-arquivo-har).
 - **Uma página em que um payload do mesmo framework não foi lido não espera.** Ela sai na hora, e a mensagem cita todos
   os dados que ela deixou para depois, tenham vindo ou não. Se o que não foi lido é de outro framework, ela espera como
   as outras, e continua não lida.
@@ -300,7 +302,7 @@ no código-fonte.
 do componente da página:
 
 ```bash
-curl --fail --silent --show-error --header 'X-Inertia-Partial-Component: Account' \
+curl --fail --silent --show-error --header 'X-Inertia-Partial-Component: Conta' \
   --output conta-inteira.html https://loja.exemplo/conta
 hydraleak --html conta-inteira.html
 ```

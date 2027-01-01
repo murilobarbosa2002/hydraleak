@@ -29,7 +29,7 @@ funciona](how-it-works.md#um-exemplo):
 | `password` | `high` | Senha, ou o hash dela: `password`, `senhaAntiga`, `passwordHash` | Nunca |
 | `access-token` | `high` | Um token que entra no lugar da pessoa: `remember_token`, `accessToken`, `plainTextToken` | Na resposta do login, quando o próprio JavaScript da página usa o token para chamar a API, e na tela que mostra o token recém-criado a quem o criou |
 | `token` | `medium` | Uma chave chamada só `token` ou `jwt` | Na resposta do login, e num formulário, como o de nova senha do Laravel Breeze |
-| `secret` | `high` | Segredo de servidor, chave privada ou a metade secreta de um token em duas partes: `client_secret`, `private_key`, `tokenSecret` | O `client_secret` de um pagamento da Stripe |
+| `secret` | `high` | Segredo de servidor, chave privada ou a metade secreta de um token em duas partes: `client_secret`, `private_key`, `tokenSecret`. Também uma chave chamada só `secret`, e não `user_secret` | O `client_secret` de um pagamento da Stripe |
 | `two-factor` | `high` | Segredo ou código de recuperação do segundo fator: `two_factor_secret`, `manualSetupKey`, `recovery_codes` | Na tela em que a pessoa ativa o segundo fator |
 | `cpf` | `medium` | Uma chave com `cpf` no nome | O da própria conta, na página de perfil |
 | `cpf-document` | `medium` | Um CPF só com dígitos numa chave de documento: `document`, `numeroDocumento`, `tax_id`, `taxpayer_id`, `registry_code`, `identification`, `identity`, `id_number`, ou `sub` e `preferred_username`, do login do gov.br. O número tem de estar na própria chave, e não num objeto dentro dela | O da própria conta, na página de perfil. Um em cada cem números de 11 dígitos também passa na conta, e perto de uma em cada onze CNHs |
@@ -46,20 +46,23 @@ funciona](how-it-works.md#um-exemplo):
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |
 
 **As que terminam em `-value` olham o valor,** com qualquer nome de chave, e também o próprio nome, quando ele é o dado.
-A `admin-flag` olha o nome inteiro e o valor, e a `cpf-document`, uma palavra do nome e o valor. As outras olham o nome.
+A `admin-flag` olha o nome inteiro e o valor, e a `cpf-document`, uma palavra do nome e o valor, menos em `sub` e
+`preferred_username`, que têm de ser o nome inteiro. As outras olham o nome.
 
 - **O nome é comparado por palavras inteiras.** `desenha` e `passwordless` não são achados.
 - **Uma palavra que explica o nome cala as regras que olham o nome.** `password_reset_url` é um endereço, e
   `api_token_id`, `personal_access_token_id`, `refresh_token_id` e `reset_token_id` são o identificador de um token: um
-  número, um UUID ou um nome. Se a aplicação guarda o próprio token num desses quatro, ele passa calado, a não ser que
-  seja um JWT, que a `jwt-value` acha pela forma. Já `access_token_id`, `auth_token_id`, `session_token_id` e
-  `user_token_id` são achados: neles, é mais comum a aplicação guardar o próprio token.
+  número, um UUID ou um nome. Se a aplicação guarda o próprio token num desses quatro, ele só é achado se uma regra que
+  olha o valor conhecer a forma dele, como um JWT ou um token do GitHub. Já `access_token_id`, `auth_token_id`,
+  `session_token_id` e `user_token_id` são achados: neles, é mais comum a aplicação guardar o próprio token.
 - **O mesmo vale para o identificador de uma chave.** `private_key_id` e `encryption_key_id` são calados. Uma chave
-  guardada num deles só é achada se tiver a forma que a `private-key-value` conhece. `secret_key_id` e
-  `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo. O endereço de um segredo na AWS também
-  é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e `private_key_arn` são achados.
+  guardada num deles só é achada se uma regra que olha o valor conhecer a forma dela, como a de uma chave privada ou da
+  Stripe. `secret_key_id` e `secret_access_key_id` são achados, porque é comum guardarem o próprio segredo. O endereço
+  de um segredo na AWS também é calado quando o nome traz `secret_arn`, como `tokenSecretArn`. `password_arn` e
+  `private_key_arn` são achados.
 - **O lugar de um token numa resposta também é calado,** quando o nome traz `token_pointer`, como
-  `signInResponseRefreshTokenPointer`. Um token guardado numa chave assim só é achado se for um JWT.
+  `signInResponseRefreshTokenPointer`. Um token guardado numa chave assim só é achado se uma regra que olha o valor
+  conhecer a forma dele.
 - **O que um provedor de login suporta também é calado,** quando o nome traz `values_supported` ou `types_supported`,
   como `id_token_signing_alg_values_supported`, a lista de algoritmos com que ele pode assinar. Um segredo guardado numa
   chave assim só é achado se uma regra que olha o valor conhecer a forma dele.

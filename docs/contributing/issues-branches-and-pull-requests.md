@@ -69,7 +69,8 @@ reabri-la, rode o job de novo. Se ele não consegue ler a issue, falha e pede o 
 
 - o idioma, se a issue tem um assunto só e se o texto explica a mudança;
 - um segundo `Closes #M` no texto;
-- uma atribuição de IA que não seja `Co-Authored-By` nem as marcas do Claude;
+- uma atribuição de IA que não seja o `Co-Authored-By`, o "Generated with Claude", o e-mail da Anthropic ou o emoji de
+  robô;
 - **uma mudança no próprio check.** O pull request roda a versão dele do workflow e do script, então um que mexe em
   `.github/` ou em `scripts/hooks/` pode se aprovar sozinho. Vale para todos os checks.
 

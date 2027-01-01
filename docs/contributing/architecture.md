@@ -161,9 +161,10 @@ O que está planejado já tem lado. O nome dos arquivos sai na issue de cada par
 
 A regra nasce na biblioteca, mesmo que só o programa a chame.
 
-Dado de fora é validado na entrada e vira um tipo: uma linha da entrada padrão vira uma URL já interpretada, e o resto
-do código confia nela ([analise, não valide](design-patterns.md#analise-não-valide)). O HTML continua sendo texto hostil
-até o extrator devolver o payload ([segurança](security.md#a-resposta-é-dado-hostil)).
+Dado de fora é validado na entrada e vira um tipo: o arquivo de regras vira `Rules`, e uma linha da entrada padrão vai
+virar uma URL já interpretada. O resto do código confia no tipo ([analise, não
+valide](design-patterns.md#analise-não-valide)). O HTML continua sendo texto hostil até o extrator devolver o payload
+([segurança](security.md#a-resposta-é-dado-hostil)).
 
 ## Onde fica o estado
 
@@ -190,7 +191,7 @@ falha se ele não bate com as páginas (`just changelog-check`). Nada vai confer
 O maior arquivo de `src/` é o `har.rs`, com cerca de 550 linhas de código, fora os testes. O `wlbr`, o CLI do projeto
 irmão, mostra como um cresce: o
 [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs) dele juntou a
-leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e a divisão ficou para depois.
+leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e depois teve de ser dividido em módulos.
 
 - Comportamento novo nasce no seu próprio módulo, e quem já existe recebe a chamada.
 - O `main.rs` só despacha: ler as URLs, baixar e relatar ganham cada um o seu arquivo.

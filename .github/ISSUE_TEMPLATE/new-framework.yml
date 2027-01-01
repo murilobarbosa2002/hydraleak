@@ -8,7 +8,7 @@ body:
       value: |
         Não inclua o HTML nem a saída de um teste num site real, nem anonimizados, dados pessoais, dados vazados, URLs de sistemas reais nem nomes de clientes.
 
-        Não anexe um arquivo HAR gravado num site real: ele leva a senha digitada no login, os cookies e os tokens, e quem o baixa pode entrar na sua conta.
+        Não anexe um arquivo HAR gravado num site real: ele leva a senha digitada no login e os tokens das respostas, e pode levar os cookies. Quem o baixa pode entrar na sua conta.
 
         O título diz o que entra, em português: `feat(solidstart): lê os dados da hidratação` ou `feat(regras): aponta chave de API de pagamento`.
   - type: dropdown

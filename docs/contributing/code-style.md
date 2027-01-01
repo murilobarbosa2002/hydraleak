@@ -3,12 +3,13 @@
 O `rustfmt` e o `clippy` (nível `pedantic`, sem avisos) cuidam da forma. Esta página trata do que eles não veem. Ela
 é para código novo: não reescreva uma linha que ninguém pediu para mudar só para segui-la.
 
-**De onde vêm os exemplos.** O `hydraleak` tem pouco código. Um exemplo sem indicação é inventado e mostra só a forma.
-Um que cita o `wlbr`, o CLI do projeto irmão, existe: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do programa,
-em [`bin/wlbr`][wlbr-bin].
+**De onde vêm os exemplos.** Um exemplo sem indicação é inventado e mostra só a forma. Um que cita o `wlbr`, o CLI do
+projeto irmão, existe: os arquivos estão em [`crates/wlbr/src`][wlbr], e os do programa, em [`bin/wlbr`][wlbr-bin]. Os
+que citam o `wlbr-lists` estão em [`crates/wlbr-lists/src`][wlbr-lists].
 
 [wlbr]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src
 [wlbr-bin]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr/src/bin/wlbr
+[wlbr-lists]: https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/crates/wlbr-lists/src
 
 ## Idioma
 
@@ -44,7 +45,7 @@ num lugar e fica velho no outro.
 | O valor | Vira | Exemplo |
 | --- | --- | --- |
 | Diz em qual de poucos casos se está, e o código decide por ele | Um `enum`, com um `match` sem `_ =>` que engula um caso novo | `OutputFormat::Text`, em `bin/hydraleak/cli.rs`. No `wlbr`, `TermKind` e `SensitiveData` |
-| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_FRAMEWORK`, em `json_reader.rs`. No `wlbr`, `MAX_WORDS` e `RAFT_LIST` |
+| É um limite, um tamanho, um nome ou um caminho | Uma `const` | `LARGEST_PAYLOADS_OF_A_FRAMEWORK`, em `json_reader.rs`. No `wlbr`, `MAX_WORDS`, e no `wlbr-lists`, `RAFT_LIST` |
 | É uma marca: um texto que um arquivo, outro ponto do código ou quem usa tem de reconhecer, como o nome de uma tag ou de um atributo | Uma `const`, mesmo com um uso só | `MARK`, em `inertia.rs`, com `data-page` |
 | São vários do mesmo tipo, e alguém percorre todos ou usa a ordem | Uma `const` com a lista ou a tabela | `CPF_WEIGHTS`, no `wlbr` |
 | É uma frase com um dado dentro, dita em mais de um lugar | Uma função que a monta | `describe_reading`, no `wlbr` |
@@ -62,7 +63,7 @@ acrescenta um `match` para devolver o texto de volta.
 O `clippy` recusa o `_`, e o nome que pega o resto, como `other`, no `match` direto de um `enum`. Só a revisão vê um
 `==`, um `matches!`, um `if let` e um `_` num par de valores, num `Option` ou num `Result`, mesmo com um `enum` dentro.
 Para separar um caso de um `enum` de fora com muitas variantes, use uma guarda, como a de `ErrorKind::NotFound` em
-`is_in_sync`, de `bin/wlbr/text_files.rs`, no `wlbr`.
+`is_in_sync`, de `text_files.rs`, no `wlbr-lists`.
 
 ### Quando dar um nome
 
@@ -103,16 +104,16 @@ o DDD e o divisor da conta do CPF são 11: juntar os dois faria um mudar quando 
 ### Nos testes
 
 O valor esperado e a entrada que testa um limite são escritos por extenso. Um teste que importa a constante muda junto
-com ela e não acusa nada. No `wlbr`, `a_cut_exists_only_above_its_limit`, em `generate.rs`, escreve `1_000` e `10_000`,
-e não usa a constante com os cortes. O teste que confere a versão, em `crates/hydraleak/tests/cli.rs`, é uma exceção:
-ele usa `CARGO_PKG_VERSION`, porque a versão muda a cada lançamento e o que ele confere é que o programa mostra a do
-pacote.
+com ela e não acusa nada. No `wlbr-lists`, `a_cut_exists_only_above_its_limit`, em `generate.rs`, escreve `1_000` e
+`10_000`, e não usa a constante com os cortes. O teste que confere a versão, em `crates/hydraleak/tests/cli.rs`, é uma
+exceção: ele usa `CARGO_PKG_VERSION`, porque a versão muda a cada lançamento e o que ele confere é que o programa mostra
+a do pacote.
 
 ### Textos para pessoas
 
 Um texto que o programa mostra a uma pessoa vem de um lugar só, e nenhuma decisão é tomada comparando-o. Se uma função
 ou o teste de uma regra precisa saber qual problema aconteceu, o problema é um `enum`, e a frase sai dele, como em
-`Problem`, de `verify.rs`, no `wlbr`. O teste do programa inteiro confere a mensagem, porque é o que a pessoa lê.
+`Problem`, de `verify.rs`, no `wlbr-lists`. O teste do programa inteiro confere a mensagem, porque é o que a pessoa lê.
 
 O `clippy` não tem lint para número nem para texto solto. Quem confere é a revisão.
 

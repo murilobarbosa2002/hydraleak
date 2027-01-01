@@ -52,17 +52,17 @@ request traz um framework só.
    - a página segura termina com zero achados;
    - um HTML vazio não é reconhecido, e um payload cortado, malformado ou aninhado demais dá um erro dito, e não um
      `panic!`;
-   - o fuzzing do extrator roda sem derrubar a ferramenta;
-   - o comando inteiro, contra um servidor local em `127.0.0.1`. Nenhum teste usa a rede externa.
+   - a página cortada em cada posição não derruba a ferramenta (o fuzzing é planejado: `docs/contributing/testing.md`);
+   - o comando inteiro, com `--html` e as páginas de `testdata/`, em `tests/saved_pages.rs`, e, se o framework busca dados
+     depois, com `--har`, em `tests/navigations.rs`. Nenhum teste usa a rede externa.
 7. **Atualize as páginas:** `docs/framework-sources.md`, a tabela de frameworks do `README.md`, com a situação e como o
    desenvolvedor evita o vazamento, a tabela de `architecture.md`, `extractors-and-rules.md` (a tabela de versões e, se
    mudou, a regra), as seções de `docs/reference` que passam a Existe e o card do perfil, `.github/profile-card.md`, em
    que o framework passa de "Next" para "Works today" e ganha a sua tag. No GitHub, o framework ganha o seu tópico, e a
    descrição passa a citá-lo entre os que o programa lê: escreva os dois no pull request e troque-os depois do merge. A
    lista completa está em `docs/contributing/documentation.md`.
-8. **Feche** com um caso novo em `CASES`, de `scripts/refactoring/cli_snapshot.py`, se ele puder rodar sem rede, com o
-   agente `privacy-reviewer` sobre o `testdata/` e o lab, e com `record-change` e `pr-self-review`. Se o framework pediu
-   uma regra nova, use também `review-rules`. O PR espera o ok do mantenedor.
+8. **Feche** com o agente `privacy-reviewer` sobre o `testdata/` e o lab, e com `review-rules`, `record-change` e
+   `pr-self-review`. O PR espera o ok do mantenedor.
 
 A interface comum é a única abstração que um extrator pede. Não crie camada que só repassa a chamada nem arquivo
 `utils`. Um código que dois extratores repetem vai para um módulo próprio, com o nome do assunto.

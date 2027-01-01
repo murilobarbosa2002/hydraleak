@@ -5,7 +5,7 @@ Onde cada framework grava os dados que o JavaScript usa para assumir a página, 
 - **Lido no código** quer dizer que a tag, o atributo ou o nome foi visto no código-fonte oficial, na versão citada. Uma versão que não aparece aqui não foi lida.
 - **Documentado** quer dizer que a página oficial do framework diz o mesmo. A maior parte destes nomes não é documentada, e o framework pode mudá-los numa versão nova sem aviso.
 - **A confirmar** marca o que nenhuma fonte oficial lida respondeu, com o que falta conferir.
-- **Visto no lab** quer dizer que um app de `labs/` gerou a página, e o HTML está em `testdata/`. Hoje foram vistos o Inertia com o adaptador Laravel, o Livewire 3.8.15 e 4.4.13, o Next.js 16.5.3 com Pages Router e o Nuxt 3.21.11 e 4.7.1. Nos outros, o HTML ainda não foi gerado, e uma diferença entre ele e esta página se corrige aqui.
+- **Visto no lab** quer dizer que um app de `labs/` gerou a página. O HTML está em `testdata/`, menos o que só aparece com outro pedido ou depois que o navegador roda o JavaScript, e a frase diz qual foi. Hoje foram vistos o Inertia com o adaptador Laravel, o Livewire 3.8.15 e 4.4.13, o Next.js 16.5.3 com Pages Router e o Nuxt 3.21.11 e 4.7.1. Nos outros, o HTML ainda não foi gerado, e uma diferença entre ele e esta página se corrige aqui.
 
 Das fontes saem só fatos, como o nome de uma tag ou de um campo. Nenhum texto ou código delas foi copiado. Como um framework entra nesta página está em [extratores e regras](contributing/extractors-and-rules.md#como-entra-um-framework).
 
@@ -267,7 +267,7 @@ O OData põe, ao lado de uma propriedade, outra chave com o nome dela, um `@` e 
 | Dynamics 365 e Dataverse, quando o cliente pede as anotações | `OData.Community.Display.V1.FormattedValue`, `OData.Community.Display.V1.AttributeName`, `Microsoft.Dynamics.CRM.lookuplogicalname` e `Microsoft.Dynamics.CRM.associatednavigationproperty` | [Select columns using OData](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/query/select-columns) e [using FetchXml](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/fetchxml/select-columns), que diz que uma coluna de outra tabela vem como `tabela.coluna` |
 | Antes do OData 4.0 (a confirmar) | `odata.navigationLinkUrl`, `odata.associationLinkUrl` e `odata.mediaETag` | O leitor do [Apache Olingo](https://apache.googlesource.com/olingo-odata4-js/+/80db48ba93427d633021b68045592dfbbd8fd1b3/JSLib/src/odata-json-light.js#99). Ele não diz a versão, e os três nomes não estão na 4.0 nem na 4.01 |
 
-- **O programa aceita as 17 palavras com `odata.` e sem ele,** qualquer que seja a versão.
+- **O programa aceita as 17 palavras com `odata.` e sem ele,** qualquer que seja a versão, e os quatro nomes do Dynamics, só como estão na tabela.
 - **As outras ficam de fora.** O OData deixa cada aplicação criar a sua, como `CompanyName@com.example.display.style`, e nada a separa de um e-mail. Também não estão na lista as dos vocabulários do próprio OData, como `Core.Permissions`.
 - **Medido em 2027-01-01:** em 4.353 páginas da documentação do Graph e 29 da do Dataverse há 154 nomes diferentes com um `@` no meio. A `email-value` acusava 141, e agora nenhum. Nenhum deles é achado por uma regra de nome.
 

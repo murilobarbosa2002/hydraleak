@@ -199,7 +199,7 @@ achado: nenhum teste os guarda.
 
 ## O que um provedor de login suporta saía como um token
 
-- **Data:** 2026-12-29
+- **Data:** 2026-12-30
 - **Severidade:** média
 - **Commit:** `9e142c84`
 - **Versão:** `0.1.0-rc.1`

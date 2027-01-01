@@ -24,7 +24,7 @@ Um teste vale o que ele pega. Antes de confiar em um, quebre o código de propó
 
 | O quê | Como | Hoje |
 | --- | --- | --- |
-| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Os extratores, em `inertia.rs`, `livewire.rs`, `next_pages_router.rs` e `nuxt.rs`, a lista do Nuxt, em `devalue.rs`, o caminho das chaves, em `places.rs`, que valor conta, em `findings.rs`, a leitura de um HAR, em `har.rs`, o estado de cada resposta dele, em `response.rs`, `lost_bodies.rs`, `later_data.rs`, `whole_field.rs`, `sveltekit.rs`, `unread_answers.rs` e `outcome.rs`, e o que aparece de um endereço, em `address.rs`. O que conta como texto de tela numa resposta também está em `response.rs` |
+| Uma decisão da biblioteca | Uma função pura, num `#[cfg(test)] mod` no mesmo arquivo. O padrão | Quase todo arquivo de `crates/hydraleak/src` tem o seu, dos extratores à leitura de um HAR. Para ver quais: `git grep -l "cfg(test)" -- crates/hydraleak/src` |
 | Um extrator | O HTML de `testdata/<framework>/`, com a página que vaza e a segura, e a página cortada em cada posição | O do Inertia, o do Livewire, o do Next.js com Pages Router e o do Nuxt. O `tests/extractors.rs` roda todos os extratores contra todas as páginas |
 | Uma regra de `rules/rules.yaml` | Os exemplos `found` e `ignored` dela, no próprio arquivo, e todas as páginas seguras | As de nome de chave, as de valor e as que olham os dois |
 | Uma propriedade que vale para toda entrada | `proptest`: todo CPF válido com pontos e traço é achado, e com um dígito verificador trocado não é | Planejado |
@@ -44,8 +44,9 @@ de uma regra está em [extratores e regras](extractors-and-rules.md). Aqui está
   parecido mais provável: para o nome `password`, `password_reset_url`.
 - **A página segura é o teste de falso positivo.** Todas as regras rodam contra ela, e o teste exige zero achados. Uma
   regra nova que aponta algo ali está errada, e não a página.
-- **O teste confere o achado inteiro:** o framework, o caminho da chave, a regra e a severidade. Contar achados não
-  basta, porque um achado no caminho errado conta igual a um no certo.
+- **O teste confere a lista exata de regras e caminhos** de cada página, em `tests/extractors.rs`. A severidade de cada
+  regra é conferida em `rules.rs`. Contar achados não basta, porque um achado no caminho errado conta igual a um no
+  certo.
 - **O HTML vem só de `labs/`,** com dados fictícios. O de um site real não entra, nem anonimizado
   ([o que nunca entra](extractors-and-rules.md#o-que-nunca-entra)).
 
@@ -161,8 +162,8 @@ No caminho:
 - **Uma função extraída não ganha um teste só por existir,** se um teste do mesmo arquivo [já passa por
   ela](https://blog.cleancoder.com/uncle-bob/2017/10/03/TestContravariance.html). Um extrator é testado pela entrada
   dele: dividir o arquivo em funções não pode mudar nenhum teste. Uma regra que só um teste do CLI alcança ganha o dela.
-- **Um teste que lê o código não acompanha a mudança.** No `wlbr`, `the_binary_never_embeds_list_files`, em
-  [`tests/third_party.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/tests/third_party.rs),
+- **Um teste que lê o código não acompanha a mudança.** No `wlbr-lists`, `the_binary_never_embeds_list_files`, em
+  [`tests/third_party.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/tests/third_party.rs),
   lê a pasta `src`: se o código sair dela, o teste continua verde sem ler o que saiu. Aqui nenhum teste lê o código
   hoje.
 - **Não salve de novo o HTML de `testdata/` nem mude `rules/` durante uma refatoração**.
@@ -199,7 +200,7 @@ toca, acrescente-o em `CASES` **antes** de mexer no código e grave o `before` d
 ### Os refactorings que mais servem aqui
 
 Cite o nome do catálogo do Fowler no corpo do commit: quem revisa já sabe o que esperar. Os exemplos de `scripts/` já
-têm a forma final. Os outros são inventados, porque o código que eles citam ainda não existe.
+têm a forma final. Os outros são inventados.
 
 | Refactoring | Quando | Exemplo |
 | --- | --- | --- |
