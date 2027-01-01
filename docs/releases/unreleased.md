@@ -114,7 +114,8 @@ no endereço dos dados que faltam.
 `navigations.rs`.
 
 **Referências.** A emenda no
-[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e o
+[registro do bug](../bugs/command-line.md#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço).
 
 **Para quem usa:** se você guardou um resultado do `--har` da `0.1.0-rc.1`, procure nele uma dessas chaves no endereço
 das respostas.
