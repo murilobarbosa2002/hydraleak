@@ -158,16 +158,16 @@ hydraleak).Source`.
 
 ## Onde foi testado
 
-O CI roda os testes em Linux e Windows. A tabela diz que comandos desta página rodaram, em 2026-12-31, com a
-`0.1.0-rc.1` publicada. Nas 32 páginas de `testdata/`, o programa de Windows e o de Linux deram o mesmo resultado, byte
-a byte.
+O CI roda os testes em Linux e Windows. A tabela diz que comandos desta página rodaram, em 2027-01-01, com a
+`0.1.0` publicada. Nas 33 páginas de `testdata/` e num arquivo HAR inventado, o programa de Windows e o de Linux deram o
+mesmo resultado, byte a byte.
 
 | O quê | Windows 11, com o PowerShell 5.1 | Ubuntu 26.04, no WSL |
 | --- | --- | --- |
 | Baixar com o `curl` | Não testado | Testado |
 | Conferir o hash, descompactar e rodar | Testado | Testado |
 | Copiar para uma pasta fixa | Testado. O `Path` da conta não foi mudado | Testado em `~/.local/bin`. O `sudo install` não foi rodado |
-| Conferir o atestado | Testado, com os três arquivos | Não testado |
-| Compilar com o `cargo install` | Testado antes de publicar, com o código da `main` | Não testado. O CI compila o programa em Linux |
+| Conferir o atestado | Testado, com os três arquivos | Não testado: o `gh` instalado nele é o 2.46 |
+| Compilar com o `cargo install` | Testado, com um clone novo da `main` | Não testado. O CI compila o programa em Linux |
 
 O Microsoft Defender examinou o `hydraleak.exe` do pacote e não o acusou. O macOS não é testado.
