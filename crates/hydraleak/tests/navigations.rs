@@ -670,6 +670,32 @@ fn a_navigation_given_as_a_page_says_which_option_to_use() {
 }
 
 #[test]
+fn a_key_of_a_provider_in_an_address_never_comes_out() {
+    let letters = "exemploinventado";
+    let key = ["sk", "_live_", letters].concat();
+    let page = format!(
+        r#"<!doctype html><html><script type="application/json" data-nuxt-data="a" data-src="/p/chave-{key}/_payload.json">[{{"state":1}},{{}}]</script></html>"#
+    );
+    let file = har(&[
+        entry(&format!("/v1/chaves/{key}/uso"), JSON, CLIENT),
+        entry(&format!("/v1/cortada/{key}"), JSON, "{"),
+        without_a_body(entry(&format!("/v1/perdida/{key}"), JSON, ""), 900),
+        entry(&format!("/conta/{key}"), "text/html", &page),
+    ]);
+    for format in ["text", "jsonl"] {
+        let answer = examine_as(format, file.as_bytes());
+        let whole = [answer.results, answer.messages]
+            .concat()
+            .replace(r"\u2026", "…");
+        assert!(whole.contains("/v1/chaves/…/uso"), "{whole}");
+        assert!(whole.contains("/v1/cortada/…"), "{whole}");
+        assert!(whole.contains("/v1/perdida/…"), "{whole}");
+        assert!(whole.contains("/p/…/_payload.json"), "{whole}");
+        assert!(!whole.contains(letters), "{whole}");
+    }
+}
+
+#[test]
 fn lines_are_joined_only_if_nothing_but_a_position_changes() {
     let list = r#"{"a":[{"token":"t1"},{"token":"t2"}],"b":[{"token":"t3"}]}"#;
     let map = r#"{"ana@loja.exemplo":{"token":"t1"},"bia@loja.exemplo":{"token":"t2"}}"#;

@@ -131,8 +131,9 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   teste troca todos eles e os valores do corpo das respostas, e confere que a saída sem `--show-values` não muda um
   byte. O `Debug` de uma resposta não mostra o corpo nem o endereço dela.
 - **De um endereço só sai o que parece rota,** até cerca de 300 bytes, e de um método, só uma palavra de até 20 letras.
-  O resto vira `…`, e com ele um caractere de controle ou uma sequência de escape do terminal. Quem mostrar um deles usa
-  `show_address` ou `show_method`, de `address.rs`, e nunca o texto do arquivo
+  O resto vira `…`, e com ele a forma de uma chave que uma regra conhece, um caractere de controle ou uma sequência de
+  escape do terminal. Quem mostrar um deles usa `show_address` ou `show_method`, de `address.rs`, e nunca o texto do
+  arquivo
   ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai)).
 - **Um corpo perdido espera o fim do arquivo,** porque outra resposta pode tê-lo. Para isso, `lost_bodies.rs` guarda no
   máximo 300 mil anotações, que dão para ao menos 100 mil respostas. A partir daí, um corpo perdido conta como perdido
@@ -172,8 +173,8 @@ A leitura tem um caso pior: um arquivo de 512 MiB com um texto só, que a `serde
   aceitar qualquer cabeçalho. O valor nunca aparece em log, em mensagem de erro nem na saída, em nenhum formato. O
   tipo que o guarda não o mostra no `Debug`, e um teste confere que ele não sai. Um erro cita só o nome do cabeçalho.
 - **A URL também pode levar um segredo,** na query, em `usuario:senha@` ou no caminho, como o token de uma troca de
-  senha. Com `--har`, só saem o host e o que parece rota, e um token só de letras ainda passa. A URL de uma página
-  baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
+  senha. Com `--har`, só saem o host e o que parece rota, e um token só de letras que nenhuma regra conhece ainda passa.
+  A URL de uma página baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
   ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - O `gitleaks` roda em todo commit local e, no CI, nos commits de cada PR. Nada varre o histórico inteiro ([CI](ci.md)).
   Um achado é tratado como segredo exposto, não como falso positivo, até se provar o contrário.

@@ -10,7 +10,7 @@ use crate::data_in_names::{cut_an_address, decode_percents, looks_like_data, may
 use crate::findings::PageSearch;
 use crate::key_words::KeyWords;
 use crate::parameters_in_names::before_the_parameters;
-use crate::value_pattern::ValuePattern;
+use crate::value_pattern::{AnyPattern, ValuePattern};
 
 const KNOWN_VERSION: u64 = 1;
 const RULES_OF_THE_PROJECT: &str = include_str!("../../../rules/rules.yaml");
@@ -72,6 +72,7 @@ pub struct Rules {
     interface_text: Vec<String>,
     unless_words: Vec<String>,
     list: Vec<Rule>,
+    any_shape: AnyPattern,
 }
 
 pub(crate) struct KeyReadings<'k> {
@@ -168,10 +169,13 @@ impl Rules {
             list.push(rule);
             examples.push(examples_of_the_rule);
         }
+        let patterns = shapes_of_a_value(&list).flat_map(|shape| &shape.patterns);
+        let any_shape = AnyPattern::of(patterns).map_err(InvalidRules::InvalidPattern)?;
         let rules = Self {
             interface_text: read_names(file.interface_text)?,
             unless_words: read_names(file.unless_words)?,
             list,
+            any_shape,
         };
         for (rule, examples) in rules.list.iter().zip(&examples) {
             rules.check_examples(rule, examples)?;
@@ -216,17 +220,16 @@ impl Rules {
             || self.has_a_known_shape(name)
     }
 
+    pub(crate) fn know_a_shape_inside(&self, text: &str) -> bool {
+        self.any_shape.is_inside(text)
+    }
+
     fn has_a_known_shape(&self, name: &str) -> bool {
         let decoded = decode_percents(name);
         [Some(name), decoded.as_deref()]
             .into_iter()
             .flatten()
-            .any(|text| {
-                self.list.iter().any(|rule| match &rule.target {
-                    Target::Value(shape) => shape.accepts(text),
-                    Target::Key(_) | Target::KeyWithValue(..) => false,
-                })
-            })
+            .any(|text| shapes_of_a_value(&self.list).any(|shape| shape.accepts(text)))
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, key: &str) -> bool {
@@ -371,6 +374,13 @@ fn read_value_shape(rule: &RuleInFile) -> Result<ValueShape, InvalidRules> {
     Ok(ValueShape {
         patterns: read_patterns(&rule.value_patterns)?,
         check: rule.value_check,
+    })
+}
+
+fn shapes_of_a_value(rules: &[Rule]) -> impl Iterator<Item = &ValueShape> {
+    rules.iter().filter_map(|rule| match &rule.target {
+        Target::Value(shape) => Some(shape),
+        Target::Key(_) | Target::KeyWithValue(..) => None,
     })
 }
 

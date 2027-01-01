@@ -18,6 +18,7 @@ use crate::json_reader::JsonReader;
 use crate::later_data::{FoundIn, LaterData};
 use crate::media_type::{Kind, MediaType, UnreadFormat, was_asked_to_be_shown};
 use crate::nuxt;
+use crate::rules::Rules;
 use crate::text_of_the_screen::find_text_of_the_screen;
 use crate::unread_answers;
 use crate::whole_field::has_a_whole_field;
@@ -180,7 +181,9 @@ fn examine_body<'r>(
             later.see(response, FoundIn::APage, framework, payload);
         });
         if let Examination::Recognized { read, .. } = &mut examination {
-            read.iter_mut().for_each(show_only_routes);
+            for examined in read {
+                show_only_routes(examined, wanted.rules);
+            }
         }
         let counts = match examination {
             Examination::Recognized { .. } | Examination::UnknownFramework => true,
@@ -284,13 +287,13 @@ fn examine_json<'r>(
         later.see(response, FoundIn::AnAnswer, framework, payload);
     };
     let mut examined = examine_readings(framework, readings, &mut search, see);
-    show_only_routes(&mut examined);
+    show_only_routes(&mut examined, wanted.rules);
     ResponseExamination::Framework(examined)
 }
 
-fn show_only_routes(examined: &mut FrameworkInPage) {
+fn show_only_routes(examined: &mut FrameworkInPage, rules: &Rules) {
     let left_out = mem::take(&mut examined.left_out);
-    examined.left_out = left_out.with_only_the_route_of_an_address(examined.framework);
+    examined.left_out = left_out.with_only_the_route_of_an_address(examined.framework, rules);
 }
 
 fn examine_loose_text<'r>(text: &str, wanted: Wanted<'r>) -> Option<ResponseExamination<'r>> {
@@ -316,7 +319,6 @@ mod tests {
     use crate::extraction::LeftOut;
     use crate::har::Messages;
     use crate::html_pieces::{Piece, read_pieces};
-    use crate::rules::Rules;
 
     const CLIENT: &str = r#"{"data":[{"document":"529.982.247-25","password":"inventada-1"}]}"#;
     const IN_THE_CLIENT: &str = "json, cpf-value=data[0].document password=data[0].password";

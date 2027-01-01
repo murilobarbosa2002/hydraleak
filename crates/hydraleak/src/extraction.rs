@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::address::{is_an_address, show_address};
 use crate::framework::Framework;
+use crate::rules::Rules;
 
 pub const HIDDEN_NAME: &str = "…";
 
@@ -55,7 +56,11 @@ impl LeftOut {
     }
 
     #[must_use]
-    pub(crate) fn with_only_the_route_of_an_address(self, framework: Framework) -> Self {
+    pub(crate) fn with_only_the_route_of_an_address(
+        self,
+        framework: Framework,
+        rules: &Rules,
+    ) -> Self {
         let cites_addresses = match framework {
             Framework::Nuxt => true,
             Framework::Inertia | Framework::Livewire | Framework::NextPagesRouter => false,
@@ -65,7 +70,7 @@ impl LeftOut {
                 .into_iter()
                 .map(|name| {
                     if are_addresses || is_an_address(&name) {
-                        show_address(&name)
+                        show_address(&name, rules)
                     } else {
                         name
                     }

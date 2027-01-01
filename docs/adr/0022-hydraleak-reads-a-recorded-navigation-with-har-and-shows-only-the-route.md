@@ -3,8 +3,9 @@
 ## Status
 
 Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto também numa resposta, que pode sair
-examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`. Por fim, no
-mesmo dia: um formato sem leitor é reconhecido também pela forma do corpo.
+examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`. Depois, no mesmo
+dia: um formato sem leitor é reconhecido também pela forma do corpo. Por fim, no mesmo dia: a chave de um provedor some
+do endereço, mesmo só com letras.
 
 ## Contexto
 
@@ -79,10 +80,12 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
 - **De um endereço, só sai o que parece rota:** palavra, versão, como `v1`, e palavra com até 3 algarismos no fim, como
   `oauth2`, também ligadas por `-`, `_`, `.` ou `:`. O resto vira `…`. Não saem o que vem depois do `?`, do `#` e do `;`
   nem o `usuario:senha@`. Vale no `text`, no `jsonl`, nas mensagens e no endereço dos dados que faltam numa página do
-  arquivo. Uma palavra que o programa já toma por dado num nome de chave, como um texto sorteado, também vira `…`.
-- **O host sai,** porque quem testa precisa saber de que sistema é a resposta. Viram `…` os
-  pedaços de um número com 7 algarismos ou mais, também com ponto ou hífen no meio, um UUID e um pedaço com mais de 40
-  letras.
+  arquivo. Uma palavra que o programa já toma por dado num nome de chave, como um texto sorteado, também vira `…`, e com
+  ela o pedaço em que cabe inteira a forma de uma regra que só olha o valor, como uma chave da Stripe só com letras,
+  também colada a outra palavra.
+- **O host sai,** porque quem testa precisa saber de que sistema é a resposta. Viram `…` os pedaços de um número com 7
+  algarismos ou mais, também com ponto ou hífen no meio, um UUID, um pedaço com a forma inteira de uma dessas regras e
+  um com mais de 40 letras.
 - **O caminho da chave continua como o [ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md) diz.**
   Um endereço usado como nome de chave no corpo sai sem o que vem depois do `?`, com os limites de lá, e o resto dele
   não passa pela regra da rota.
@@ -105,8 +108,16 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   `2fa`, `events.k8s.io` e `2010-04-01`. Um nome feito de palavras muito curtas, como `getAllByOrgId`, também some,
   porque parece sorteado: nenhum dos 20.950 é assim. Duas rotas escondidas podem sair iguais, e o `text` as junta.
 - **Ainda sai um dado que parece palavra:** `ana.exemplo`, `ana90`, um assunto, como em `/exames/hiv`, um nome ou um
-  token no subdomínio e um token que só tem letras. Em 20 mil tokens sorteados de 20 letras e algarismos, saíram 88, e
-  com 32, 12. O resultado continua sendo dado de terceiro.
+  token no subdomínio e um token que só tem letras e que nenhuma regra conhece, como uma chave de teste da Stripe. O
+  navegador grava o host em minúsculas, e ali o identificador de uma chave da AWS perde a forma. Em 20 mil tokens
+  sorteados de 20 letras e algarismos, saíram 88, e com 32, 12. O resultado continua sendo dado de terceiro.
+- **Cada endereço mostrado é comparado com as formas das regras.** Numa navegação de 3.000 respostas pequenas, são 40
+  milésimos de segundo a mais. Num arquivo feito para isso, com 100 mil endereços de 290 bytes, o tempo vai de 2 para 9
+  segundos.
+- **Some também a rota que tem a forma de uma chave no meio de uma palavra,** como `task_live_` seguido de 16 letras ou
+  mais, e uma palavra comprida só de maiúsculas com `ASIA` no meio.
+- **A forma que passa de um pedaço ainda sai:** um JWT curto no host, partido pelos pontos, e o começo da senha de uma
+  URL dentro do caminho, se a senha tem `/`, `;`, `?` ou `#`.
 - **Duas linhas do `text` podem esconder uma diferença:** um item da lista que é o único com senha aparece como um lugar
   a menos na conta. O `jsonl` mostra todos.
 - **Uma linha `page` do `jsonl` passa a ser também uma resposta,** e o `framework` ganha um valor que não é framework.

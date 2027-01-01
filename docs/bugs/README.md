@@ -51,6 +51,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-31 | Regras | O nome de uma pessoa saía no caminho, dentro dos parâmetros de uma busca | Média | `e2045d1e` | [rules](rules.md) |
 | 2026-12-31 | Extratores | Uma resposta do Livewire com um componente pulado passava por limpa | Média | `ff017fb4` | [extractors](extractors.md) |
 | 2026-12-31 | Extratores | Oito respostas de formatos conhecidos passavam por limpas | Média | `41959b6c` | [extractors](extractors.md) |
+| 2026-12-31 | Linha de comando | Uma chave de provedor só com letras saía inteira no endereço | Média | `f0785634` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

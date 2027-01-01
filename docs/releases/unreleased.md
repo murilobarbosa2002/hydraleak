@@ -3,7 +3,8 @@
 - **Situação:** Em desenvolvimento
 - **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
   forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
-  documento. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
+  documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. A página de instalação diz o
+  que foi testado com a `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -22,7 +23,7 @@ da Stripe, que é pública, não é achada.
 
 **Limites.** Passam caladas a chave de teste da Stripe, uma chave no meio de um texto e as de outros provedores. O
 segredo da AWS não tem forma própria, e só é achado pelo nome da chave. Um molde só de letras, como a chave seguida de
-muitos `x`, é acusado à toa. Numa resposta gravada, uma chave só de letras no caminho do endereço ainda aparece.
+muitos `x`, é acusado à toa.
 
 **Testes.** Cada forma debaixo de três nomes de chave, e os parecidos que não são achados, em `findings.rs`. Em 22
 contratos públicos de API, em 2026-12-31, os achados foram de 1.391 para 1.406: os 15 novos são exemplos da documentação
@@ -89,6 +90,35 @@ e 3 do Open Finance Brasil.
 
 **Para quem usa:** um CPF só com dígitos é achado numa chave de documento, como `document` ou `tax_id`. Uma página que
 saía com o código 0 pode passar a sair com 1.
+
+## Corrigido
+
+### Uma chave de provedor só com letras saía inteira no endereço
+
+Com o `--har`, uma chave da Stripe, do GitHub ou da AWS que só tem letras vira `…` no endereço de uma resposta.
+
+**Por quê.** O pedaço parecia uma palavra, e a chave inteira ia para o resultado e para as mensagens, também sem o
+`--show-values`. No caminho, com algarismos no meio, ela já virava `…`. No host, saía também com eles.
+
+**Como funciona.** Um pedaço do caminho ou do host com a forma de uma regra que só olha o valor não é mostrado, também
+se a chave está colada a outra palavra. As formas das regras são procuradas juntas, numa expressão só.
+
+**Onde está.** `address.rs`, `rules.rs` e `value_pattern.rs`. O `show_address` agora recebe as regras.
+
+**Limites.** Ainda aparecem um token só de letras que nenhuma regra conhece, como uma chave de teste da Stripe, e, no
+host, o identificador da AWS, que o navegador grava em minúsculas. Também aparece uma chave de provedor só com letras no
+nome de uma chave do JSON, colada a outra palavra ou num pedaço de endereço, e, com o `--html`, colada a outra palavra
+no endereço dos dados que faltam.
+
+**Testes.** Cinco chaves inventadas em oito endereços, em `address.rs`, e a saída inteira do programa, em
+`navigations.rs`.
+
+**Referências.** A emenda no
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e o
+[registro do bug](../bugs/command-line.md#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço).
+
+**Para quem usa:** se você guardou um resultado do `--har` da `0.1.0-rc.1`, procure nele uma dessas chaves no endereço
+das respostas.
 
 ## Documentação
 

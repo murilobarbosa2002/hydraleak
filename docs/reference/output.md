@@ -397,8 +397,13 @@ do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
 - **Some uma rota que não tem essa forma,** como `2fa` e `events.k8s.io`, e um pedaço com uma palavra de 12 letras ou
   mais que parece sorteada, como a de um token. Um nome feito de palavras muito curtas, como `getAllByOrgId`, some junto.
   Duas rotas assim saem iguais, e o `text` as junta. Ache o endereço inteiro [pela posição](#como-achar-a-resposta).
+- **Some uma chave da Stripe, do GitHub ou da AWS,** mesmo só com letras ou colada a outra palavra. Vale para a forma de
+  toda [regra que só olha o valor](rules.md#as-regras-de-hoje), se ela cabe inteira num pedaço do caminho ou do host.
+  Ainda sai o começo da senha de uma URL dentro do caminho, se a senha tem `/`, `;`, `?` ou `#`. Como o navegador grava
+  o host em minúsculas, ali o identificador da AWS também sai.
 - **Ainda sai um dado que parece palavra:** um nome de pessoa ou de usuário, como `ana.exemplo` e `ana90`, um assunto,
-  como em `/exames/hiv`, e um token que só tem letras. Em 20 mil tokens sorteados de 20 letras e algarismos, saíram 88.
+  como em `/exames/hiv`, e um token que só tem letras e que nenhuma regra conhece, como uma chave de teste da Stripe. Em
+  20 mil tokens sorteados de 20 letras e algarismos, saíram 88.
 - **O host diz de que sistema é a resposta.** Nele, viram `…` os pedaços de um número com 7 algarismos ou mais, também
   com ponto ou hífen no meio, como o de um CPF ou o de `ec2-203-0-113-25`, um UUID e um pedaço com mais de 40 letras. Um
   IP sai inteiro. Um nome ou um token mais curto no subdomínio ainda sai.

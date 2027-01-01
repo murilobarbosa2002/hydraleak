@@ -197,3 +197,43 @@ no `srcdoc` de um `<iframe>`. Uma página salva por um navegador também: ele fe
 cada framework em toda posição, e `a_page_cut_after_the_first_data_is_examined_in_part`, em
 `crates/hydraleak/tests/saved_pages.rs`, roda o programa. Os dois falham sem o conserto. O que nada confere: quantas
 páginas completas omitem o `</html>`. De 218 projetos públicos com Livewire ou Inertia, um tinha páginas assim.
+
+## Uma chave de provedor só com letras saía inteira no endereço
+
+- **Data:** 2026-12-31
+- **Severidade:** média
+- **Commit:** `f0785634`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Com o `--har`, uma chave da Stripe, do GitHub ou da AWS feita só de letras, num pedaço do caminho, saía inteira no
+endereço da resposta. Ela ia para o `text`, o `jsonl` e as mensagens, também sem o `--show-values`. No host, saía também
+com algarismos.
+
+### Causa raiz
+
+O endereço só mostra o que parece rota, e uma chave só de letras é uma palavra como outra. O ADR-0022 aceitava esse
+limite, porque nada distinguia um token de uma palavra. Quando entraram as regras que conhecem a forma dessas chaves, na
+issue #114, o endereço continuou sem perguntar a elas.
+
+### Como foi encontrado
+
+Na revisão das regras de chave de provedor, na issue #114, com chaves inventadas.
+
+### Impacto
+
+Nenhum conhecido. A `0.1.0-rc.1`, publicada, tem o defeito: quem passar adiante um resultado do `--har` dela pode passar
+junto uma chave que estava no endereço.
+
+### Correção
+
+Um pedaço do caminho ou do host em que cabe inteira a forma de uma regra que só olha o valor vira `…`, também com a
+chave colada a outra palavra. Os limites estão no
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências).
+
+### Verificação
+
+`a_key_of_a_provider_is_hidden_even_with_only_letters`, em `crates/hydraleak/src/address.rs`, e
+`a_key_of_a_provider_in_an_address_never_comes_out`, em `crates/hydraleak/tests/navigations.rs`, falham sem o conserto.
+O que nada confere: um arquivo gravado por um navegador de verdade, e com que frequência uma chave só tem letras.
