@@ -148,7 +148,7 @@ $ hydraleak --html conta.html catalogo.html --format jsonl 2> mensagens.txt
 {"type":"finding","source":"conta.html","framework":"inertia","payload":1,"rule":"password","severity":"high","key_path":"props.user.password"}
 {"type":"page","source":"conta.html","status":"read","reasons":[]}
 {"type":"page","source":"catalogo.html","status":"partial","reasons":[{"code":"loaded-later","framework":"nuxt","names":["/catalogo/_payload.json"]}]}
-{"type":"summary","format":1,"version":"0.1.0-rc.1","pages":2,"read":1,"partial":1,"unread":0,"unknown":0,"findings":3}
+{"type":"summary","format":1,"version":"0.1.0","pages":2,"read":1,"partial":1,"unread":0,"unknown":0,"findings":3}
 ```
 
 A `catalogo.html` é uma página inventada do Nuxt que só traz o endereço dos dados, e sai [examinada em
@@ -245,7 +245,7 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
 {"type":"finding","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/lojas/\u2026/clientes","entry":1,"framework":"json","payload":1,"rule":"password","severity":"high","key_path":"data[0].password"}
 {"type":"page","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/lojas/\u2026/clientes","entry":1,"status":"read","reasons":[]}
 {"type":"page","source":"clientes.har","method":"GET","url":"https://api.loja.exemplo/v1/pedidos","entry":2,"status":"unread","reasons":[{"code":"body-lost"}]}
-{"type":"summary","format":1,"version":"0.1.0-rc.1","pages":2,"read":1,"partial":0,"unread":1,"unknown":0,"findings":2,"not_examined":{"csv":1}}
+{"type":"summary","format":1,"version":"0.1.0","pages":2,"read":1,"partial":0,"unread":1,"unknown":0,"findings":2,"not_examined":{"csv":1}}
 ```
 
 - **O achado e a linha `page` de uma resposta ganham três campos:** `method`; `url`, só com o host e [a
@@ -270,11 +270,10 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
 
 ### O que pode mudar
 
-A partir da primeira versão final, a `0.1.0`, um campo, um `type`, um `code`, uma `rule` ou um `framework` novos podem
-aparecer sem aviso. Ignore um campo ou um `type` que você não conhece. Um achado de uma `rule` nova conta como os
-outros, pela `severity`, e uma página com um `code` novo, pelo `status`. Tirar ou renomear um campo, ou mudar o que ele
-quer dizer, muda o número em `format`. Antes dela, num pré-lançamento como a `0.1.0-rc.1`, isso ainda pode acontecer sem
-o número mudar.
+Um campo, um `type`, um `code`, uma `rule` ou um `framework` novos podem aparecer sem aviso. Ignore um campo ou um
+`type` que você não conhece. Um achado de uma `rule` nova conta como os outros, pela `severity`, e uma página com um
+`code` novo, pelo `status`. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`. Isso
+vale desde a `0.1.0`, a primeira versão final.
 
 Um exemplo que lê este formato num CI está em [linha de comando](command-line.md#parar-só-com-um-achado-high).
 

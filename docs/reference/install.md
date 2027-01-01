@@ -3,8 +3,8 @@
 Como baixar o `hydraleak`, conferir se ele é o verdadeiro e chamá-lo de qualquer pasta. O que cada situação quer dizer
 está no [índice](README.md#o-que-cada-situação-quer-dizer).
 
-**A versão atual é a `0.1.0-rc.1`,** um pré-lançamento: até a `0.1.0`, o formato `jsonl` ainda pode mudar ([o que pode
-mudar](output.md#o-que-pode-mudar)).
+**A versão atual é a `0.1.0`.** Se um programa seu lê o formato `jsonl`, veja antes de trocar de versão [o que pode
+mudar](output.md#o-que-pode-mudar).
 
 ## Baixar uma versão
 
@@ -24,8 +24,8 @@ versão. Com duas na mesma pasta, alguns falham, e o do hash pode conferir só u
 Num job de CI, o `curl` baixa os dois arquivos, sem conta do GitHub:
 
 ```bash
-base=https://github.com/murilobarbosa2002/hydraleak/releases/download/v0.1.0-rc.1
-curl --fail --location --remote-name-all "$base/hydraleak-0.1.0-rc.1-linux-x86_64.tar.gz" "$base/SHA256SUMS"
+base=https://github.com/murilobarbosa2002/hydraleak/releases/download/v0.1.0
+curl --fail --location --remote-name-all "$base/hydraleak-0.1.0-linux-x86_64.tar.gz" "$base/SHA256SUMS"
 ```
 
 ## Conferir o que veio
