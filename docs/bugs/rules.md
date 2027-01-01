@@ -638,7 +638,7 @@ saem iguais. `the_lines_of_two_queries_are_joined_only_if_they_have_the_same_nam
 - **Data:** 2027-01-01
 - **Severidade:** média
 - **Commit:** `7b144517`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 
@@ -682,7 +682,7 @@ falham sem o conserto. O que nada confere: com que frequência uma aplicação u
 - **Data:** 2027-01-01
 - **Severidade:** média
 - **Commit:** `a3957d94`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 

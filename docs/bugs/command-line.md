@@ -203,7 +203,7 @@ páginas completas omitem o `</html>`. De 218 projetos públicos com Livewire ou
 - **Data:** 2026-12-31
 - **Severidade:** média
 - **Commit:** `f0785634`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 
@@ -243,7 +243,7 @@ O que nada confere: um arquivo gravado por um navegador de verdade, e com que fr
 - **Data:** 2027-01-01
 - **Severidade:** média
 - **Commit:** `19b2019f`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 
@@ -292,7 +292,7 @@ falham sem o conserto. O que nada confere: com que frequência uma aplicação p
 - **Data:** 2027-01-01
 - **Severidade:** média
 - **Commit:** `52cf7a90`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 

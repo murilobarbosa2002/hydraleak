@@ -214,7 +214,7 @@ têm dado. O que nada confere: o tipo que cada hospedagem declara, e uma forma n
 - **Data:** 2027-01-01
 - **Severidade:** média
 - **Commit:** `d51e0e4f`
-- **Versão:** ainda não lançada
+- **Versão:** `0.1.0`
 
 ### O que aconteceu
 

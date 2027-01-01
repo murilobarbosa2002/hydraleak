@@ -14,7 +14,8 @@ no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada pá
 entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-gravada). Emendado (2026-12-31): um JSON
 guardado num texto que não foi lido também deixa a página ou a resposta examinada em parte. No mesmo dia: o valor de um
 achado sai se quem roda pede, com `--show-values`. Por fim, no mesmo dia: o `jsonl` só fica estável na primeira versão
-final. Emendado (2027-01-01): o teto dos valores acompanha o tamanho da página ou da resposta.
+final. Emendado (2027-01-01): o teto dos valores acompanha o tamanho da página ou da resposta. No mesmo dia: uma regra
+ou um framework novos também não quebram o `jsonl`.
 
 ## Contexto
 
@@ -151,10 +152,11 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
   busca continuam nele como posição
   ([ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão)). O nome só aparece quando ele é o
   dado achado. Uma mensagem avisa que o resultado traz os valores. O código de saída não muda.
-- **O que pode mudar no `jsonl`:** um campo, um tipo de linha ou um código novos não quebram o formato, e quem o lê
-  ignora o que não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`. Vale a
-  partir da primeira versão final, a `0.1.0`: antes dela, num pré-lançamento, um campo ainda pode sair ou mudar de nome
-  sem o número subir.
+- **O que pode mudar no `jsonl`:** um campo, um tipo de linha, um código, uma regra ou um framework novos não quebram o
+  formato. Quem o lê ignora um campo ou um tipo de linha que não conhece, e conta o achado de uma regra nova como os
+  outros. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`. Vale a partir da
+  primeira versão final, a `0.1.0`: antes dela, num pré-lançamento, um campo ainda pode sair ou mudar de nome sem o
+  número subir.
 - **Ao reconhecer um framework,** o programa indica a lista que serve a ele em
   [`lists/frameworks/`](https://github.com/murilobarbosa2002/wordlists-pt-br/tree/main/lists/frameworks), do
   `wordlists-pt-br`. É só uma mensagem, e o texto dela está em aberto.

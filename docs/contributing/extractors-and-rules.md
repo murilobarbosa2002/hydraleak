@@ -110,13 +110,14 @@ guarda os dois casos ([fontes](../framework-sources.md)).
 
 ### O que está planejado, e em que ordem
 
+A v0.1 lê o Inertia, o Livewire 3 e 4, o Next.js com Pages Router e o Nuxt 3 e 4. Depois dela:
+
 | Versão | Frameworks |
 | --- | --- |
-| v0.1 | Inertia, Livewire, Next.js (Pages Router) e Nuxt |
 | v0.2 | SvelteKit, Angular e o Next.js com App Router, que usa o payload RSC |
 | v0.3 | SolidStart. Em estudo: Remix e React Router, Astro, Leptos e React on Rails |
 
-**Os outros frameworks da tabela já são reconhecidos pela marca padrão, e a página sai como não lida até o extrator
+**Os frameworks da tabela já são reconhecidos pela marca padrão, e a página sai como não lida até o extrator
 existir** ([códigos](../reference/command-line.md#códigos-de-saída)). Tratá-la como desconhecida a esconderia: ao lado
 de uma página lida, ela passaria por limpa. O App Router fica assim na v0.1 inteira. O React não documenta o formato do
 RSC. O payload vem em pedaços, em várias tags `<script>`, e o tipo de cada linha só foi lido no código do React 19.2.0
@@ -168,7 +169,7 @@ As regras ficam em `rules/rules.yaml`. O formato do arquivo, como um nome é com
    Ponha em `found` o nome que ela não pode calar.
 
 5. **Rode a regra em todas as páginas de `testdata/`.** Um achado novo numa página segura é um defeito da regra, e não
-   da página. A meta da v0.1 é zero falso positivo nas páginas seguras.
+   da página. A meta é zero falso positivo nas páginas seguras.
 6. **Diga o impacto** em quem usa o arquivo, como está [abaixo](#quem-mais-usa-o-arquivo-de-regras).
 
 **Uma regra de valor é um palpite.** O CPF mostra o tamanho do erro: os dois últimos dígitos são calculados a partir dos

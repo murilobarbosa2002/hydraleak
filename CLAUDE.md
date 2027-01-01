@@ -16,8 +16,8 @@ de segurança ofensiva: o risco principal é um dado de cliente, de um teste ou 
 com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome
 da chave e pela forma do valor, com as regras de `rules/rules.yaml`. Os outros frameworks são só reconhecidos, e a
 página deles sai como não lida. O resultado sai em texto ou, com `--format jsonl`, para outro programa. Baixar páginas,
-o formato `wlbr` e os outros extratores são planejados. A versão atual é a `0.1.0-rc.1`, um pré-lançamento. Uma página
-que descreve essas partes diz como elas vão ser: não as cite como prontas, nem num commit nem num texto.
+o formato `wlbr` e os outros extratores são planejados. Uma página que descreve essas partes diz como elas vão ser: não
+as cite como prontas, nem num commit nem num texto. A versão atual é a `0.1.0`.
 
 O projeto irmão, do mesmo mantenedor, é o [`wordlists-pt-br`](https://github.com/murilobarbosa2002/wordlists-pt-br), com
 o mesmo fluxo e os mesmos hooks. Os dois só se ligam por texto: com `--format wlbr`, o `hydraleak` vai escrever rotas e

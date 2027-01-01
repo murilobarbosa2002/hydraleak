@@ -2,7 +2,7 @@
 
 CLI que acha dado sensível no que o servidor de uma aplicação web manda ao navegador: hash de senha, token, CPF, e-mail de outras pessoas e flags de administrador. Ele examina os dados que vão no HTML da página e as respostas de uma navegação gravada.
 
-> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. A versão atual é a [`0.1.0-rc.1`](https://github.com/murilobarbosa2002/hydraleak/releases), um pré-lançamento. O que está marcado como planejado nesta página ainda não existe.
+> **Status: em desenvolvimento.** Hoje o programa examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4, com `--html`, e as respostas de uma navegação gravada num arquivo HAR, com `--har`. Ele aponta dados sensíveis pelo nome da chave e pela forma do valor, e ainda não baixa páginas nem lê os outros frameworks. A versão atual é a [`0.1.0`](https://github.com/murilobarbosa2002/hydraleak/releases). O que está marcado como planejado nesta página ainda não existe.
 
 ## Por que existe
 
