@@ -696,6 +696,23 @@ fn a_key_of_a_provider_in_an_address_never_comes_out() {
 }
 
 #[test]
+fn a_key_of_a_provider_in_the_name_of_a_key_never_comes_out() {
+    let letters = "exemploinventado";
+    let key = ["sk", "_live_", letters].concat();
+    let body = format!(r#"{{"/v1/chaves/{key}/uso":{CLIENT},"cache:{key}":"{{"}}"#);
+    let file = har(&[entry("/v1/uso", JSON, &body)]);
+    for format in ["text", "jsonl"] {
+        let answer = examine_as(format, file.as_bytes());
+        let whole = [answer.results, answer.messages]
+            .concat()
+            .replace(r"\u2026", "…");
+        assert!(whole.contains(r"…0"), "{whole}");
+        assert!(whole.contains("data[0].password"), "{whole}");
+        assert!(!whole.contains(letters), "{whole}");
+    }
+}
+
+#[test]
 fn lines_are_joined_only_if_nothing_but_a_position_changes() {
     let list = r#"{"a":[{"token":"t1"},{"token":"t2"}],"b":[{"token":"t3"}]}"#;
     let map = r#"{"ana@loja.exemplo":{"token":"t1"},"bia@loja.exemplo":{"token":"t2"}}"#;

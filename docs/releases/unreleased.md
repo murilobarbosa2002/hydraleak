@@ -3,8 +3,8 @@
 - **Situação:** Em desenvolvimento
 - **Resumo:** Uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados pela
   forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
-  documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. A página de instalação diz o
-  que foi testado com a `0.1.0-rc.1` publicada.
+  documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. Ela também não sai mais no
+  meio do nome de uma chave do JSON. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -106,9 +106,7 @@ se a chave está colada a outra palavra. As formas das regras são procuradas ju
 **Onde está.** `address.rs`, `rules.rs` e `value_pattern.rs`. O `show_address` agora recebe as regras.
 
 **Limites.** Ainda aparecem um token só de letras que nenhuma regra conhece, como uma chave de teste da Stripe, e, no
-host, o identificador da AWS, que o navegador grava em minúsculas. Também aparece uma chave de provedor só com letras no
-nome de uma chave do JSON, colada a outra palavra ou num pedaço de endereço, e, com o `--html`, colada a outra palavra
-no endereço dos dados que faltam.
+host, o identificador da AWS, que o navegador grava em minúsculas.
 
 **Testes.** Cinco chaves inventadas em oito endereços, em `address.rs`, e a saída inteira do programa, em
 `navigations.rs`.
@@ -119,6 +117,35 @@ no endereço dos dados que faltam.
 
 **Para quem usa:** se você guardou um resultado do `--har` da `0.1.0-rc.1`, procure nele uma dessas chaves no endereço
 das respostas.
+
+### Uma chave de provedor no meio do nome de uma chave saía inteira
+
+Uma chave da Stripe, do GitHub ou da AWS no meio de um nome de chave do JSON, como depois de `cache:` ou num pedaço de
+um endereço, não sai mais no caminho do achado. No lugar do nome sai a posição da chave.
+
+**Por quê.** O programa só perguntava às regras se o nome inteiro era a chave. Com poucos algarismos, ou nenhum, ela
+também não parecia um texto sorteado, e saía inteira, também sem o `--show-values`. A `0.1.0-rc.1`, que não tem as
+regras dessas chaves, mostra até a que está sozinha no nome.
+
+**Como funciona.** A forma de uma regra que só olha o valor é procurada também no meio do nome. Se a chave está nos
+parâmetros de uma busca, o que vem antes deles continua a sair. Nos dados que faltam numa página, o nome some inteiro,
+e, num endereço, só o pedaço com a chave.
+
+**Onde está.** `Rules::take_for_data`, em `rules.rs`.
+
+**Limites.** A chave no meio de um nome é escondida, mas não vira um achado: para isso, o nome inteiro tem de ser ela.
+Some também um nome comum com essa forma, como `task_live_` seguido de 16 letras ou mais. Nos dados que faltam, um
+segredo com uma barra, como um hash de senha, ainda pode sair no endereço.
+
+**Testes.** Duas chaves inventadas em nove nomes, em `findings.rs`, e a saída inteira do programa, em `saved_pages.rs` e
+em `navigations.rs`.
+
+**Referências.** A emenda no [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão) e
+o [registro do bug](../bugs/rules.md#uma-chave-de-provedor-no-meio-do-nome-de-uma-chave-saía-inteira).
+
+**Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure nele uma dessas chaves no caminho dos achados e
+no nome ou no endereço dos dados que o navegador busca depois, também nas mensagens. Um caminho que tinha a chave muda,
+e, no `text` do `--har`, achados que saíam em linhas separadas podem sair numa só, com a conta.
 
 ## Documentação
 

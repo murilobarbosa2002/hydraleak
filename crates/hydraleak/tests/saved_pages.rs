@@ -849,6 +849,42 @@ examinada em parte: b.html: o Nuxt busca depois: /clientes/…/…/_payload.json
 }
 
 #[test]
+fn no_key_of_a_provider_inside_a_name_or_an_address_comes_out_in_any_format() {
+    let letters = "exemploinventado";
+    let key = ["sk", "_live_", letters].concat();
+    let inertia = format!(
+        r#"<script data-page="app" type="application/json">{{"component":"A","deferredProps":{{"default":["api/chaves/{key}/uso"]}},"props":{{"cache:{key}":{{"password":"a1"}},"/v1/chaves/{key}/uso":{{"password":"a1"}}}}}}</script></html>"#
+    );
+    let nuxt = format!(
+        r#"<script id="__NUXT_DATA__" type="application/json" data-src="/p/chave-{key}/_payload.json">[{{"path":1}},"/a"]</script></html>"#
+    );
+    let folder = folder_with(
+        "keys-in-names",
+        &[("a.html", inertia.as_bytes()), ("b.html", nuxt.as_bytes())],
+    );
+    let text = examine(&folder, &["a.html", "b.html"]);
+    assert_eq!(
+        text.results,
+        "\
+high    password             Inertia  a.html  props[\"…0\"].password
+high    password             Inertia  a.html  props[\"…1\"].password
+2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 2 achados: 2 high
+"
+    );
+    assert_eq!(
+        text.messages,
+        "\
+examinada em parte: a.html: o Inertia busca depois: (nome omitido)
+examinada em parte: b.html: o Nuxt busca depois: /p/…/_payload.json
+"
+    );
+    let jsonl = examine_as_json_lines(&folder, &["a.html", "b.html"]);
+    for output in [&jsonl.results, &jsonl.messages] {
+        assert!(!output.contains(letters), "{output}");
+    }
+}
+
+#[test]
 fn a_page_with_data_only_in_the_names_of_the_keys_is_never_a_clean_page() {
     let folder = folder_with(
         "only-in-names",

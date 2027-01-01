@@ -180,9 +180,10 @@ decidir, e o relatório o traz.
 achado](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave) e sai do
 caminho, com a posição da chave no lugar
 ([ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências)). Confira se ela não
-acha um nome comum de campo. Com o `--har`, a forma dela também é procurada [no meio de cada pedaço do
-endereço](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai): uma
-expressão sem um prefixo próprio esconde rotas comuns.
+acha um nome comum de campo. A forma dela também é procurada no meio do nome, para tirá-lo do caminho, e no meio de cada
+pedaço de um endereço: o dos dados que faltam numa página e, com o `--har`, [o de cada
+resposta](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai). Uma
+expressão sem um prefixo próprio esconde nomes e rotas comuns.
 
 **A ferramenta não sabe de quem é o dado.** Numa página de perfil, o e-mail da própria conta é esperado, e o de outra
 pessoa é um vazamento. Uma página só não distingue os dois, e a descrição da regra diz isso.

@@ -632,3 +632,47 @@ sair. Uma mudança que corta um texto precisa conferir o texto inteiro, e não s
 `a_hidden_name_is_written_as_its_position_and_never_as_another_place`, em `places.rs`, confere que dois lugares nunca
 saem iguais. `the_lines_of_two_queries_are_joined_only_if_they_have_the_same_name`, em
 `crates/hydraleak/tests/navigations.rs`, roda o programa inteiro.
+
+## Uma chave de provedor no meio do nome de uma chave saía inteira
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `7b144517`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Com uma chave da Stripe, do GitHub ou da AWS no meio de um nome de chave do JSON, o caminho do achado mostrava a chave
+inteira, no `text` e no `jsonl`, também sem o `--show-values`. Acontecia com a chave depois de `cache:` e num pedaço de
+um endereço usado como nome. Com o `--html`, ela saía também no endereço dos dados que faltam numa página do Nuxt.
+
+### Causa raiz
+
+O programa esconde um nome que é um dado, e um dos sinais é a forma de uma regra de valor. Essa forma era comparada com
+o nome inteiro, como se compara um valor. Para achar um dado isso está certo, e para esconder, não: basta que ele esteja
+no nome. Com muitos algarismos, a chave ainda sumia, porque parecia um texto sorteado, e isso disfarçava o defeito.
+
+### Como foi encontrado
+
+Na revisão do conserto da [chave que saía no
+endereço](command-line.md#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço), na issue #118, ao procurar a
+mesma chave nos outros lugares da saída.
+
+### Impacto
+
+Nenhum conhecido. A `0.1.0-rc.1`, publicada, tem o defeito: quem passar adiante um resultado dela pode passar junto uma
+chave que a aplicação usou num nome.
+
+### Correção
+
+`Rules::take_for_data`, em `rules.rs`, procura a forma também no meio do nome. O porquê está no
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão).
+
+**O que não foi feito:** acusar a chave que está no meio de um nome. Ela some do caminho e não vira um achado, como a
+que está no meio de um valor.
+
+### Verificação
+
+`a_key_of_a_provider_inside_a_name_never_is_in_the_path`, em `crates/hydraleak/src/findings.rs`, e
+`no_key_of_a_provider_inside_a_name_or_an_address_comes_out_in_any_format`, em `crates/hydraleak/tests/saved_pages.rs`,
+falham sem o conserto. O que nada confere: com que frequência uma aplicação usa uma chave dessas num nome.
