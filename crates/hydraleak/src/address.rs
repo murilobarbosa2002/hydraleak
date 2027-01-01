@@ -1,4 +1,4 @@
-use crate::data_in_names::{has_a_uuid, has_an_identifier, looks_like_data};
+use crate::data_in_names::{START_OF_AN_IPV6, has_a_uuid, has_an_identifier, looks_like_data};
 use crate::extraction::HIDDEN_NAME;
 use crate::rules::Rules;
 
@@ -14,12 +14,36 @@ const MOST_DIGITS_OF_A_PORT: usize = 5;
 const MOST_BYTES_SHOWN: usize = 300;
 const LONGEST_METHOD: usize = 20;
 const DIGIT_OF_A_LONG_NUMBER: &str = "#";
+const SHORTEST_END_OF_A_SCHEME: &str = ":/";
 const STAGES_OF_A_VERSION: [&str; 3] = ["alpha", "beta", "rc"];
 
 pub(crate) fn is_an_address(name: &str) -> bool {
     STARTS_OF_AN_ADDRESS
         .iter()
         .any(|start| name.starts_with(start))
+}
+
+#[must_use]
+pub(crate) fn hide_the_passwords(address: &str) -> String {
+    let last_at = address.rfind('@');
+    let mut shown = String::with_capacity(address.len());
+    let mut rest = address;
+    while let Some(scheme) = rest.find(SHORTEST_END_OF_A_SCHEME) {
+        let inside = rest[scheme + SHORTEST_END_OF_A_SCHEME.len()..].trim_start_matches('/');
+        shown.push_str(&rest[..rest.len() - inside.len()]);
+        let start = address.len() - inside.len();
+        let end_of_the_password = last_at.filter(|at| *at >= start);
+        let has_a_password = after_the_user(inside)
+            .is_some_and(|after| end_of_the_password.is_some() || may_be_a_password(after));
+        rest = if has_a_password {
+            shown.push_str(HIDDEN_NAME);
+            end_of_the_password.map_or("", |at| after_the_server(&address[at + 1..]))
+        } else {
+            inside
+        };
+    }
+    shown.push_str(rest);
+    shown
 }
 
 #[must_use]
@@ -54,6 +78,25 @@ pub fn show_method(method: &str) -> &str {
     if is_a_method { method } else { HIDDEN_NAME }
 }
 
+fn after_the_user(url: &str) -> Option<&str> {
+    let piece = url.split('/').next().unwrap_or_default();
+    if piece.starts_with(START_OF_AN_IPV6) {
+        return None;
+    }
+    piece.split_once(':').map(|(_, after)| after)
+}
+
+fn may_be_a_password(text: &str) -> bool {
+    !text.is_empty() && !is_a_port(text)
+}
+
+fn after_the_server(url: &str) -> &str {
+    if after_the_user(url).is_some_and(may_be_a_password) {
+        return "";
+    }
+    &url[url.find('/').unwrap_or(url.len())..]
+}
+
 fn show_host(host: &str, rules: &Rules) -> String {
     if host.len() > LONGEST_HOST {
         return HIDDEN_NAME.to_owned();
@@ -62,7 +105,7 @@ fn show_host(host: &str, rules: &Rules) -> String {
         Some((name, port)) if is_a_port(port) => (name, Some(port)),
         Some(_) | None => (host, None),
     };
-    let is_an_ipv6 = name.starts_with('[')
+    let is_an_ipv6 = name.starts_with(START_OF_AN_IPV6)
         && name.ends_with(']')
         && name[1..name.len() - 1]
             .bytes()
@@ -128,7 +171,7 @@ fn show_part_of_a_host<'p>(part: &'p str, rules: &Rules) -> &'p str {
 
 fn show_path(path: &str, start: String, rules: &Rules) -> String {
     let mut shown = start;
-    for (position, part) in path.split('/').enumerate() {
+    for (position, part) in hide_the_passwords(path).split('/').enumerate() {
         if position > 0 {
             shown.push('/');
         }
@@ -428,6 +471,123 @@ mod tests {
         assert!((280..=304).contains(&shown.len()), "{}", shown.len());
         let host = show(&format!("https://{}/a", "a.".repeat(100_000)));
         assert_eq!(host, "https://…/a");
+    }
+
+    #[test]
+    fn the_password_of_a_url_inside_the_path_never_is_shown() {
+        for (inside, shown) in [
+            (
+                "postgres://loja:ficticia/forte@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            (
+                "postgres://loja:ficticia;forte@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            (
+                "postgres://loja:ficticia?forte@banco.exemplo/loja",
+                "postgres://…",
+            ),
+            (
+                "postgres://loja:ficticia#forte@banco.exemplo/loja",
+                "postgres://…",
+            ),
+            (
+                "postgres://loja:ficticia/bem/forte@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            (
+                "postgres://loja:ficticia/bem?forte@banco.exemplo/loja",
+                "postgres://…",
+            ),
+            (
+                "postgres://loja:/ficticia@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            ("postgres://loja:ficticia/forte@/loja", "postgres://…/loja"),
+            (
+                "postgres:/loja:ficticia/forte@banco.exemplo/loja",
+                "postgres:/…/loja",
+            ),
+            (
+                "redis://:ficticia/forte@cache.exemplo/fila",
+                "redis://…/fila",
+            ),
+            (
+                "https://outro.exemplo/y/jdbc:mysql://loja:ficticia/forte@banco.exemplo/loja",
+                "https://outro.exemplo/y/jdbc:mysql://…/loja",
+            ),
+            (
+                "postgres://loja:ficticia/a@b.exemplo/redis://:ficticia/b@c.exemplo/fila",
+                "postgres://…/fila",
+            ),
+            (
+                "postgres://loja:12345/bem/forte@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            (
+                "postgres://loja:fic@ticia/bem/forte@banco.exemplo/loja",
+                "postgres://…/loja",
+            ),
+            (
+                "smtp://ana@loja.exemplo:ficticia/bem/forte@smtp.exemplo:587/fila",
+                "smtp://…/fila",
+            ),
+            (
+                "smtp://ana@loja.exemplo:ficticia/forte?a@smtp.exemplo:587/fila",
+                "smtp://…",
+            ),
+            ("redis://:ficticia/forte@cache.exemplo", "redis://…"),
+        ] {
+            for site in ["https://proxy.exemplo", ""] {
+                let url = format!("{site}/x/{inside}");
+                assert_eq!(show(&url), format!("{site}/x/{shown}"), "{url}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_not_the_password_of_a_url_inside_the_path_keeps_its_route() {
+        for (inside, shown) in [
+            (
+                "https://api.loja.exemplo/v1/contas",
+                "https://api.loja.exemplo/v1/contas",
+            ),
+            (
+                "https://api.loja.exemplo/v1/contas:buscar",
+                "https://api.loja.exemplo/v1/contas:buscar",
+            ),
+            ("https://loja.exemplo:8443/v1/contas", "https://…/v1/contas"),
+            ("https://[::1]:3000/v1/contas", "https://…/v1/contas"),
+            (
+                "https://ana@api.loja.exemplo/v1/contas",
+                "https://…/v1/contas",
+            ),
+            ("contas:buscar/lojas:listar", "contas:buscar/lojas:listar"),
+            (
+                "drive/root:/planilha.xlsx:/content",
+                "drive/root:/planilha.xlsx:/content",
+            ),
+            (
+                "ana@loja.exemplo/drive/root:/Documentos:/children",
+                "…/drive/root:/Documentos:/children",
+            ),
+            (
+                "ana@loja.exemplo/https://[::1]:3000/v1/contas",
+                "…/https://…/v1/contas",
+            ),
+            (
+                "postgres://loja:ficticia@banco.exemplo:5432/loja/filas",
+                "postgres://…/loja/filas",
+            ),
+        ] {
+            let url = format!("https://proxy.exemplo/x/{inside}");
+            assert_eq!(
+                show(&url),
+                format!("https://proxy.exemplo/x/{shown}"),
+                "{url}"
+            );
+        }
     }
 
     #[test]

@@ -885,6 +885,37 @@ examinada em parte: b.html: o Nuxt busca depois: /p/…/_payload.json
 }
 
 #[test]
+fn no_password_of_a_url_in_the_address_of_the_data_comes_out_in_any_format() {
+    for (password, shown) in [
+        (
+            "ficticia/forte@banco.exemplo",
+            "/p/postgres://…/loja/_payload.json",
+        ),
+        (
+            "ficticia;forte@banco.exemplo",
+            "/p/postgres://…/loja/_payload.json",
+        ),
+        ("ficticia@", "/p/postgres://…/loja/_payload.json"),
+        ("ficticia?forte@banco.exemplo", "/p/postgres://…"),
+        ("ficticia#forte@banco.exemplo", "/p/postgres://…"),
+    ] {
+        let page = format!(
+            r#"<script id="__NUXT_DATA__" type="application/json" data-src="/p/postgres://loja:{password}/loja/_payload.json">[{{"path":1}},"/a"]</script></html>"#
+        );
+        let folder = folder_with("password-in-an-address", &[("a.html", page.as_bytes())]);
+        let text = examine(&folder, &["a.html"]);
+        assert_eq!(
+            text.messages,
+            format!("examinada em parte: a.html: o Nuxt busca depois: {shown}\n")
+        );
+        let jsonl = examine_as_json_lines(&folder, &["a.html"]);
+        for output in [&text.results, &jsonl.results, &jsonl.messages] {
+            assert!(!output.contains("ficticia"), "{output}");
+        }
+    }
+}
+
+#[test]
 fn a_page_with_data_only_in_the_names_of_the_keys_is_never_a_clean_page() {
     let folder = folder_with(
         "only-in-names",

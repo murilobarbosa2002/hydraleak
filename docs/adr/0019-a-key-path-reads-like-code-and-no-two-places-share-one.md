@@ -9,7 +9,8 @@ veio, antes de desfeita a codificação de URL. Ainda no mesmo dia: a raiz tem u
 com o `--har`, uma linha do `text` pode valer por vários lugares, e de um endereço só sai a rota. Emendado (2026-12-31):
 o caminho segue por dentro de um texto que é um JSON, sem marca. No mesmo dia: os parâmetros de uma busca, num nome de
 chave, saem como a posição dela. Emendado (2027-01-01): a forma de uma regra que só olha o valor esconde o nome também
-quando está no meio dele.
+quando está no meio dele. No mesmo dia: no endereço dos dados que faltam, a senha de uma URL some antes de ele ser
+separado nas barras.
 
 ## Contexto
 
@@ -83,8 +84,12 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   endereço `otpauth://` com um acento codificado perde a forma quando ele é desfeito.
 - **O nome e o endereço dos dados que faltam numa página seguem a regra dos cinco sinais,** e não a dos parâmetros. O
   nome some inteiro, porque não tem posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só
-  some o pedaço entre barras que tem o sinal: `/clientes/…/_payload.json`. Com o `--har`, some mais: [só fica o que
-  parece rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
+  some o pedaço entre barras que tem o sinal: `/clientes/…/_payload.json`. Antes disso, o usuário, a senha e o servidor
+  de uma URL que está dentro dele viram um `…` só, porque a senha pode ter uma barra:
+  `/p/postgres://…/loja/_payload.json`. [O que conta como
+  senha](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) é igual com o
+  `--har`. Com o `--har`, some mais: [só fica o que parece
+  rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 - **Dois lugares do mesmo payload nunca têm o mesmo caminho.** Um teste compara todas as combinações de até três passos
   com os nomes mais difíceis.
 - **Com o `--har`, uma linha do `text` pode valer por vários lugares,** se neles o caminho só muda no número do item de
@@ -107,21 +112,25 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   HTML, e a ferramenta não o examina.
 - **O caminho ainda pode ter um dado que os sinais não veem:** nome de pessoa, nome de usuário, placa, passaporte, o
   CNPJ novo com letras e pontos, uma senha que parece palavra, um e-mail com o nome entre aspas, um dado codificado duas
-  vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, um endereço
-  `otpauth://` com um acento sem codificar e um texto antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos, um
-  código de até 11 letras, um código longo partido por um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas ou
-  só de minúsculas que nenhuma regra conhece, e um parâmetro sem a forma que o programa conhece, como em
-  `Cliente:maria-silva`, `cliente-maria-silva`, `/clientes#maria-silva`, `/clientes;nome=maria-silva`,
-  `%2Fclientes%3Fnome%3Dmaria` e `clientes/maria silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por
-  `https://`. Uma senha com um `?` no meio, numa cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o
-  corte. O que vem antes dos parâmetros segue a mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como
-  `/clientes/maria-silva…0`. De tokens sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras
-  e 3% dos de 16. Com `_` e `-` no sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a
-  documentação não promete que nenhum dado aparece ([privacidade](../contributing/privacy.md)).
+  vezes, um e-mail ou um `usuario:senha@servidor` com `/`, `)`, `;` ou outro `@` logo antes do `@`, uma URL sem servidor
+  e com uma barra na senha, como `postgres://loja:senha/forte@/loja`, um endereço `otpauth://` com um acento sem
+  codificar e um texto antes, um endereço IPv6 ou MAC, um IPv4 com até 6 algarismos, um código de até 11 letras, um
+  código longo partido por um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas ou só de minúsculas que
+  nenhuma regra conhece, e um parâmetro sem a forma que o programa conhece, como em `Cliente:maria-silva`,
+  `cliente-maria-silva`, `/clientes#maria-silva`, `/clientes;nome=maria-silva`, `%2Fclientes%3Fnome%3Dmaria` e
+  `clientes/maria silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Uma senha com um `?`
+  no meio, numa cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o corte. O que vem antes dos
+  parâmetros segue a mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens
+  sorteados com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no
+  sorteio, passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum
+  dado aparece ([privacidade](../contributing/privacy.md)).
 - **Num endereço, um dado que tem uma barra vira dois pedaços ou mais, e cada um é conferido sozinho.** Um CNPJ em
   `/clientes/00.000.000/0000-00` sai como `/clientes/…/0000-00`. De 1.000 hashes bcrypt sorteados, 569 tinham uma barra,
   e 358 desses deixaram um pedaço à mostra, em 2026-12-30. Se nenhum pedaço tem o sinal, o dado sai inteiro, como em
-  `/clientes/529982/24725`. Com a barra escrita como `%2F`, ele some inteiro.
+  `/clientes/529982/24725`. Com a barra escrita como `%2F`, ele some inteiro. A senha de uma URL segue outra regra, com
+  [os limites dela](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências). Com
+  o `--html`, se a senha começa como uma porta, aparecem também o usuário e esse começo:
+  `/p/postgres://loja:12345/forte`.
 - **Some também um nome útil,** como uma data, um código de barras, um horário, como `08:00-18:00`, e uma versão, como
   `vue@3.4.1`. No Nuxt, a chave automática do `useFetch` quase sempre vira `data["…0"]`: em 20 mil sorteadas na mesma
   forma, foram 90% das do Nuxt 4 e 99,6% das do Nuxt 3. A de um componente de servidor perde junto o nome dele. Uma

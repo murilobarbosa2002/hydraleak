@@ -352,6 +352,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
 | Um cookie, o valor de um cabeçalho e o corpo de uma requisição, como a senha digitada no login, que estão num arquivo HAR | Em nenhuma saída nem mensagem | Existe |
 | O `usuario:senha@` e o que vem depois do `?`, do `#` e do `;`, no endereço de uma resposta | Em nenhuma saída nem mensagem | Existe |
+| A senha de uma URL que está dentro do caminho de outra, com o usuário e o servidor | No endereço de uma resposta e no dos dados que faltam | Existe, com [os limites da regra](#o-que-sai-de-um-endereço) |
 | Um pedaço que não parece rota, no endereço de uma resposta | Em nenhuma saída nem mensagem | Existe, com [os limites da regra](#o-que-sai-de-um-endereço) |
 | Um argumento inválido, como uma URL digitada direto no comando | Na mensagem de erro | Existe |
 
@@ -370,8 +371,9 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite e mais um: os parâmetros de
   uma busca num desses nomes ainda aparecem, como em `clientes({"nome":"maria"})`. O endereço sai sem o que vem depois
   do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra, como um
-  CNPJ, um hash de senha ou a URL de um banco, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
-  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da
+  CNPJ ou um hash de senha, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
+  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro. A senha de uma URL some antes disso, como em
+  `/p/postgres://…/loja/_payload.json`, com os limites da próxima seção. Com o `--har`, vale nesse endereço a regra da
   próxima seção.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
@@ -390,6 +392,7 @@ do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
 | `https://loja.exemplo/reset-password/9f86d081884c7d65?email=ana%40loja.exemplo` | `https://loja.exemplo/reset-password/…` |
 | `https://loja.exemplo/clientes;cpf=52998224725/pedidos#ana` | `https://loja.exemplo/clientes/pedidos` |
 | `https://ana:segredo@api.loja.exemplo/v1/conta` | `https://api.loja.exemplo/v1/conta` |
+| `https://proxy.exemplo/x/postgres://loja:segredo/1@banco.exemplo/loja` | `https://proxy.exemplo/x/postgres://…/loja` |
 | `https://52998224725.clientes.loja.exemplo/api/me` | `https://….clientes.loja.exemplo/api/me` |
 | `https://loja.exemplo/usuarios/ana.exemplo/ana90` | O mesmo endereço, com o nome da pessoa |
 | `data:application/json;base64,eyJ9` | `data:…` |
@@ -401,9 +404,18 @@ do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
   mais que parece sorteada, como a de um token. Um nome feito de palavras muito curtas, como `getAllByOrgId`, some junto.
   Duas rotas assim saem iguais, e o `text` as junta. Ache o endereço inteiro [pela posição](#como-achar-a-resposta).
 - **Some uma chave da Stripe, do GitHub ou da AWS,** mesmo só com letras ou colada a outra palavra. Vale para a forma de
-  toda [regra que só olha o valor](rules.md#as-regras-de-hoje), se ela cabe inteira num pedaço do caminho ou do host.
-  Ainda sai o começo da senha de uma URL dentro do caminho, se a senha tem `/`, `;`, `?` ou `#`. Como o navegador grava
-  o host em minúsculas, ali o identificador da AWS também sai.
+  toda [regra que só olha o valor](rules.md#as-regras-de-hoje), se ela cabe inteira num pedaço do caminho ou do host. O
+  navegador grava o host em minúsculas, e por isso ali o identificador da AWS ainda aparece.
+- **Some a senha de uma URL que está dentro do caminho,** com o usuário e o servidor, também se ela tem `/`, `;`, `?` ou
+  `#`. Vale também, com o `--html`, no endereço dos dados que faltam. Ela é reconhecida por um `esquema:/`, com uma
+  barra ou mais, seguido de um texto com `:`. Some tudo até o servidor que vem depois do último `@`, ou até o fim, se
+  não há um `@` adiante. Uma porta sem um `@` adiante, como em `https://loja.exemplo:8443/v1`, não conta como senha.
+  Some junto uma rota com essa forma: o resto de `at://did:plc:exemplo/posts`, e o servidor e o `v1` de
+  `https://loja.exemplo:8443/v1/@escopo/pacote`.
+- **Um pedaço dessa senha ainda pode aparecer** se ela tem um `?` ou um `#` e, antes dele, um `@`, uma barra logo no
+  começo ou um começo que parece uma porta, como em `12345/forte?1`. Aparece também se a URL está codificada, como em
+  `postgres%3A//`, ou se a senha não está na forma `esquema://usuario:senha@`, como a do Oracle ([os
+  casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
 - **Ainda sai um dado que parece palavra:** um nome de pessoa ou de usuário, como `ana.exemplo` e `ana90`, um assunto,
   como em `/exames/hiv`, e um token que só tem letras e que nenhuma regra conhece, como uma chave de teste da Stripe. Em
   20 mil tokens sorteados de 20 letras e algarismos, saíram 88.

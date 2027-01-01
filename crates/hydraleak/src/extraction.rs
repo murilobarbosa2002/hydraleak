@@ -3,7 +3,7 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::address::{is_an_address, show_address};
+use crate::address::{hide_the_passwords, is_an_address, show_address};
 use crate::framework::Framework;
 use crate::rules::Rules;
 
@@ -101,6 +101,7 @@ impl LeftOut {
 fn hide_data_in(name: &str, is_data: impl Fn(&str) -> bool) -> String {
     let hide = |text| if is_data(text) { HIDDEN_NAME } else { text };
     if !name.contains('?') && is_an_address(name) {
+        let name = hide_the_passwords(name);
         name.split('/').map(hide).collect::<Vec<_>>().join("/")
     } else {
         hide(name).to_owned()
@@ -152,6 +153,52 @@ mod tests {
             let hidden = left_out.hiding(|name| name.contains("ana"));
             assert!(hidden.asked_for_later.iter().eq([shown]), "{name}");
             assert!(hidden.failed_on_the_server.iter().eq([shown]), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_password_of_a_url_leaves_the_address_even_if_no_piece_is_data() {
+        for (name, shown) in [
+            (
+                "/p/postgres://loja:ficticia/forte@banco.exemplo/loja/_payload.json",
+                "/p/postgres://…/loja/_payload.json",
+            ),
+            (
+                "/p/postgres://loja:ficticia@/loja/_payload.json",
+                "/p/postgres://…/loja/_payload.json",
+            ),
+            ("/p/postgres://loja:ficticia", "/p/postgres://…"),
+            (
+                "https://loja:ficticia/forte@cdn.exemplo/_payload.json",
+                "https://…/_payload.json",
+            ),
+            (
+                "/p/https://api.loja.exemplo:8443/v1/_payload.json",
+                "/p/https://api.loja.exemplo:8443/v1/_payload.json",
+            ),
+            (
+                "/p/https://[::1]:3000/v1/_payload.json",
+                "/p/https://[::1]:3000/v1/_payload.json",
+            ),
+            ("/p/redis://:ficticia/forte@cache.exemplo", "/p/redis://…"),
+            (
+                "/p/postgres://loja:12345/forte@banco.exemplo/loja",
+                "/p/postgres://…/loja",
+            ),
+            (
+                "/p/https://api.loja.exemplo:65535/v1",
+                "/p/https://api.loja.exemplo:65535/v1",
+            ),
+            ("/p/postgres://loja:123456/forte", "/p/postgres://…"),
+            ("/p/postgres://loja:ficticia:8443", "/p/postgres://…"),
+            ("grupo:/a:b/c", "grupo:/a:b/c"),
+        ] {
+            let left_out = LeftOut {
+                asked_for_later: BTreeSet::from([name.to_owned()]),
+                ..LeftOut::default()
+            };
+            let hidden = left_out.hiding(|_| false);
+            assert!(hidden.asked_for_later.iter().eq([shown]), "{hidden:?}");
         }
     }
 

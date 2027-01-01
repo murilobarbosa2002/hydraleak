@@ -1,7 +1,7 @@
 use crate::key_words::KeyWords;
 
 const SIGNS_OF_AN_EMAIL_BEFORE_THE_AT: &str = ".!#$%&'*+-=?^_`{|}~";
-const START_OF_AN_IPV6: char = '[';
+pub const START_OF_AN_IPV6: char = '[';
 const END_OF_A_SCHEME: &str = "://";
 const SIGN_BEFORE_A_PASSWORD: char = ':';
 const SIGNS_OF_A_PARAMETER: [char; 2] = ['=', '"'];
