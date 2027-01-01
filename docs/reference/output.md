@@ -270,9 +270,11 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
 
 ### O que pode mudar
 
-A partir da primeira versão final, a `0.1.0`, um campo, um `type` ou um `code` novos podem aparecer sem aviso: ignore o
-que você não conhece. Tirar ou renomear um campo, ou mudar o que ele quer dizer, muda o número em `format`. Antes dela,
-num pré-lançamento como a `0.1.0-rc.1`, isso ainda pode acontecer sem o número mudar.
+A partir da primeira versão final, a `0.1.0`, um campo, um `type`, um `code`, uma `rule` ou um `framework` novos podem
+aparecer sem aviso. Ignore um campo ou um `type` que você não conhece. Um achado de uma `rule` nova conta como os
+outros, pela `severity`, e uma página com um `code` novo, pelo `status`. Tirar ou renomear um campo, ou mudar o que ele
+quer dizer, muda o número em `format`. Antes dela, num pré-lançamento como a `0.1.0-rc.1`, isso ainda pode acontecer sem
+o número mudar.
 
 Um exemplo que lê este formato num CI está em [linha de comando](command-line.md#parar-só-com-um-achado-high).
 

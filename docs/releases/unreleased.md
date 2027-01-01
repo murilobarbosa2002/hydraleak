@@ -4,15 +4,16 @@
 - **Resumo:** A primeira versão final do `hydraleak`, que acha dado sensível no que o servidor manda ao navegador, pelo
   nome da chave e pela forma do valor. Ele examina páginas salvas do Inertia, do Livewire 3 e 4, do Next.js com Pages
   Router e do Nuxt 3 e 4, e as respostas de uma navegação gravada num arquivo HAR, e ainda não baixa páginas. Em relação
-  à `0.1.0-rc.1`, acha também uma chave secreta da Stripe, um token do GitHub, o identificador de uma chave da AWS, uma
-  URL com senha e um CPF só com dígitos, e esconde melhor uma chave ou uma senha que está num endereço ou num nome de
-  chave. A partir desta versão, tirar ou renomear um campo do `jsonl` muda o número em `format`.
+  à `0.1.0-rc.1`, acha também uma chave secreta de produção da Stripe, um token do GitHub, o identificador de uma chave
+  da AWS, uma URL com senha e um CPF só com dígitos numa chave de documento, e esconde melhor uma chave de provedor ou
+  uma senha que está num endereço ou num nome de chave. A partir desta versão, tirar ou renomear um campo do `jsonl`
+  muda o número em `format`.
 
 ## Adicionado
 
 ### As chaves da Stripe, do GitHub e da AWS
 
-Três regras apontam uma chave de provedor pela forma do valor, com qualquer nome de chave: `stripe-key-value` e
+Três regras apontam uma chave de provedor pela forma do valor, com quase qualquer nome de chave: `stripe-key-value` e
 `github-token-value`, em `high`, e `aws-key-id-value`, em `low`.
 
 **Por quê.** Com um nome como `stripe` ou `github`, a chave passava calada, e a página saía com o código 0.
@@ -35,13 +36,14 @@ acusado.
 **Referências.** A emenda no
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor).
 
-**Para quem usa:** uma chave secreta da Stripe, um token do GitHub e o identificador de uma chave da AWS são achados com
-qualquer nome de chave. Uma página que na `0.1.0-rc.1` saía com o código 0 pode passar a sair com 1.
+**Para quem usa:** uma chave secreta de produção da Stripe, um token do GitHub e o identificador de uma chave da AWS são
+achados com quase qualquer nome de chave. A chave de teste da Stripe só é achada pelo nome da chave, como `secret_key`.
+Uma página que na `0.1.0-rc.1` saía com o código 0 pode passar a sair com 1.
 
 ### A URL com usuário e senha
 
 A regra `url-password-value`, em `high`, aponta uma URL com a senha dentro, como a de um banco de dados, com qualquer
-esquema e qualquer nome de chave.
+esquema e quase qualquer nome de chave.
 
 **Por quê.** `postgres://loja:senha@banco.exemplo/loja` passava calada, também debaixo de `databaseUrl`, e a página saía
 com o código 0.
@@ -117,9 +119,10 @@ host, o identificador da AWS, que o navegador grava em minúsculas.
 [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e o
 [registro do bug](../bugs/command-line.md#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço).
 
-**Para quem usa:** com o `--har`, uma chave da Stripe, do GitHub ou da AWS que só tem letras podia sair inteira no
-endereço de uma resposta. Se você guardou um resultado da `0.1.0-rc.1`, procure uma delas nos endereços, também nas
-mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
+**Para quem usa:** com o `--har`, uma chave da Stripe, do GitHub ou da AWS podia sair inteira no endereço de uma
+resposta: no caminho, se só tem letras, e no nome do servidor, também com algarismos. No nome do servidor, o
+identificador da AWS ainda aparece. Se você guardou um resultado da `0.1.0-rc.1`, procure uma delas nos endereços,
+também nas mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
 
 ### Uma chave de provedor no meio do nome de uma chave saía inteira
 
@@ -147,9 +150,10 @@ em `navigations.rs`.
 **Referências.** A emenda no [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão) e
 o [registro do bug](../bugs/rules.md#uma-chave-de-provedor-no-meio-do-nome-de-uma-chave-saía-inteira).
 
-**Para quem usa:** uma chave da Stripe, do GitHub ou da AWS no meio do nome de uma chave do JSON não sai mais no caminho
-de um achado. Se você guardou um resultado da `0.1.0-rc.1`, procure uma delas nos caminhos e nos nomes dos dados que
-faltam, também nas mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
+**Para quem usa:** uma chave secreta de produção da Stripe, um token do GitHub ou o identificador de uma chave da AWS
+que é o nome de uma chave do JSON, ou está no meio dele, não sai mais no caminho de um achado. Se você guardou um
+resultado da `0.1.0-rc.1`, procure uma dessas chaves nos caminhos e nos nomes e endereços dos dados que faltam, também
+nas mensagens. Uma que apareça precisa ser trocada no provedor por quem é dono dela.
 
 ### A senha de uma URL dentro do caminho aparecia no endereço
 
@@ -185,8 +189,10 @@ públicos de API tem um `:/`, e a saída é a mesma de antes, com a rota sozinha
 bug](../bugs/command-line.md#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-endereço).
 
 **Para quem usa:** a senha de uma URL que estava dentro do caminho de outra podia aparecer no endereço. Se você guardou
-um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas mensagens. Uma senha que apareça ao lado
-dele, mesmo só um pedaço, precisa ser trocada por quem é dono dela.
+um resultado da `0.1.0-rc.1`, procure um `:/`, um `//` ou um par como `loja:senha` no meio dos endereços, dos caminhos e
+dos nomes dos dados que faltam, também nas mensagens. Uma senha que apareça ali, mesmo só um pedaço e mesmo depois de um
+`…`, precisa ser trocada por quem é dono dela. Na `0.1.0`, ainda pode aparecer um pedaço de uma senha com `?` ou `#` e,
+numa URL codificada ou em outra forma, como a do Oracle e a do SQL Server, a senha no todo ou em parte.
 
 ### Uma anotação do OData era tomada por um e-mail
 
@@ -244,17 +250,18 @@ do Nuxt](#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 **Testes.** Uma página e uma resposta de cada tipo que gastam o teto, em `findings.rs`, `examination.rs` e
 `response.rs`. O programa inteiro, com respostas hostis e com uma só de dados que não perde nada, em `navigations.rs` e
-`values.rs`. Em 2027-01-01, o arquivo de 1 MiB passou a escrever 22 MiB. A saída de uma navegação comum de 505 MiB, com
-1,7 milhão de achados, ficou igual, e também a de 112 navegações de teste.
+`values.rs`. Em 2027-01-01, o arquivo de 1 MiB passou a escrever 22 MiB. A saída de uma navegação inventada de 505 MiB,
+com 1,7 milhão de achados, ficou igual, e também a de 112 navegações de teste, feitas com exemplos públicos de APIs ou
+gravadas de um servidor local.
 
 **Referências.** As emendas no
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados), no
 [ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos) e o
 [registro do bug](../bugs/command-line.md#um-arquivo-har-de-1-mib-escrevia-centenas-de-mib-de-caminhos).
 
-**Para quem usa:** os caminhos de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e os valores do
-`--show-values` também. Numa pequena com muitos achados, os últimos podem sair com `(caminho omitido)`, e no `jsonl` com
-`key_path` `null`.
+**Para quem usa:** os caminhos de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB, e
+os valores do `--show-values` também. Numa pequena com muitos achados, os últimos podem sair com `(caminho omitido)`, e
+no `jsonl` com `key_path` `null`.
 
 ### Uma lista pequena do Nuxt prendia o programa e enchia o disco
 
@@ -285,7 +292,8 @@ navegações de teste e as páginas de `testdata/` dão o mesmo resultado de ant
 [registro do bug](../bugs/extractors.md#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 **Para quem usa:** uma página ou uma resposta do Nuxt que repete muito um texto longo pode passar a sair como não lida,
-com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída, que na `0.1.0-rc.1` era 0, passa a ser 2.
+com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída, que na `0.1.0-rc.1` era 0, passa a ser 2. Uma
+lista feita para gastar ainda pode gerar um resultado milhares de vezes maior que o arquivo.
 
 ## Testes
 
@@ -349,3 +357,20 @@ de outro projeto.
 
 **Limites.** O download com o `curl` no Windows, o atestado no Linux, o `sudo install`, a mudança do `Path` da conta no
 Windows e a compilação no Linux não foram testados.
+
+### A documentação inteira, relida antes da versão final
+
+A documentação foi comparada com o programa, o código e a configuração do GitHub, e 84 pontos foram achados. Nenhum é
+erro do programa. Os links para o `wordlists-pt-br` voltaram a abrir, e a página de CI diz que o secret scanning do
+GitHub varre o histórico inteiro, o que ela negava. O ADR-0020 diz que um token numa chave que as regras de nome calam é
+achado por qualquer regra que conhece a forma dele, e não só se é um JWT. Ao fechar a versão, a página da saída passou a
+dizer que uma regra ou um framework novos podem aparecer no `jsonl` sem o número em `format` mudar, e a das regras, que
+uma mensagem de erro em japonês é achada à toa.
+
+**Por quê.** Uma versão final pede essa leitura, porque os textos dela não mudam depois de publicados.
+
+**Onde está.** `docs/`, o `CONTRIBUTING.md`, os modelos de issue, o `CLAUDE.md` e a pasta `.claude`.
+
+**Limites.** As medições, os labs, a gravação num navegador, a parte de Linux da instalação e o conteúdo de parte das
+páginas de fora não foram conferidos. A lista inteira está na [issue
+136](https://github.com/murilobarbosa2002/hydraleak/issues/136).
