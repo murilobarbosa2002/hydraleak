@@ -86,7 +86,7 @@ O conserto é no servidor: mandar em `props` só o nome. O que fazer em cada fra
 
 **Situação:** Existe
 ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#decisão)). Testado
-até 2026-12-30 com arquivos do Chrome 159 e do Firefox 162, com e sem janela ([o que foi
+até 2027-01-01 com arquivos do Chrome 159 e do Firefox 162, com e sem janela ([o que foi
 testado](command-line.md#como-gravar-uma-navegação)).
 
 Um arquivo HAR é a navegação que a aba de rede do navegador gravou. O `--har` examina as respostas dele, uma por vez, e

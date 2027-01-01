@@ -920,12 +920,15 @@ fn a_closed_output_stops_the_reading_of_the_json_lines() {
 }
 
 const DEFERRED: &str = include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html");
+const NESTED: &str = include_str!("../../../testdata/inertia/adapter-3-nested-deferred-safe.html");
 const CACHED: &str = include_str!("../../../testdata/nuxt/nuxt-4-cached-safe.html");
 const WITH_ITS_DATA: &str = include_str!("../../../testdata/nuxt/nuxt-4-safe.html");
 const ORDERS: &str =
     r#"{"component":"Account","props":{"errors":{},"orders":[]},"url":"/conta-adiada"}"#;
 const STATS: &str =
     r#"{"component":"Account","props":{"errors":{},"stats":null},"url":"/conta-adiada"}"#;
+const NOTES: &str =
+    r#"{"component":"Account","props":{"errors":{},"auth":{"notes":[]}},"url":"/conta-aninhada"}"#;
 const PAYLOAD: &str = r#"[{"data":1},{"a":2},"b"]"#;
 
 fn statuses(entries: &[Value]) -> Vec<(u64, String)> {
@@ -954,11 +957,15 @@ fn a_page_whose_later_data_is_in_the_file_was_read() {
         entry("/conta-adiada", JSON, ORDERS),
         entry("/conta-adiada", JSON, STATS),
     ];
+    let inside_another = [
+        entry("/conta-aninhada", "text/html", NESTED),
+        entry("/conta-aninhada", JSON, NOTES),
+    ];
     let of_nuxt = [
         entry("/cached-account", "text/html", CACHED),
         entry("/cached-account/_payload.json", JSON, PAYLOAD),
     ];
-    for entries in [&of_inertia[..], &of_nuxt] {
+    for entries in [&of_inertia[..], &inside_another, &of_nuxt] {
         let answer = examine(har(entries).as_bytes());
         assert_eq!(answer.messages, "");
         let responses = entries.len();

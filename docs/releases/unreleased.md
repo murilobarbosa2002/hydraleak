@@ -285,6 +285,34 @@ navegações de teste e as páginas de `testdata/` dão o mesmo resultado de ant
 **Para quem usa:** uma página ou uma resposta do Nuxt que repete muito um texto longo pode passar a sair como não lida,
 com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída passa de 0 para 2.
 
+## Testes
+
+### O lab do Inertia carrega o cliente JavaScript
+
+O app de `labs/inertia` carrega o cliente JavaScript oficial do Inertia, que roda no navegador. Aberta num navegador, a
+página pede os dados que deixou para depois, e um arquivo HAR gravado nela serve para conferir o `--har`.
+
+**Por quê.** Sem o cliente, a página nunca pedia esses dados. A conferência com respostas de verdade tinha sido feita
+numa cópia do app, fora do repositório, e quem quisesse repeti-la precisava montar a cópia de novo.
+
+**Como funciona.** O `Dockerfile` monta o `app.js` com o `@inertiajs/vue3` 2.3.29, para o adaptador 2.0.28, e com o
+3.12.0, para o 3.8.0. Os pacotes do npm têm as versões travadas em dois arquivos. Uma página nova, `/conta-aninhada`,
+adia um dado que fica dentro de outro, o `auth.notes`.
+
+**Onde está.** `labs/inertia`, `testdata/inertia` e `labs/README.md`, que diz como gravar a navegação.
+
+**Limites.** O lab baixa também a imagem do Node e pacotes do npm, 92 para um adaptador e 56 para o outro. O tamanho não
+foi medido. O Dependabot não atualiza os dois arquivos de versões. O arquivo HAR não entra no repositório, e nenhum
+teste repete a gravação.
+
+**Testes.** As sete páginas salvas ganharam só a linha do script, e dão os mesmos achados. A
+`adapter-3-nested-deferred-safe.html` é a oitava. Em 2027-01-01, o Chrome 159 e o Firefox 162, sem janela, gravaram 24
+arquivos no lab: a `/conta-adiada` pediu `orders` e `stats`, a `/conta-aninhada`, no 3.8.0, pediu `auth.notes`, e as
+duas saíram como lidas.
+
+**Referências.** O que o navegador pede depois está nas
+[fontes](../framework-sources.md#o-que-o-navegador-busca-depois).
+
 ## Documentação
 
 ### A instalação, conferida com a versão publicada

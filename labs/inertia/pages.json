@@ -4,6 +4,7 @@
   "adapter-2-safe.html": "http://127.0.0.1:8102/conta-segura",
   "adapter-3-deferred-safe.html": "http://127.0.0.1:8103/conta-adiada",
   "adapter-3-leaky.html": "http://127.0.0.1:8103/conta",
+  "adapter-3-nested-deferred-safe.html": "http://127.0.0.1:8103/conta-aninhada",
   "adapter-3-rescued-safe.html": "http://127.0.0.1:8103/conta-com-falha",
   "adapter-3-safe.html": "http://127.0.0.1:8103/conta-segura"
 }
