@@ -141,6 +141,8 @@ mod tests {
         include_str!("../../../testdata/inertia/adapter-2-deferred-safe.html");
     const DEFERRED_SCRIPT: &str =
         include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html");
+    const NESTED_SCRIPT: &str =
+        include_str!("../../../testdata/inertia/adapter-3-nested-deferred-safe.html");
     const RESCUED_SCRIPT: &str =
         include_str!("../../../testdata/inertia/adapter-3-rescued-safe.html");
 
@@ -211,6 +213,7 @@ mod tests {
             (SAFE_SCRIPT, "/conta-segura"),
             (DEFERRED_ATTRIBUTE, "/conta-adiada"),
             (DEFERRED_SCRIPT, "/conta-adiada"),
+            (NESTED_SCRIPT, "/conta-aninhada"),
             (RESCUED_SCRIPT, "/conta-com-falha"),
         ] {
             let payload = read_only_payload(html);
@@ -246,6 +249,9 @@ mod tests {
                     .eq(["orders", "stats"])
             );
         }
+        let nested = read_only_payload(NESTED_SCRIPT);
+        assert_eq!(nested.content["props"]["auth"], json!({"level": 2}));
+        assert!(nested.left_out.asked_for_later.iter().eq(["auth.notes"]));
         let left_out = read_only_payload(RESCUED_SCRIPT).left_out;
         assert!(left_out.asked_for_later.is_empty());
         assert!(left_out.failed_on_the_server.iter().eq(["orders"]));
@@ -340,10 +346,11 @@ mod tests {
             (LEAKY_SCRIPT, "</script>"),
             (SAFE_SCRIPT, "</script>"),
             (DEFERRED_SCRIPT, "</script>"),
+            (NESTED_SCRIPT, "</script>"),
             (RESCUED_SCRIPT, "</script>"),
         ] {
             let mark = html.find("data-page").unwrap() + "data-page".len();
-            let end = html.find(end_of_payload).unwrap() + end_of_payload.len();
+            let end = mark + html[mark..].find(end_of_payload).unwrap() + end_of_payload.len();
             let whole = extract(html);
             for (position, _) in html.char_indices() {
                 let expected = if position < mark {

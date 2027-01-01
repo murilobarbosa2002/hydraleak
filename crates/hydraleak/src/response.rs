@@ -869,6 +869,7 @@ mod tests {
             include_str!("../../../testdata/inertia/adapter-3-leaky.html"),
             include_str!("../../../testdata/inertia/adapter-2-deferred-safe.html"),
             include_str!("../../../testdata/inertia/adapter-3-deferred-safe.html"),
+            include_str!("../../../testdata/inertia/adapter-3-nested-deferred-safe.html"),
             include_str!("../../../testdata/inertia/adapter-3-rescued-safe.html"),
             include_str!("../../../testdata/inertia/adapter-3-safe.html"),
         ] {

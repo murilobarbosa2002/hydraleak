@@ -88,17 +88,19 @@ monta o seu no próprio código, com respostas inventadas: em `tests/navigations
 | Uma página de cada framework e uma resposta com um JSON num texto, em `saved_pages.rs` e `navigations.rs`, e os textos que não são lidos, em `json_in_text.rs` | O dado é achado, com o caminho, e o que não foi aberto deixa a página examinada em parte | Que uma aplicação de verdade escreve assim: os textos são inventados, na forma que está nas [fontes](../framework-sources.md#um-json-dentro-de-um-texto) |
 | Uma navegação que escreve 37 MiB no `text`, em `navigations.rs`, e 40 linhas de 1 MiB, em `joined_lines.rs` | As linhas saem ao passar de 32 MiB, e a mesma linha se repete depois | A memória que o programa usa |
 
-**O arquivo de um navegador só foi lido fora do repositório.** Foram 96, do Chrome 159 e do Firefox 162, no Windows e
-com dados inventados: 44 exportados sem janela e 52 com janela, estes com os cliques feitos por um script. Nada repete
-essa conferência. Não foram testados o Edge, o Safari, o HTTPS, o HTTP/2 nem uma navegação feita por uma pessoa.
+**O arquivo de um navegador só foi lido fora do repositório.** Foram 120, do Chrome 159 e do Firefox 162, no Windows e
+com dados inventados: 68 exportados sem janela e 52 com janela, estes com os cliques feitos por um script. Nenhum teste
+repete essa conferência. Para refazer à mão a parte do Inertia, use o [lab
+dele](../../labs/README.md#gravar-uma-navegação). Não foram testados o Edge, o Safari, o HTTPS, o HTTP/2 nem uma
+navegação feita por uma pessoa.
 
 ## Rede e dados
 
 - **Nenhum teste usa a rede externa,** nem localmente nem no CI. O teste de um extrator lê o HTML de `testdata/`. O da
   parte que baixa a página (planejada) fala com um servidor que o próprio teste abre em `127.0.0.1`, numa porta que o
   sistema escolhe.
-- **Os apps de `labs/` não rodam no `just test`.** Eles servem para gerar o HTML de `testdata/` e pedem o Docker, que
-  quem muda uma regra não precisa ter.
+- **Os apps de `labs/` não rodam no `just test`.** Eles servem para gerar o HTML de `testdata/`, e o do Inertia também
+  para gravar uma navegação à mão. Pedem o Docker, que quem muda uma regra não precisa ter.
 - **Nenhum dado real em fixture.** Use valores que você inventou, ou gere. Os [testes de CPF e CNPJ do
   `wlbr`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/pii.rs) montam números válidos
   a partir de uma base. Nunca um domínio, uma chave ou uma rota que veio de um cliente: veja [privacidade](privacy.md).

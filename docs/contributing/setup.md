@@ -18,10 +18,12 @@ O projeto é feito para Windows e Linux, os dois sistemas do CI. O macOS não é
 Um terminal aberto antes da instalação não enxerga o `cargo` nem o `just`. No Windows, o `cargo` fica em
 `%USERPROFILE%\.cargo\bin`.
 
-O Docker serve só para o `just lab`, que roda os apps de `labs/` e salva as páginas deles. Os testes não precisam dele:
-eles leem o HTML já salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, os labs do
-Inertia e do Livewire baixam as imagens do PHP e do Composer e os pacotes do Laravel. O do Next.js e o do Nuxt baixam a
-imagem do Node e os pacotes deles. Os do Next.js ocupam até 370 MB depois de instalados, e os do Nuxt não foram medidos.
+O Docker serve só para os apps de `labs/`: o `just lab` os roda e salva as páginas deles, e o do Inertia serve também
+para [gravar uma navegação](../../labs/README.md#gravar-uma-navegação). Os testes não precisam dele: eles leem o HTML já
+salvo em `testdata/` ([extratores e regras](extractors-and-rules.md)). Na primeira vez, os labs do Inertia e do Livewire
+baixam as imagens do PHP e do Composer e os pacotes do Laravel. O do Inertia baixa também a imagem do Node e os pacotes
+do cliente JavaScript dele. O do Next.js e o do Nuxt baixam a imagem do Node e os pacotes deles. Os do Next.js ocupam
+até 370 MB depois de instalados, e os do Nuxt e do cliente do Inertia não foram medidos.
 
 ### O Python no Ubuntu
 

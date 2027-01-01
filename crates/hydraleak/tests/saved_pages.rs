@@ -362,6 +362,7 @@ fn the_pages_of_the_lab_that_leave_data_for_later_are_examined_in_part() {
     let pages = [
         "adapter-2-deferred-safe.html",
         "adapter-3-deferred-safe.html",
+        "adapter-3-nested-deferred-safe.html",
     ];
     let answer = examine(&lab_pages(), &pages);
     assert_eq!(answer.code, Some(2));
@@ -369,11 +370,12 @@ fn the_pages_of_the_lab_that_leave_data_for_later_are_examined_in_part() {
         answer.messages,
         "examinada em parte: adapter-2-deferred-safe.html: o Inertia busca depois: orders, stats
 examinada em parte: adapter-3-deferred-safe.html: o Inertia busca depois: orders, stats
+examinada em parte: adapter-3-nested-deferred-safe.html: o Inertia busca depois: auth.notes
 "
     );
     assert_eq!(
         answer.results,
-        "2 páginas: 0 lidas, 2 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
+        "3 páginas: 0 lidas, 3 em parte, 0 não lidas, 0 sem framework conhecido. 0 achados\n"
     );
 }
 

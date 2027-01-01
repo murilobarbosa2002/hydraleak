@@ -46,6 +46,16 @@ Route::get('/conta-adiada', function () {
     ]);
 });
 
+Route::get('/conta-aninhada', function () {
+    return Inertia::render('Account', [
+        'user' => User::fictional()->only('name'),
+        'auth' => [
+            'level' => 2,
+            'notes' => Inertia::defer(fn () => [['customer' => User::fictional()]]),
+        ],
+    ]);
+});
+
 Route::get('/conta-com-falha', function () {
     request()->headers->set('X-Inertia-Partial-Component', 'Account');
 
