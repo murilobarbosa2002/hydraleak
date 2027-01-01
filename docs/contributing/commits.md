@@ -5,7 +5,7 @@ fix(livewire): põe a posição do item no caminho da chave
 
 O caminho de um campo dentro de uma lista saía sem a posição do item, e
 quem lia o achado não sabia de qual usuário ele veio. Agora "users.email"
-sai como "users.0.email".
+sai como "users[0].email".
 ```
 
 - **Cabeçalho:** `tipo(escopo): descrição`, com até 72 caracteres. O escopo é opcional.
@@ -27,8 +27,9 @@ O porquê está no [ADR-0005](../adr/0005-commit-messages-are-in-portuguese-deta
   `scripts/hooks/check_commit.py`, os tamanhos e a atribuição de IA; e `scripts/hooks/block_client_terms.py`, os nomes
   de clientes.
 - **O check `commits`** repete no pull request as duas primeiras conferências, commit a commit.
-- **Nada confere** o idioma, uma atribuição de IA que não seja `Co-Authored-By` nem as marcas do Claude, nem se o corpo
-  explica de fato. O commitizen também aceita o tipo `bump`, que não é usado aqui.
+- **Nada confere** o idioma, uma atribuição de IA que não seja o `Co-Authored-By`, o "Generated with Claude", o e-mail
+  da Anthropic ou o emoji de robô, nem se o corpo explica de fato. O commitizen também aceita o tipo `bump`, que não é
+  usado aqui.
 
 Uma mensagem que começa por `Merge`, `Revert`, `fixup!` ou `squash!` passa pelo `check_commit.py` sem conferência,
 porque o `git` a escreve sozinho.

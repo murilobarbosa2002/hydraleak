@@ -115,3 +115,4 @@ Cada versão fechada ganha uma página `X.Y.Z.md`, com a linha dela no `CHANGELO
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Como contribuir, do ambiente ao pull request |
 | [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) | O que se espera de quem participa e como denunciar |
 | [`SECURITY.md`](../SECURITY.md) | Como reportar uma falha ou um dado de terceiro achado no repositório |
+| [`labs/README.md`](../labs/README.md) | Os apps que geram as páginas de teste: o que cada um roda, como salvar as páginas de novo e como gravar uma navegação num deles |

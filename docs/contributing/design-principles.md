@@ -6,10 +6,11 @@ os desta página só valem quando deixam uma mudança mais fácil de achar, de t
 Onde cada coisa fica está em [arquitetura](architecture.md). A forma do código está em [estilo](code-style.md), e as
 soluções prontas, em [design patterns](design-patterns.md). Aqui está como julgar um caso.
 
-**De onde vêm os exemplos.** O `hydraleak` ainda tem pouco código. Um item que começa por **Exemplo** é inventado, e o
-código real pode usar outros nomes. Um que cita o `wlbr` existe: é o CLI do projeto irmão,
+**De onde vêm os exemplos.** Um item que começa por **Exemplo** é inventado, e o código real pode usar outros nomes. Um
+que cita o `wlbr` existe: é o CLI do projeto irmão,
 [wordlists-pt-br](https://github.com/murilobarbosa2002/wordlists-pt-br), com a mesma arquitetura, e o link leva ao
-arquivo. Quem escrever o primeiro caso real daqui troca o exemplo no mesmo pull request.
+arquivo. O `wlbr-lists`, do mesmo repositório, é o pacote com os comandos que geram as listas. Quem escrever o primeiro
+caso real daqui troca o exemplo no mesmo pull request.
 
 ## A regra da dependência
 
@@ -31,10 +32,8 @@ mais comum é uma regra escrita dentro do programa: só a revisão pega.
 Uma função pura recebe valores e devolve valores. O trabalho tem três passos: ler, decidir e agir. Aqui, ler é baixar a
 página, e agir é relatar. Só o do meio é regra.
 
-O modelo é `create_target_lists`, do `wlbr`, em
-[`bin/wlbr/target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/bin/wlbr/target.rs).
-`choose_files` e `read_urls` falam com o disco, `build_target_lists` decide a partir de um texto, e `write_new_file`
-grava. Os testes da regra não criam nenhuma pasta.
+O modelo é o caminho de uma página salva: `read_page`, em `bin/hydraleak/reading.rs`, lê o arquivo, `examine_page`, na
+biblioteca, decide, e o `Report` relata. Os testes da regra não criam nenhuma pasta.
 
 Ao escrever ou rever, pergunte:
 
@@ -49,8 +48,10 @@ Ao escrever ou rever, pergunte:
   ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in-src-bin-hydraleak.md#decisão)).
 
 Não junte tudo de uma vez só para caber no molde. Uma lista de URLs pode ser grande, e baixar todas as páginas antes de
-examinar a primeira guardaria todas na memória. O programa baixa e entrega uma página por vez, e a regra recebe o texto
-de cada uma. No `wlbr`, `visit_text_files` faz isso com os arquivos do SecLists.
+examinar a primeira guardaria todas na memória. O programa vai baixar e entregar uma página por vez. Com um arquivo HAR
+já é assim: `examine_navigation` examina uma resposta antes de ler a próxima. No `wlbr-lists`, `visit_text_files`, em
+[`text_files.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/src/bin/wlbr-lists/text_files.rs),
+faz o mesmo com os arquivos do SecLists.
 
 ## SOLID
 
@@ -60,13 +61,13 @@ aparecem nas funções recebidas como argumento, nos módulos e nas assinaturas.
 **S, responsabilidade única.** Junte o que muda pelo mesmo motivo e separe o que muda por motivos diferentes. O motivo é
 uma pessoa que pede a mudança. "Fazer uma coisa só" é outra regra, a das funções.
 
-- **Exemplo que segue:** o extrator do Nuxt só muda quando o Nuxt muda o lugar dos dados. A lista de chaves suspeitas só
-  muda quando alguém acha um campo novo que vaza. O JSONL só muda a pedido de quem o lê.
+- **Segue:** o `nuxt.rs` trata só de como o Nuxt escreve os dados. O `rules/rules.yaml` muda quando uma regra deixa
+  passar um dado ou acusa à toa. O `json_lines.rs`, a pedido de quem lê o JSONL.
 - **Exemplo que fere:** um extrator que descarta a chave `csrf_token` por conta própria. Ele passa a mudar também com as
   regras, e as dos outros frameworks não ficam sabendo.
 - **No `wlbr`:** [`target.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/target.rs)
-  guarda a leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e cada uma muda por um motivo
-  diferente. Dividi-lo ficou para depois.
+  juntou a leitura de uma linha, a limpeza dos nomes e o aviso de dado sensível, e cada uma muda por um motivo
+  diferente. Depois, teve de ser dividido em módulos, na pasta `target/`.
 - Confere: a revisão. Diga quem pediria cada mudança do arquivo.
 - Não aplique a um arquivo comprido com um motivo só. Ele continua inteiro.
 
@@ -101,13 +102,13 @@ qualquer contrato, e não só para herança.
 **D, inversão de dependência.** A regra não depende do detalhe. A dependência aponta para a regra.
 
 - **Segue:** `extract`, em `inertia.rs`, recebe o texto da página e não sabe se ele veio da rede ou de `testdata/`. É
-  por isso que o teste dele não precisa de um servidor. No `wlbr`, `find_problems`, em
-  [`verify.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/verify.rs), recebe bytes
-  pelo mesmo motivo.
+  por isso que o teste dele não precisa de um servidor. No `wlbr-lists`, `find_problems`, em
+  [`verify.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/src/verify.rs), recebe
+  bytes pelo mesmo motivo.
 - **Exemplo que fere:** uma lista de chaves que não são problema escrita em `bin/hydraleak/`. Quem usar as regras por
   outro caminho teria de escrevê-la de novo.
-- Confere: o compilador e o `clippy` recusam a regra que busca o disco ou a rede. A que nasce dentro do programa nenhum
-  dos dois vê, e ela fica com a revisão.
+- Confere: o `clippy` recusa a regra que busca o disco ou a rede, e o compilador, a que chama o programa. A que nasce
+  dentro do programa nenhum dos dois vê, e ela fica com a revisão.
 - Inverta passando o dado já lido, e não com uma `trait`.
 
 ## Código limpo
@@ -122,10 +123,10 @@ O número de linhas não decide. Extraia um trecho quando as três respostas for
 3. **Dá para entendê-lo sem voltar a quem o chama?** `find_sensitive_data`, no `target.rs` do `wlbr`, recebe uma URL e
    responde sozinha.
 
-Divida também a função em que um booleano escolhe entre dois trabalhos. No `wlbr`, `run_generate` grava,
+Divida também a função em que um booleano escolhe entre dois trabalhos. No `wlbr-lists`, `run_generate` grava,
 `run_generate_check` confere, e o `match` de `run`, em
-[`main.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/bin/wlbr/main.rs), escolhe
-uma das duas.
+[`main.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/src/bin/wlbr-lists/main.rs),
+escolhe uma das duas.
 
 Um booleano que é um dado não pede divisão. Ele vira um tipo com nome, como o `Plural`, de
 [`variations.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/variations.rs), no
@@ -133,8 +134,9 @@ Um booleano que é um dado não pede divisão. Ele vira um tipo com nome, como o
 
 Não divida:
 
-- **O que só faz sentido junto.** No `wlbr`, o laço de `build_target_lists` atualiza o resultado, dois mapas de uso e os
-  nomes de cada página. O corpo dele viraria uma função com quatro argumentos mutáveis, e quem lê teria de ir e voltar.
+- **O que só faz sentido junto.** O laço de `read_pieces`, em `html_pieces.rs`, atualiza o script aberto, os desenhos
+  abertos e a posição do último pedaço. O corpo dele viraria uma função com vários argumentos mutáveis, e quem lê teria
+  de ir e voltar.
 - **Regras em que a ordem importa.** Em `pluralize`, de `variations.rs`, a primeira condição que casa vence. Em pedaços,
   a ordem some.
 
@@ -152,9 +154,9 @@ de orientação, e não de lei. O limite de 100 linhas que o `just lint` cobra �
 ### Um nível de detalhe
 
 A regra está em [estilo](code-style.md#funções). No `wlbr`, `create_target_lists` se lê como uma lista de passos:
-escolhe os arquivos, monta as listas, grava e relata. `run_diff`, em
-[`bin/wlbr/diff.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr/src/bin/wlbr/diff.rs),
-lê o SecLists e a lista, compara e escreve cada linha da tabela no mesmo corpo.
+escolhe os arquivos, monta as listas, grava e relata. `run_diff`, no
+[`diff.rs`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/crates/wlbr-lists/src/bin/wlbr-lists/diff.rs)
+do `wlbr-lists`, lê o SecLists e a lista, compara e escreve cada linha da tabela no mesmo corpo.
 
 Só a revisão confere isso, porque o `clippy` conta linhas e não níveis. Tente dizer os passos da função numa frase. Se a
 frase precisa de um detalhe, como o cabeçalho da tabela, ele pede uma função. Uma função com um passo só não precisa
@@ -184,7 +186,7 @@ De *The Clean Coder* e dos textos de Martin sobre o mesmo tema, o que já tem re
 
 - **Uma `trait` com uma implementação só.** Quando ela se paga está em [design patterns](design-patterns.md).
 - **Quatro camadas.** O próprio Martin diz que os círculos são um esquema e que o número pode ser outro. A direção é que
-  não muda. O `wlbr` tem dois lados, com menos de 2.000 linhas sem os testes, e o `hydraleak` começa com os mesmos dois.
+  não muda. O `wlbr` e o `hydraleak` têm dois lados, e isso basta: cada projeto tem mais de 6.000 linhas sem os testes.
 - **Função de duas linhas.** Martin conta que as de 2 a 4 linhas do livro vinham de um programa de exemplo, e não de
   um limite.
 - **Teste antes de todo código.** Para Martin, é o mínimo de um profissional. Aqui, o teste vem primeiro no

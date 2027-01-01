@@ -38,12 +38,13 @@ high    password             Inertia  conta.html  props.user.password
   dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
   no HTML foi examinado, e a mensagem diz o que ficou fora dele, ou que a página parece cortada.
 - **`Inertia #2`** é o segundo payload do Inertia na página. O número só aparece quando há mais de um do mesmo
-  framework, e conta os que falharam.
+  framework, e conta os que falharam. No Nuxt, um payload lido só em parte conta como dois: o que foi lido e a falha.
 - **`props.clientes["…3"].password`** quer dizer que o nome daquela chave parece um dado, como um e-mail ou um CPF, e
   saiu a posição dela no objeto, a partir de 0. A conta segue a ordem dos bytes do nome, e não a da página. Com o JSON
   do payload num arquivo, `jq '.props.clientes | keys[3]' payload.json` mostra o nome. No Livewire e no Nuxt esse
-  comando não serve, porque o caminho não é o do JSON cru. Se o caminho acaba na posição e a regra termina em `-value`, o
-  dado é o nome da chave, o valor dela ou os dois: o [`--show-values`](#o-valor-de-um-achado) diz qual.
+  comando não serve, porque o caminho não é o do JSON cru. Se o caminho acaba na posição e a regra termina em `-value`,
+  o dado é o nome da chave, o valor dela ou os dois: o [`--show-values`](#o-valor-de-um-achado) mostra o dado. Se são os
+  dois, ele só mostra o valor: confira também o nome.
 - **`ROOT_QUERY["clientes…1"].password`** quer dizer que o nome daquela chave tem os parâmetros de uma busca, como
   `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria`. Sai o que vem antes deles, e a posição da chave no lugar
   do resto. Se não há nada antes, como em `["clientes",{"page":1}]`, do Pinia Colada, ou numa lista do SWR, sai só a
@@ -78,10 +79,10 @@ não examinadas: 1 de CSV
 - **No lugar do arquivo saem a posição da resposta nele,** a contar de 1, o método e o endereço, só com [a
   rota](#o-que-sai-de-um-endereço). O nome do arquivo só aparece, antes da posição, se há mais de um no comando. `JSON`
   é uma resposta em JSON que não é de nenhum framework, ou um texto que é inteiro um dado, como um JWT.
-- **Uma linha pode valer por vários lugares.** Ela junta os achados da mesma regra, no mesmo framework, com o mesmo
-  método e o mesmo endereço mostrado, em que o caminho só muda no número do item de uma lista ou na posição de um nome
-  trocado por `…`. Saem o primeiro caminho, a posição da primeira resposta e a conta: `(4 lugares, em 2 respostas)`, ou
-  `(50 lugares)` se eles estão numa resposta só. Sem a conta, é um lugar só.
+- **Uma linha pode valer por vários lugares.** Ela junta os achados da mesma regra, no mesmo framework e no payload de
+  mesmo número, com o mesmo método e o mesmo endereço mostrado, em que o caminho só muda no número do item de uma lista
+  ou na posição de um nome trocado por `…`. Saem o primeiro caminho, a posição da primeira resposta e a conta: `(4
+  lugares, em 2 respostas)`, ou `(50 lugares)` se eles estão numa resposta só. Sem a conta, é um lugar só.
 - **Juntar pode esconder uma diferença.** Se um dos clientes não tem senha, a conta diz um lugar a menos, e não
   qual. Dois endereços que ficam iguais sem o dado, como o de duas lojas, contam como um. O `jsonl` mostra cada lugar.
 - **Uma lista só de textos conta como um lugar,** com quantos itens tiver: 500 e-mails em `{"inscritos": [...]}` dão um
@@ -91,7 +92,9 @@ não examinadas: 1 de CSV
   lista com textos.
 - **`não examinadas`** conta as respostas de um tipo que o programa não examina: CSV, XML, PDF, formulário, texto,
   JavaScript, pedaço de HTML sem framework, WebSocket, EventSource ou outro tipo. Sem nenhuma, a linha não sai. Uma
-  imagem, uma fonte, um áudio, um vídeo e um CSS não entram na conta.
+  imagem, uma fonte, um áudio, um vídeo, um CSS, uma 204, um redirecionamento, mesmo que ele tivesse um corpo, e um
+  pedido que ficou sem resposta não entram na conta ([o que falta sem
+  aviso](how-it-works.md#o-que-falta-no-arquivo-sem-aviso)).
 - **A última linha conta as respostas examinadas.** Um problema do arquivo inteiro, como um corte, conta como mais uma
   não lida.
 - **Os achados de um arquivo saem quando ele acaba,** ou antes, se as linhas guardadas passam de 32 MiB. Aí, um achado
@@ -252,7 +255,9 @@ $ hydraleak --har clientes.har --format jsonl 2> mensagens.txt
 - **Nada é juntado:** cada lugar tem a sua linha. Uma lista só de textos é um lugar.
 - **O `not_examined` conta por tipo o que não foi examinado.** As chaves são `csv`, `xml`, `pdf`, `form`, `text`,
   `javascript`, `piece-of-html`, `websocket`, `event-source` e `other`, e só vem a que tem alguma resposta. Essas
-  respostas não têm linha `page`. Uma imagem, uma fonte, um áudio, um vídeo e um CSS não aparecem em lugar nenhum.
+  respostas não têm linha `page`. Não aparecem em lugar nenhum uma imagem, uma fonte, um áudio, um vídeo, um CSS, uma
+  resposta sem corpo e sem sinal de que havia um, como a 204, um redirecionamento e um pedido que ficou sem resposta ([o
+  que falta sem aviso](how-it-works.md#o-que-falta-no-arquivo-sem-aviso)).
 - **Uma linha `page` sem `method`, `url` e `entry` fala do arquivo inteiro,** como de um que está cortado. Ela conta em
   `pages` e em `unread`.
 - **A linha de uma resposta perdida, e a de uma página do Inertia ou do Nuxt que deixou dados para depois, só saem no
@@ -316,7 +321,7 @@ high    password             Inertia  conta.html  props.user.password
 ([ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos)).
 O desenho da linha está em aberto.
 
-O [`wlbr target`](https://github.com/murilobarbosa2002/wordlists-pt-br#uma-lista-sob-medida-para-o-alvo), do
+O [`wlbr target`](https://github.com/murilobarbosa2002/wordlists-pt-br/blob/main/docs/guide/target-list.md), do
 `wordlists-pt-br`, monta uma lista de palavras com o vocabulário de um alvo. Este formato entrega a ele as rotas e os
 nomes de campo que estão no payload:
 
@@ -364,9 +369,9 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O host e a rota de uma resposta,** com o `--har`, e o dado que [parece rota](#o-que-sai-de-um-endereço).
 - **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
 - **O caminho da chave,** quando a aplicação usa como nome de chave um dado que o programa não reconhece: um nome de
-  pessoa, um nome de usuário, uma placa, um código curto, um token que nenhuma regra conhece, como uma chave de teste da
-  Stripe, um dado codificado duas vezes ou um parâmetro numa forma desconhecida, como `Cliente:maria-silva` ou
-  `clientes/maria silva?placa=ABC1D23`. Os casos conhecidos estão no
+  pessoa, um nome de usuário, uma placa, um código curto, um token que nenhuma regra conhece e que não parece sorteado,
+  como uma chave de teste da Stripe só com letras, um dado codificado duas vezes ou um parâmetro numa forma
+  desconhecida, como `Cliente:maria-silva` ou `clientes/maria silva?placa=ABC1D23`. Os casos conhecidos estão no
   [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências).
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
@@ -453,7 +458,9 @@ echo "$?" > codigo.txt
   PowerShell 5.1, o `>` grava em UTF-16 ([documentação][powershell-encoding]), e o PowerShell 7, em UTF-8. No 5.1, rode
   antes `[Console]::OutputEncoding = [Text.Encoding]::UTF8`: sem isso, um acento no caminho da chave pode sair trocado
   no arquivo. O `jsonl` não tem acento, e no 5.1 grave-o com `hydraleak --html conta.html --format jsonl | Set-Content
-  -Encoding ascii achados.jsonl`: um leitor de JSON pode recusar o UTF-16.
+  -Encoding ascii achados.jsonl`: um leitor de JSON pode recusar o UTF-16. Ainda no 5.1, o `2>` põe em volta da primeira
+  mensagem um texto de erro do PowerShell, `NativeCommandError`, que pode trazer o caminho da sua pasta. Não é uma falha
+  do programa.
 
 [private-output]: ../contributing/privacy.md#a-saída-da-ferramenta-e-o-html-salvo
 [powershell-encoding]:

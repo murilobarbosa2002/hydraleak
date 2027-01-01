@@ -11,7 +11,7 @@ Obrigado por querer ajudar. Este guia explica o que aceitamos e como enviar.
 
 ## Dados de clientes e de testes reais
 
-Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML dos testes vem só dos apps de `labs/`, com dados inventados. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página ou uma resposta em JSON, inventada, que repita o erro.
+Este projeto é público. Páginas, payloads, nomes de chave, domínios, IPs e qualquer detalhe que venha de um teste de invasão, de um cliente ou de um sistema real **não entram**, nem anonimizados. O HTML de `testdata/` vem só dos apps de `labs/`, com dados inventados. Uma página que nenhum app produz, como uma cortada no meio, é inventada e fica escrita no próprio teste. Se a ferramenta errar num site real, descreva o formato em palavras ou monte uma página ou uma resposta em JSON, inventada, que repita o erro.
 
 **Um arquivo HAR de um site real não se anexa a uma issue nem a um pull request.** Ele leva a senha digitada no login e os tokens das respostas, pode levar os cookies, e quem o recebe pode entrar na conta de quem gravou. No repositório não entra nenhum, nem o gravado num app de `labs/`: um hook recusa todo `*.har`, e os testes montam o deles no próprio código.
 
@@ -73,7 +73,7 @@ gh pr create                          # o texto começa por "Closes #N"
 - A documentação muda no mesmo PR que muda o comportamento, nunca depois. Que texto acompanha cada mudança está em [documentação em dia](docs/contributing/documentation.md).
 - Se o PR vem de um fork, o nome da branch fora do padrão é só um aviso.
 - O porquê das regras do projeto está nos [ADRs](docs/adr/README.md).
-- Mensagem de commit: cabeçalho de até 72 caracteres, corpo explicativo de pelo menos 100, sem `Co-Authored-By` e sem atribuição a ferramentas de IA. Os hooks e o CI conferem os tamanhos, o `Co-Authored-By` e as marcas do Claude. Qualquer outra atribuição, só quem revisa vê.
+- Mensagem de commit: cabeçalho de até 72 caracteres, corpo explicativo de pelo menos 100, sem `Co-Authored-By` e sem atribuição a ferramentas de IA. Os hooks e o CI conferem os tamanhos, o `Co-Authored-By`, o "Generated with Claude", o e-mail da Anthropic e o emoji de robô. Qualquer outra atribuição, só quem revisa vê.
 
 ## Reportar problemas e propor mudanças
 

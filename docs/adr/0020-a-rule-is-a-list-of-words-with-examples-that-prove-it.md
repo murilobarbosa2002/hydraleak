@@ -344,8 +344,8 @@ outro ataque.
 - **Um nome colado só é achado se está na lista:** `novasenha` sim, `senhausuario` e `CPFcliente` não. O plural também
   não: `access_tokens` passa.
 - **Uma palavra de `unless_words` cala alguns dados de verdade,** como `import_url_password`, um `totp_secret_uri` que
-  não seja um endereço `otpauth://` e um `api_token_id` em que a aplicação guarde o próprio token, a não ser que seja um
-  JWT.
+  não seja um endereço `otpauth://` e um `api_token_id` em que a aplicação guarde o próprio token, a não ser que uma
+  regra que olha o valor conheça a forma dele.
 - **O número de um token só é calado em quatro nomes:** `api_token_id`, `personal_access_token_id`, `refresh_token_id` e
   `reset_token_id`. O outro caminho era a palavra `token_id`, que cala todos. Em 2026-12-29, 699 trechos de arquivos
   públicos do GitHub, de código e de documentação, foram lidos um a um. Eles vêm dos 60 primeiros arquivos da busca de
@@ -380,8 +380,8 @@ outro ataque.
   deram 719 arquivos públicos, até 100 por busca. Em 130 deles, o trecho que a busca devolve tem um nome que as regras
   achavam e a palavra cala. Em 83, ele traz também o valor: um caminho, como `/refresh_token`, ou um texto vazio, e
   nenhum token. O outro caminho era a palavra `pointer`, que calaria também um nome em que ela vem antes do segredo,
-  como `pointer_client_secret`, caso que a busca não mediu. O que se perde: um token numa chave assim só é achado se for
-  um JWT.
+  como `pointer_client_secret`, caso que a busca não mediu. O que se perde: um token numa chave assim só é achado se uma
+  regra que olha o valor conhecer a forma dele.
 - **O que um provedor de login suporta é calado,** se o nome traz `values_supported` ou `types_supported`. O documento
   público do [OpenID Connect](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderMetadata) tem de trazer
   `id_token_signing_alg_values_supported`, com uma lista de algoritmos. A segunda palavra cala

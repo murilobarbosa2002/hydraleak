@@ -120,6 +120,11 @@ Troque também a versão atual nas páginas que a dizem. O comando as acha, com 
 git grep -n -F '0.1.0-rc.1' -- README.md CLAUDE.md docs/reference
 ```
 
+Na versão final de um pré-lançamento, tire também o que a chama de pré-lançamento e o aviso de que o `jsonl` ainda pode
+mudar. O que conta um teste feito com a versão anterior fica. O que mais muda com a situação do projeto, como a
+descrição no GitHub, está na tabela de [documentação em
+dia](../contributing/documentation.md#mudou-isto-atualize-aquilo).
+
 Revise o resultado, faça o commit **numa branch de uma issue** (`chore(release): fecha a versão 0.1.0`) e abra o pull
 request. Nada escreve direto na `main`.
 
@@ -163,7 +168,7 @@ gh release view v0.1.0
 
 Baixe os dois pacotes e siga [instalar](../reference/install.md) no Windows e no Linux: o hash, o atestado e o
 `hydraleak --version`. Rode o programa com uma página de `testdata/`. Um erro sai em outra versão. Depois, atualize na
-`main` a tabela "Onde foi testado" e, na primeira publicação, a página de [CI](../contributing/ci.md).
+`main` a tabela ["Onde foi testado"](../reference/install.md#onde-foi-testado).
 
 ## O texto da GitHub Release
 

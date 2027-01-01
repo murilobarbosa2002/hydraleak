@@ -32,7 +32,7 @@ se um texto precisa mudar.
 | Uma ferramenta, a versão mínima dela ou um comando do `justfile` | [Montar a máquina](setup.md), o [`CONTRIBUTING.md`](../../CONTRIBUTING.md), "Instalar", no `README.md`, e [`install.md`](../reference/install.md) |
 | Uma convenção de código | A página dela em `docs/contributing` e quem a resume: o `CONTRIBUTING.md`, o [`CLAUDE.md`](../../CLAUDE.md) e `.claude/` |
 | Um arquivo de código, criado, movido ou renomeado, como o de um extrator | [Quero mudar isto, abro aquilo](architecture.md#quero-mudar-isto-abro-aquilo) e quem cita o arquivo em `.claude/` |
-| Um script de `scripts/` | A página que o explica: `changelog/`, [versões](../releases/README.md); `release/`, [CI](ci.md) e, se o nome ou o conteúdo do pacote muda, [instalar](../reference/install.md); `writing/`, [escrita](writing.md); `refactoring/`, [testes](testing.md); `labs/`, [extratores e regras](extractors-and-rules.md#como-entra-um-framework); `hooks/`, [privacidade](privacy.md), [commits](commits.md) ou [fluxo](issues-branches-and-pull-requests.md) |
+| Um script de `scripts/` | A página que o explica: `changelog/`, [versões](../releases/README.md); `release/`, [CI](ci.md) e, se o nome ou o conteúdo do pacote muda, [instalar](../reference/install.md); `writing/`, [escrita](writing.md); `refactoring/`, [testes](testing.md); `labs/`, [extratores e regras](extractors-and-rules.md#como-entra-um-framework); `bugs/`, o [registro de bugs](../bugs/README.md); `hooks/`, [privacidade](privacy.md), [commits](commits.md) ou [fluxo](issues-branches-and-pull-requests.md) |
 | O caminho de uma issue, de uma branch, de um commit ou de um pull request | [Fluxo](issues-branches-and-pull-requests.md) ou [commits](commits.md), o `CONTRIBUTING.md`, o `CLAUDE.md` e os modelos em `.github/` |
 | Um hook, um job ou uma configuração do GitHub | [CI](ci.md), a tabela do que confere cada regra no [fluxo](issues-branches-and-pull-requests.md#o-que-confere-cada-regra) e o ADR que a cita, como o [0011](../adr/0011-main-is-protected-and-only-accepts-merge-commits.md) |
 | Uma skill, uma regra, um agente ou uma permissão de `.claude/` | O `CLAUDE.md`, que lista cada um |
@@ -158,7 +158,8 @@ gh issue list --state all --search "confere a documentação in:title sort:creat
 
    O comando não acha o [card do perfil](#o-card-do-perfil), que é em inglês: leia-o à mão.
 
-5. **Leia o que está no GitHub:** a descrição e os tópicos, com os comandos acima, e a proteção da `main`, com os de
+5. **Leia o que está no GitHub:** a descrição e os tópicos, com os comandos acima, a proteção da `main`, a [release
+   imutável](ci.md#a-release-imutável) e o [secret scanning](ci.md#armadilhas-conhecidas), com os de
    [CI](ci.md#o-que-bloqueia-o-merge).
 6. **Veja as datas** de [`framework-sources.md`](../framework-sources.md). Se um framework lançou uma versão maior que
    as lidas, abra uma issue para ele.
@@ -178,7 +179,7 @@ Antes de um pré-lançamento, ela vai na issue da versão, sem uma issue própri
 git ls-files README.md SECURITY.md docs/reference docs/legal.md docs/framework-sources.md .github/profile-card.md
 ```
 
-No GitHub, leia só a descrição e os tópicos: a proteção da `main` fica para a leitura inteira.
+No GitHub, leia só a descrição e os tópicos: o resto fica para a leitura inteira.
 
 ## O que nenhuma ferramenta confere
 
@@ -189,7 +190,7 @@ ou do índice, e o `just changelog-check`, o formato do changelog. O resto depen
 - se o pull request mudou as páginas que devia: o check `flow` não lê a lista de itens do modelo;
 - se um link ou uma âncora ainda existe;
 - se um arquivo novo entrou no mapa e no índice da pasta;
-- se a descrição, os tópicos e a proteção no GitHub são os que os textos dizem;
+- se a descrição, os tópicos, a proteção da `main`, a release imutável e o secret scanning no GitHub são os que os textos dizem;
 - se o card do perfil diz o mesmo que o `README.md`;
 - se as duas leituras foram feitas no prazo: nenhum job avisa.
 

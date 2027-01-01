@@ -7,8 +7,8 @@ e aponta para cá.
 
 **Hoje existem os extratores do Inertia, do Livewire 3 e 4, do Next.js com Pages Router e do Nuxt 3 e 4,** cada um com o
 lab e as páginas dele, em `labs/` e `testdata/`. Existem também as regras, em `rules/rules.yaml`. O programa usa os
-dois, com `--html` e com `--har`. O que está abaixo é o caminho que cada um segue. Os nomes de chave, de regra e de página nos
-exemplos são inventados.
+dois, com `--html` e com `--har`. O que está abaixo é o caminho que cada um segue. Os dados e os nomes de página nos
+exemplos são inventados. As regras são as de `rules/rules.yaml`.
 
 ## O que é escrito à mão e o que é gerado
 
@@ -199,8 +199,9 @@ existem. Quando existirem:
 - **O arquivo não diz tudo o que o programa faz.** Quem o ler precisa também abrir os textos que são um JSON, calar o
   que não entrega nada, reconhecer um texto de tela, ler um nome com os parâmetros de uma busca e sem eles
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome))
-  e, só nas regras que olham só o valor, comparar o nome sem a [anotação do
-  OData](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave).
+  e, nas regras que olham só o valor, passar também pelo nome de cada chave, sem a anotação do OData e também depois de
+  desfeita a codificação de URL, e por um dado solto na raiz ([o dado que é o nome da
+  chave](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave)).
 - **Acrescentar uma regra** não quebra a leitura do arquivo em nenhum dos dois, se ela usa os campos e as construções de
   expressão regular que já estão no formato. Em Java, ela ainda pode ficar lenta num texto hostil, como a
   `two-factor-value` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).
@@ -274,9 +275,11 @@ documentação do formato.
 ## Medição
 
 Nada foi medido em páginas reais. O que se mediu das regras de valor, em textos públicos, está no
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências). Não há número de
-frameworks cobertos na prática, de falsos positivos fora das páginas de `labs/` nem de tempo por página: não afirme
-nenhum. Quando houver uma medição, ela sai com a data, a versão e o que foi examinado.
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências). O que se mediu das
+[anotações do OData](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave) e dos [arquivos de
+tradução](../framework-sources.md#um-texto-de-tela-numa-resposta) está nas fontes. Não há número de frameworks cobertos
+na prática, de falsos positivos fora das páginas de `labs/` nem de tempo por página: não afirme nenhum. Quando houver
+uma medição, ela sai com a data, a versão e o que foi examinado.
 
 ## Revisão
 

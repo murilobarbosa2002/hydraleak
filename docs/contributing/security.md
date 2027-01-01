@@ -50,8 +50,10 @@ nela ([ADR-0014](../adr/0014-the-library-only-has-rules-and-the-program-lives-in
 ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite de requisições configurável, está decidido
 no ADR-0016. Não usar a rede com `--html` está no ADR-0017, e com `--har`, no ADR-0022. O resto desta seção é a proposta
 para ele, a confirmar na issue que o criar, menos o que já tem código: [o arquivo HAR](#um-arquivo-har), os limites do
-payload, o escape do caminho da chave, a troca do nome que é um dado e o teto dos caminhos e o dos valores. Os cinco últimos
-ficam em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs`, `findings.rs` e `found_value.rs`.
+payload e dos JSON guardados em texto, a busca que não recomeça a cada tag, o nome conferido uma vez só, o escape do
+caminho da chave, a troca do nome que é um dado e o teto dos caminhos e o dos valores. Menos o arquivo HAR, eles ficam
+em `json_reader.rs`, `devalue.rs`, `json_in_text.rs`, `html_pieces.rs`, `places.rs`, `extraction.rs`, `findings.rs` e
+`found_value.rs`.
 
 ### Com quem ele fala
 
@@ -183,11 +185,15 @@ A leitura tem um caso pior: um arquivo de 512 MiB com um texto só, que a `serde
   aceitar qualquer cabeçalho. O valor nunca aparece em log, em mensagem de erro nem na saída, em nenhum formato. O
   tipo que o guarda não o mostra no `Debug`, e um teste confere que ele não sai. Um erro cita só o nome do cabeçalho.
 - **A URL também pode levar um segredo,** na query, em `usuario:senha@` ou no caminho, como o token de uma troca de
-  senha. Com `--har`, só saem o host e o que parece rota, e um token só de letras que nenhuma regra conhece ainda passa.
-  A URL de uma página baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
+  senha. Com `--har`, só saem o host e o que parece rota, e ainda passam um token só de letras que nenhuma regra conhece
+  e um pedaço da senha de uma URL codificada, como `postgres%3A//`, ou de um `jdbc:sqlserver` ([os
+  casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)). Com o
+  `--html`, no endereço dos dados que faltam, a senha de um `jdbc:sqlserver` ou de um `jdbc:oracle:thin` pode sair
+  inteira. A URL de uma página baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
   ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
-- O `gitleaks` roda em todo commit local e, no CI, nos commits de cada PR. Nada varre o histórico inteiro ([CI](ci.md)).
-  Um achado é tratado como segredo exposto, não como falso positivo, até se provar o contrário.
+- O `gitleaks` roda em todo commit local e, no CI, nos commits de cada PR. O histórico inteiro, quem varre é o secret
+  scanning do GitHub ([CI](ci.md#armadilhas-conhecidas)). Um achado é tratado como segredo exposto, não como falso
+  positivo, até se provar o contrário.
 
 ## Dependências
 

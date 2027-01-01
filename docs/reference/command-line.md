@@ -101,10 +101,10 @@ PowerShell 5.1 grava. Um acento que o terminal já trocou ao gravar sai trocado 
 código pode ser 0. Uma página com mais de 50 MiB não é lida.
 
 **O arquivo HAR é lido uma resposta por vez, até 512 MiB.** O que passa disso não é examinado. Num arquivo cortado ou
-com um erro, é examinado o que veio antes. Nos três casos, o arquivo conta como não lido. Uma resposta com mais de 50
-MiB, ou com um JSON de mais de 10 MiB, também conta como não lida, e as outras são examinadas. O arquivo tem de estar em
-UTF-8, como o navegador o grava. O tempo e a memória de um arquivo grande estão em
-[segurança](../contributing/security.md#um-arquivo-har).
+com um erro, é examinado o que veio antes. Nos três casos, o arquivo conta como não lido. Uma resposta [de um tipo que o
+programa examina](how-it-works.md#o-caminho-de-uma-resposta), com mais de 50 MiB ou com um JSON de mais de 10 MiB,
+também conta como não lida, e as outras são examinadas. O arquivo tem de estar em UTF-8, como o navegador o grava. O
+tempo e a memória de um arquivo grande estão em [segurança](../contributing/security.md#um-arquivo-har).
 
 **Em aberto:** o que fazer com uma lista que não traz URLs e com um redirecionamento.
 
@@ -159,9 +159,10 @@ Quem clicou foi um script. Uma navegação feita por uma pessoa, o Edge e o Safa
 | Sem nome definido | O timeout, e um cabeçalho para páginas com login | Planejado |
 | Sem nome definido | Um [arquivo de regras](rules.md#o-arquivo-de-regras) próprio | Planejado |
 
-**O programa vai examinar uma página por vez.** Várias ao mesmo tempo e um proxy ficam fora da v0.1, sem versão marcada.
-Se o seu teste passa por um proxy, salve a página com `curl --proxy <endereço>` e examine o arquivo com `--html`. Se o
-proxy intercepta HTTPS, passe ao `curl` o certificado dele, com `--cacert <arquivo>`.
+**O programa examina uma página por vez,** e vai baixar uma por vez quando a lista de URLs existir. Várias ao mesmo
+tempo e um proxy ficam fora da v0.1, sem versão marcada. Se o seu teste passa por um proxy, salve a página com `curl
+--proxy <endereço>` e examine o arquivo com `--html`. Se o proxy intercepta HTTPS, passe ao `curl` o certificado dele,
+com `--cacert <arquivo>`.
 
 ## Códigos de saída
 

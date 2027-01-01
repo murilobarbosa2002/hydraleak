@@ -1,6 +1,6 @@
 ---
 name: review-rules
-description: Revisar uma mudança nas regras do hydraleak (rules/rules.yaml, os testes delas e o testdata que as prova) antes do pull request. Use sempre que o diff toca esses arquivos.
+description: Revisar uma mudança nas regras do hydraleak (rules/rules.yaml, os testes delas, o testdata que as prova e os labs que o geram) antes do pull request. Use sempre que o diff toca rules/, testdata/ ou labs/.
 ---
 
 # Revisar regras
@@ -18,7 +18,8 @@ As regras estão em `docs/contributing/extractors-and-rules.md`. Leia-as antes.
    - o nome dentro de outro, como `token` em `csrf_token` e `password` em `password_reset_url`;
    - a chave de um formulário ou de uma tradução, como `errors.password` ou `labels.senha`;
    - a palavra com outro sentido, como `role` num atributo de acessibilidade;
-   - um valor nulo, vazio ou booleano: a regra diz o que faz com ele?
+   - um valor nulo, vazio ou booleano: numa regra de nome, o `findings.rs` já o cala. Numa que olha o nome e o valor,
+     confira se a expressão regular só aceita o valor que interessa.
 
    Uma regra de valor confere o que der para conferir, como os dígitos verificadores de um CPF, e não só o tamanho. Nem
    isso basta: um em cada cem números de 11 dígitos passa na conta do CPF. A expressão regular usa só o subconjunto do

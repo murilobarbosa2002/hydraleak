@@ -11,7 +11,7 @@ Leia o diff inteiro, arquivos novos também: `git status` e `git diff $(git merg
 2. **Dados e clientes.** Nenhum nome, domínio, IP, rota ou termo que só exista por causa de um cliente ou de um teste
    real; nenhum dado pessoal; nenhum segredo; nenhum HTML que não venha de `labs/` e nada do que a ferramenta achou. Se
    o diff toca regras, `testdata/`, `labs/`, testes, documentação ou configuração, chame o agente `privacy-reviewer`. Se
-   toca regras ou `testdata/`, use também a skill `review-rules`.
+   toca `rules/`, `testdata/` ou `labs/`, use também a skill `review-rules`.
 3. **Regras e programa** (`docs/contributing/architecture.md`). A regra está numa função pura, na biblioteca, e a rede,
    o disco e as mensagens, em `src/bin/hydraleak`? O `main.rs` só despacha?
 4. **Estilo** (`docs/contributing/code-style.md`). Nomes por extenso e em inglês, nenhum comentário, nenhum `unwrap`

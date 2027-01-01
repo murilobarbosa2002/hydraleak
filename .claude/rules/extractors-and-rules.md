@@ -21,9 +21,9 @@ Convenções completas em `docs/contributing/extractors-and-rules.md` e `docs/co
 - `testdata/<framework>/` só recebe o HTML salvo dos apps de `labs/`, com dados fictícios. **Nunca o HTML de um site
   real**, nem anonimizado, e nada do que a ferramenta achou: use o agente `privacy-reviewer` antes do PR.
 - Cada app de `labs/` ouve só em `127.0.0.1` e tem uma página que vaza e uma segura.
-- Cada extrator tem teste com `testdata/` e fuzzing: um HTML quebrado não derruba a ferramenta. As páginas seguras ficam
-  com zero achados.
+- Cada extrator tem teste com `testdata/`, com a página que vaza, a segura e a cortada em cada posição. O fuzzing é
+  planejado. As páginas seguras ficam com zero achados.
 - As regras ficam em `rules/rules.yaml`, no formato do ADR-0020. Cada palavra e cada expressão regular tem um exemplo. O
   mesmo arquivo vai servir a uma extensão de Burp e a templates Nuclei: mudar o formato afeta outros projetos.
-- Um PR que mexe em regras ou em `testdata/` usa a skill `review-rules`. Se mexe em `rules/`, `testdata/` ou `labs/`, só
-  é mergeado depois do ok do mantenedor.
+- Um PR que mexe em `rules/`, `testdata/` ou `labs/` usa a skill `review-rules` e só é mergeado depois do ok do
+  mantenedor.
