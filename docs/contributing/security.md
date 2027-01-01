@@ -83,9 +83,10 @@ ficam em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs`, `findings
 - **Um payload enorme não é lido.** Um extrator lê no máximo 10 MiB por página, somando os payloads do framework dele.
   Um JSON hostil desse tamanho ainda ocupa perto de 1 GiB de memória.
 - **Um payload pequeno não vira um enorme.** Na lista do Nuxt, um valor pode ser citado muitas vezes. O que é copiado
-  tem um limite de 10 MiB por página, e cada citação paga antes de ser lida: um payload de 2 MiB, em que a leitura de
-  uma chave repetida não pagava, levou quase três minutos, em 2026-12-29. O limite é de cada página, e um HAR pode ter
-  muitas: esse é um [ponto fraco conhecido](#pontos-fracos-conhecidos).
+  soma até 100 vezes o tamanho da lista, e no máximo 10 MiB por página. Cada citação paga antes de ser lida: um payload
+  de 2 MiB, em que a leitura de uma chave repetida não pagava, levou quase três minutos, em 2026-12-29. Só com os 10
+  MiB, uma página de 3 KB, em que uma lista cita 760 vezes outra, levava 2 segundos. Medido em 2027-01-01, ela leva 0,1,
+  e um arquivo HAR de 3 MiB, com mil respostas iguais a ela, 56.
 - **Um texto dentro do outro não multiplica a memória.** Um JSON num texto é aberto com um limite de 10 MiB por página
   ou por resposta, em `json_in_text.rs`, somando as camadas. Sem ele, um corpo de 2 MiB com 120 camadas usou 285 MiB num
   protótipo, e com ele, 22. Em páginas de 7 a 9 MiB feitas para gastar, em 2026-12-31, o dado num texto levou até 2,1
@@ -154,10 +155,10 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   resposta, e os caminhos dela somam até 10 vezes isso. Um teto igual para todas deixava um arquivo de 1 MiB, com 30
   respostas de 29 KB, escrever 302 MiB no `jsonl`, e 824 com acentos nos nomes. Com o teto novo, medido em 2027-01-01,
   são 22 MiB, e 36 com os acentos. O dos valores conserta outro caso: um arquivo de 0,9 MiB com uma lista do Nuxt, que
-  cita muitas vezes o mesmo texto, foi de 270 para 17 MiB com `--show-values`.
+  cita muitas vezes o mesmo texto, foi de 270 para 17 MiB com `--show-values`, e para 11 com o limite da própria lista.
 - **O `jsonl` ainda sai muito maior que o arquivo.** Cada achado é uma linha completa, com o nome do arquivo e o
   endereço da resposta, e nenhum é cortado. O pior arquivo montado sem uma lista do Nuxt, de 1 MiB, escreveu 233 MiB.
-  Com ela, um de 6 KB escreveu 3,1 GiB, e isso é um [ponto fraco conhecido](#pontos-fracos-conhecidos). A memória não
+  Com ela, um de 11 KB escreveu 156 MiB, e isso é um [ponto fraco conhecido](#pontos-fracos-conhecidos). A memória não
   cresce, mas o disco de quem guarda o resultado pode encher.
 
 O tempo e a memória residente do programa no `text`, medidos em 2026-12-30 com arquivos inventados, no Windows, com
@@ -202,12 +203,11 @@ Não os amplie, e diga no PR se uma mudança toca algum deles.
 
 - **As regras são heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
   Nenhum achado não prova que a página é segura, e a saída e a documentação não podem dizer que prova.
-- **Uma lista pequena do Nuxt ainda prende o programa e enche o disco.** Ela cita muitas vezes a mesma lista, e uma
-  página de 3 KB leva 2 segundos para ser montada. O teto de 10 MiB vale para cada `_payload.json` de um arquivo HAR, e
-  nada limita a soma: um de 65 KB, com 20 respostas dessas, levou de 48 a 61 segundos, em 2026-12-30. Por essa conta, um
-  de 10 MB levaria cerca de 2 horas. Se o texto citado é um JSON com dados, cada citação dá os achados dele: um arquivo
-  de 6 KB, com quatro respostas, fez o `jsonl` escrever 3,1 GiB, em 2027-01-01. O defeito está aberto na [issue
-  92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
+- **Uma lista do Nuxt feita para gastar ainda prende o programa e enche o disco.** O tempo e o resultado crescem em
+  linha reta com o arquivo, mas muito mais do que com um JSON comum. Dos arquivos montados para isso, em 2027-01-01, o
+  que mais escreveu tem 11 KB e deu 156 MiB no `jsonl`, 14 mil vezes o tamanho dele. O que mais demorou tem 96 KB e
+  levou de 8 a 10 segundos. Por essa conta, que é uma projeção, 3 MiB de respostas como as do primeiro escreveriam mais
+  de 40 GiB, e um arquivo de 512 MiB como o segundo levaria mais de 12 horas.
 - **Nada confere o que entra em `testdata/`.** Nenhuma ferramenta sabe se um HTML saiu de um app de `labs/` ou de um
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - **Uma trava de rede só existe na biblioteca.** Que o programa fale só com as URLs recebidas depende de teste e de

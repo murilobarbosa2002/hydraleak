@@ -7,7 +7,9 @@
   meio do nome de uma chave do JSON. No endereço de uma resposta e no dos dados que faltam numa página, a senha de uma
   URL dentro do caminho de outra some também quando tem uma barra. Uma anotação do OData no nome de uma chave, como nas
   respostas do Microsoft Graph, não é mais tomada por um e-mail. Os caminhos dos achados de uma página ou de uma
-  resposta somam até 10 vezes o tamanho dela. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
+  resposta somam até 10 vezes o tamanho dela. O limite do que é montado de uma lista do Nuxt acompanha o tamanho dela, e
+  uma página pequena não prende mais o programa. A página de instalação diz o que foi testado com a `0.1.0-rc.1`
+  publicada.
 
 ## Adicionado
 
@@ -236,8 +238,8 @@ outro.
 
 **Limites.** Uma página pequena, quase só de dados e com caminhos muito longos, pode perder o caminho dos últimos
 achados. No Nuxt, uma que cita muitas vezes um texto comprido pode perder o valor dos últimos. O `jsonl` ainda sai muito
-maior que o arquivo, porque cada achado é uma linha completa: 233 MiB, no pior arquivo de 1 MiB montado sem uma lista do
-Nuxt. Com ela, um de 6 KB ainda escreve 3,1 GiB ([issue 92](https://github.com/murilobarbosa2002/hydraleak/issues/92)).
+maior que o arquivo, porque cada achado é uma linha completa: 233 MiB, no pior arquivo de 1 MiB montado sem uma [lista
+do Nuxt](#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 **Testes.** Uma página e uma resposta de cada tipo que gastam o teto, em `findings.rs`, `examination.rs` e
 `response.rs`. O programa inteiro, com respostas hostis e com uma só de dados que não perde nada, em `navigations.rs` e
@@ -251,6 +253,36 @@ Nuxt. Com ela, um de 6 KB ainda escreve 3,1 GiB ([issue 92](https://github.com/m
 
 **Para quem usa:** numa página ou numa resposta pequena com muitos achados, os últimos podem sair com `(caminho
 omitido)`, e no `jsonl` com `key_path` `null`. No `text`, mudou a frase de um valor que passou do teto.
+
+### Uma lista pequena do Nuxt prendia o programa e enchia o disco
+
+O que o programa monta a partir de uma lista do Nuxt soma até 100 vezes o tamanho dela, e no máximo 10 MiB por página.
+
+**Por quê.** Na lista do Nuxt, um valor é escrito uma vez e citado pela posição, e o limite era de 10 MiB para qualquer
+uma. Uma página de 3 KB, com uma lista que cita 760 vezes outra de 760 itens, virava 577 mil valores e levava 2
+segundos. Um arquivo HAR de 65 KB com 20 respostas dessas levava de 48 a 61. Se o texto citado era um JSON com dados, um
+arquivo de 6 KB fazia o `jsonl` escrever 3,1 GiB.
+
+**Como funciona.** O limite de cada lista sai do tamanho dela. O que passa dele sai como uma falha, `grande demais`, e o
+que coube é examinado.
+
+**Onde está.** `devalue.rs`, `nuxt.rs` e `response.rs`.
+
+**Limites.** Uma página em que muitos itens pequenos repetem um texto muito longo sai como não lida: numa inventada, de
+10 KB, bastaram 200 itens e um texto de 5 mil letras. Uma lista feita para gastar ainda custa muito, agora em proporção
+ao tamanho: a pior montada, num arquivo de 11 KB, escreve 156 MiB.
+
+**Testes.** O limite de uma lista, o de duas na mesma página e duas repetições honestas que cabem, em `devalue.rs`. Uma
+página e uma resposta pequenas, em `nuxt.rs` e `response.rs`, e o programa inteiro, em `navigations.rs`. Em 2027-01-01,
+a página de 3 KB passou a levar 0,1 segundo, e o arquivo de 6 KB, a escrever 44 MiB. De 6.245 respostas de contratos
+públicos de API e de navegações de teste, cada uma repetida 100 vezes numa lista, nenhuma passa do limite. As 112
+navegações de teste e as páginas de `testdata/` dão o mesmo resultado de antes.
+
+**Referências.** A emenda no
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt).
+
+**Para quem usa:** uma página ou uma resposta do Nuxt que repete muito um texto longo pode passar a sair como não lida,
+com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída passa de 0 para 2.
 
 ## Documentação
 

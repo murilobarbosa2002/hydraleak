@@ -9,6 +9,7 @@ use crate::json_reader::LARGEST_PAYLOADS_OF_A_FRAMEWORK;
 use crate::places::MOST_STEPS_IN_A_PATH;
 
 const MOST_BYTES_UNFOLDED_IN_A_PAGE: usize = LARGEST_PAYLOADS_OF_A_FRAMEWORK;
+const MOST_TIMES_A_LIST_GROWS: usize = 100;
 const BYTES_OF_A_CITATION: usize = 2;
 const MOST_TYPES_AROUND_A_VALUE: usize = 100;
 const VALUES_WITHOUT_A_POSITION: RangeInclusive<i64> = -6..=-1;
@@ -74,11 +75,20 @@ impl Unfolder {
         }
     }
 
-    pub fn unfold(&mut self, list: Value) -> Result<Unfolded, Unreadable> {
+    pub fn unfold(
+        &mut self,
+        list: Value,
+        bytes_of_the_list: usize,
+    ) -> Result<Unfolded, Unreadable> {
         let items = list
             .as_array()
             .filter(|items| !items.is_empty())
             .ok_or(Unreadable::UnexpectedShape)?;
+        let of_this_list = bytes_of_the_list
+            .saturating_mul(MOST_TIMES_A_LIST_GROWS)
+            .min(self.bytes_left);
+        let of_the_other_lists = self.bytes_left - of_this_list;
+        self.bytes_left = of_this_list;
         let mut walk = Walk {
             unfolder: self,
             items,
@@ -94,6 +104,7 @@ impl Unfolder {
         }
         let cut = walk.cut;
         drop(list);
+        self.bytes_left += of_the_other_lists;
         Ok(Unfolded {
             content: assemble(root, parts),
             cut,
@@ -387,7 +398,11 @@ mod tests {
     use crate::places::pick_from_places;
 
     fn unfold(list: &Value) -> Unfolded {
-        Unfolder::new().unfold(list.clone()).unwrap()
+        unfold_with(&mut Unfolder::new(), list).unwrap()
+    }
+
+    fn unfold_with(unfolder: &mut Unfolder, list: &Value) -> Result<Unfolded, Unreadable> {
+        unfolder.unfold(list.clone(), list.to_string().len())
     }
 
     fn assert_unfolds(cases: impl IntoIterator<Item = (Value, Value)>) {
@@ -654,7 +669,7 @@ mod tests {
             json!("a"),
             json!(null),
         ] {
-            let reason = Unfolder::new().unfold(list.clone()).err();
+            let reason = unfold_with(&mut Unfolder::new(), &list).err();
             assert_eq!(reason, Some(Unreadable::UnexpectedShape), "{list}");
         }
     }
@@ -764,6 +779,39 @@ mod tests {
     }
 
     #[test]
+    fn a_list_grows_up_to_a_hundred_times() {
+        let long = "x".repeat(1_000);
+        let list = json!([vec![1; 1_000], long]);
+        let unfolded = unfold(&list);
+        let texts = unfolded.content.as_array().unwrap();
+        let copied = texts.iter().filter(|text| text.is_string()).count();
+        assert_eq!(unfolded.cut, Some(Unreadable::TooLarge));
+        assert_eq!(copied, (100 * list.to_string().len() - 2) / 1_002);
+    }
+
+    #[test]
+    fn the_same_long_text_in_every_item_of_a_list_fits() {
+        let mut list = vec![Value::from((2..102).collect::<Vec<_>>())];
+        list.push(json!("x".repeat(20_000)));
+        list.extend((0..100).map(|item| json!({"termos": 1, "id": 102 + item})));
+        list.extend((0..100).map(Value::from));
+        let unfolded = unfold(&Value::Array(list));
+        assert_eq!(unfolded.cut, None);
+        assert!(unfolded.content[99]["termos"].is_string());
+    }
+
+    #[test]
+    fn a_list_shared_by_many_items_fits() {
+        let mut list = vec![Value::from((2..202).collect::<Vec<_>>())];
+        list.push(Value::from((202..502).collect::<Vec<_>>()));
+        list.extend(vec![json!({"permissoes": 1}); 200]);
+        list.extend((0..300).map(|number| json!(format!("perm-{number:05}"))));
+        let unfolded = unfold(&Value::Array(list));
+        assert_eq!(unfolded.cut, None);
+        assert_eq!(unfolded.content[199]["permissoes"][299], "perm-00299");
+    }
+
+    #[test]
     fn a_long_key_cited_many_times_in_a_map_ends() {
         let mut map = vec![json!("Map")];
         map.extend([json!(1), json!(2)].into_iter().cycle().take(400_000));
@@ -793,9 +841,18 @@ mod tests {
         let list = json!([[1, 1, 1, 1, 1, 1], "x".repeat(1024 * 1024)]);
         let mut unfolder = Unfolder::new();
         let cuts: Vec<_> = (0..2)
-            .map(|_| unfolder.unfold(list.clone()).unwrap().cut)
+            .map(|_| unfold_with(&mut unfolder, &list).unwrap().cut)
             .collect();
         assert_eq!(cuts, [None, Some(Unreadable::TooLarge)]);
+    }
+
+    #[test]
+    fn a_small_list_does_not_take_the_limit_of_the_next_one() {
+        let mut unfolder = Unfolder::new();
+        for list in [json!([[1], "a"]), json!([[1], "x".repeat(5_000)])] {
+            let cut = unfold_with(&mut unfolder, &list).unwrap().cut;
+            assert_eq!(cut, None, "{list}");
+        }
     }
 
     #[test]
@@ -817,7 +874,7 @@ mod tests {
             let mut just_enough = Unfolder {
                 bytes_left: list.to_string().len(),
             };
-            let unfolded = just_enough.unfold(list.clone()).unwrap();
+            let unfolded = unfold_with(&mut just_enough, &list).unwrap();
             assert!(!unfolded.content.is_null(), "{list}");
             assert_eq!(unfolded.cut, None, "{list}");
         }

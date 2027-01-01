@@ -275,7 +275,8 @@ não lida: copiado.har: nenhuma resposta tem corpo; exporte de novo pelo botão 
 No último caso, as mensagens de cada resposta perdida não saem.
 
 O motivo de um payload é um destes: `cortado`, `JSON inválido`, `forma inesperada`, `grande demais` ou `aninhado
-demais`.
+demais`. O que cada um quer dizer está na [tabela dos motivos do `jsonl`](output.md#o-formato-jsonl), com um código no
+lugar da frase.
 
 **Trate as mensagens como o resultado.** Uma delas pode trazer o host e a rota de uma resposta, ou o nome ou o endereço
 dos dados que faltam. Quando a lista de URLs existir, também a URL, com o token que ela levar. O que não deve aparecer,

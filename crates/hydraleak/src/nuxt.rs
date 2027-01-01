@@ -36,8 +36,12 @@ pub fn extract(html: &str) -> Extraction {
     read_pieces(html, |piece| match piece {
         Piece::Script(tag, list) if holds_the_data(&tag) => {
             let address = tag.attribute(ADDRESS_OF_THE_DATA);
-            let list = json.read(&list);
-            readings.extend(read_data(list, address.as_deref(), &mut unfolder));
+            let bytes_of_the_list = list.len();
+            let unfold = |list| unfolder.unfold(list, bytes_of_the_list);
+            readings.extend(read_data(
+                json.read(&list).and_then(unfold),
+                address.as_deref(),
+            ));
         }
         Piece::Script(_, code) => {
             if let Some(literal) = code.trim().strip_prefix(START_OF_THE_CONFIG) {
@@ -81,8 +85,8 @@ pub fn has_the_data(content: &Value) -> bool {
     content[DATA].is_object()
 }
 
-pub fn read_file(list: Value) -> Vec<Reading> {
-    read_data(Ok(list), None, &mut Unfolder::new())
+pub fn read_file(list: Value, bytes_of_the_list: usize) -> Vec<Reading> {
+    read_data(Unfolder::new().unfold(list, bytes_of_the_list), None)
 }
 
 fn holds_the_data(script: &Tag) -> bool {
@@ -92,12 +96,8 @@ fn holds_the_data(script: &Tag) -> bool {
             .is_some_and(|id| id == ID_OF_THE_DATA)
 }
 
-fn read_data(
-    list: Result<Value, Unreadable>,
-    address: Option<&str>,
-    unfolder: &mut Unfolder,
-) -> Vec<Reading> {
-    match list.and_then(|list| unfolder.unfold(list)) {
+fn read_data(list: Result<Unfolded, Unreadable>, address: Option<&str>) -> Vec<Reading> {
+    match list {
         Ok(Unfolded { content, cut }) if content.is_object() => {
             let payload = read_content(content, address);
             [Some(Ok(payload)), cut.map(Err)]
@@ -424,6 +424,12 @@ mod tests {
         for end in last..=SAFE.len() {
             assert_eq!(extract(&SAFE[..end]), extract(SAFE), "corte em {end}");
         }
+    }
+
+    #[test]
+    fn a_small_list_in_a_page_does_not_become_a_huge_payload() {
+        let page = page_with(&json!([{"data": 1}, vec![2; 300], vec![3; 300], "a"]));
+        assert_eq!(reasons(&page), [None, Some(Unreadable::TooLarge)]);
     }
 
     #[test]

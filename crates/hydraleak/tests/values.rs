@@ -252,14 +252,14 @@ fn a_long_value_is_cut_and_says_how_long_it_is() {
 #[test]
 fn a_small_answer_that_cites_a_long_value_many_times_shows_it_a_few_times() {
     let long = format!("{}@loja.exemplo", "a".repeat(7_000));
-    let mut list = vec![json!({"data": 1}), (3..203).collect(), json!(long)];
-    list.extend(vec![json!({"email": 2}); 200]);
+    let mut list = vec![json!({"data": 1}), (3..103).collect(), json!(long)];
+    list.extend(vec![json!({"email": 2}); 100]);
     let text = Value::from(list).to_string();
     let size = text.len();
     let file = har_with(&[text]).replace("/v1/a", "/_payload.json");
     let found = findings_in(&["--har", "-"], &file);
     let shown = found.iter().filter_map(|line| line["value"].as_str());
-    assert_eq!(found.len(), 200);
+    assert_eq!(found.len(), 100);
     assert_eq!(shown.count(), 10 * size / long.len());
 }
 
