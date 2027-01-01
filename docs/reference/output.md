@@ -48,7 +48,8 @@ high    password             Inertia  conta.html  props.user.password
   `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria`. Sai o que vem antes deles, e a posição da chave no lugar
   do resto. Se não há nada antes, como em `["clientes",{"page":1}]`, do Pinia Colada, ou numa lista do SWR, sai só a
   posição, como `["…1"]`. O `keys[1]` do `jq` mostra o nome inteiro, com o mesmo limite no Livewire e no Nuxt.
-- **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página já somaram 10 MiB
+- **`(caminho omitido)`** quer dizer que o caminho é grande demais, ou que os caminhos da página ou da resposta já
+  chegaram ao teto: 10 vezes o tamanho dela, e no máximo 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
 - **O nome do arquivo sai como você o passou,** menos um caractere de controle ou invisível, que sai como `\u{1b}`. A
@@ -168,7 +169,8 @@ Cada linha é um objeto JSON, e o `type` diz qual:
   de uma não aparece.
 - **O `source` é o nome como você o passou,** e `-` é a entrada padrão. Um nome que não é um texto válido sai com
   `\ufffd` no lugar do que não deu para ler.
-- **O `key_path` é `null`** quando o caminho é grande demais, ou quando os caminhos da página já somaram 10 MiB
+- **O `key_path` é `null`** quando o caminho é grande demais, ou quando os caminhos da página ou da resposta já chegaram
+  ao teto: 10 vezes o tamanho dela, e no máximo 10 MiB
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)). O achado vale do mesmo
   jeito.
 - **Num `key_path` com `[\"\u20263\"]`,** o nome da chave parece um dado ou começa pelos parâmetros de uma busca, e saiu
@@ -301,8 +303,8 @@ high    password             Inertia  conta.html  props.user.password
   um e-mail que é o nome da chave sai como `nome da chave: "ana@loja.exemplo"`. Se o nome e o valor são dados, sai o
   valor. Um número com mais de 15 algarismos pode sair arredondado, como o navegador também o lê: confira-o na página.
 - **O que sai vem da página,** e um caractere que o terminal obedeceria sai escapado, como `\u{1b}`.
-- **Os textos de uma página ou de uma resposta somam até 10 MiB.** O achado que passa disso sai sem o valor: `(omitido,
-  porque os valores já somaram 10 MiB)`, no `text`, e `null`, no `jsonl`.
+- **Os textos de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB.** O achado que
+  passa disso sai sem o valor: `(omitido, porque os valores já chegaram ao limite)`, no `text`, e `null`, no `jsonl`.
 - **O caminho não muda.** Um nome de chave ou os parâmetros de uma busca que saem como posição continuam assim, também com
   a opção.
 - **O resultado passa a valer o mesmo que a página.** Não o deixe no log de um CI, e [guarde-o](#como-guardar-o-resultado)

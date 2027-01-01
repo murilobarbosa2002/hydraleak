@@ -58,19 +58,19 @@ pub(crate) enum Bytes {
 #[must_use]
 pub fn examine_page<'r>(page: &[u8], wanted: Wanted<'r>) -> Examination<'r> {
     let (html, bytes) = decode(page);
-    examine_text(&html, bytes, wanted, &mut |_, _| {})
+    let search = PageSearch::new(wanted, page.len());
+    examine_text(&html, bytes, search, &mut |_, _| {})
 }
 
 pub(crate) fn examine_text<'r>(
     html: &str,
     bytes: Bytes,
-    wanted: Wanted<'r>,
+    mut search: PageSearch<'r>,
     see: SeePayload,
 ) -> Examination<'r> {
     if html.trim().is_empty() {
         return Examination::Empty;
     }
-    let mut search = PageSearch::new(wanted);
     let read: Vec<_> = Framework::ALL
         .into_iter()
         .filter_map(|framework| examine_framework(framework, html, &mut search, see))
@@ -242,6 +242,29 @@ mod tests {
         let mut page = utf_16(LEAK, u16::to_le_bytes);
         page.push(b'<');
         assert_eq!(paths_in(&page), leak());
+    }
+
+    #[test]
+    fn a_small_page_does_not_give_many_long_paths() {
+        let users = vec![serde_json::json!({"password": "a1"}); 500];
+        let props = serde_json::json!({"k".repeat(1_000): users});
+        let page = LEAK.replace(r#"{"usuário":{"password":"a1"}}"#, &props.to_string());
+        let rules = Rules::of_the_project().unwrap();
+        for byte_of_another_encoding in [b'a', 0xe1] {
+            let page = [page.as_bytes(), &[byte_of_another_encoding; 5_000]].concat();
+            let Examination::Recognized { read, .. } = examine_page(&page, (&rules).into()) else {
+                panic!("a página não foi reconhecida");
+            };
+            let found = read[0].payloads[0].as_ref().unwrap();
+            let paths = found.iter().filter_map(|found| found.path.as_ref());
+            let shown: usize = paths.map(String::len).sum();
+            assert_eq!(found.len(), 500);
+            assert!(
+                (10 * page.len()..10 * page.len() + 2_000).contains(&shown),
+                "{shown} em uma página de {}",
+                page.len()
+            );
+        }
     }
 
     #[test]

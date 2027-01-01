@@ -55,6 +55,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2027-01-01 | Regras | Uma chave de provedor no meio do nome de uma chave saía inteira | Média | `7b144517` | [rules](rules.md) |
 | 2027-01-01 | Linha de comando | A senha de uma URL dentro do caminho aparecia no endereço | Média | `19b2019f` | [command-line](command-line.md) |
 | 2027-01-01 | Regras | Uma anotação do OData no nome de uma chave saía como um e-mail | Média | `a3957d94` | [rules](rules.md) |
+| 2027-01-01 | Linha de comando | Um arquivo HAR de 1 MiB escrevia centenas de MiB de caminhos | Média | `52cf7a90` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

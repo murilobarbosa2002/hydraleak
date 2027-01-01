@@ -20,7 +20,7 @@ passam também pelo que está num texto que é um JSON. No mesmo dia: os parâme
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
 nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha. Entra também
 o CPF só com dígitos, numa chave de documento. Emendado (2027-01-01): uma anotação do OData no nome de uma chave não é
-um e-mail.
+um e-mail. No mesmo dia: o teto dos caminhos acompanha o tamanho da página ou da resposta.
 
 ## Contexto
 
@@ -327,7 +327,15 @@ outro ataque.
   dentro dela tem o achado dele, como em `[2].email`. O `rules.yaml` não diz isso: outro programa que o leia precisa
   fazer o mesmo.
 - **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
-  caminhos da página, somando os payloads, já chegaram a 10 MiB. O achado sai com a regra, e com o caminho ausente.
+  caminhos da página ou da resposta, somando os payloads, já chegaram a 10 vezes o tamanho dela ou a 10 MiB, o que vier
+  antes. O achado sai com a regra, e com o caminho ausente.
+- **O teto dos caminhos acompanha o tamanho de cada página ou resposta.** Com 10 MiB para todas, um arquivo HAR de 1
+  MiB, com 30 respostas pequenas, fazia o `jsonl` escrever 302 MiB. Um teto fixo para o arquivo inteiro foi descartado:
+  ele teria de deixar passar os 53 MB de caminhos de uma navegação comum de 505 MiB, e um site hostil o gastaria no
+  lugar dos outros sites da gravação. O 10 é uma escolha. Em 112 navegações, feitas com exemplos públicos de APIs ou
+  gravadas de um servidor local, os caminhos somaram até 0,55 vez a resposta. Nas inventadas, só de dados e a 10 ou 11
+  nomes de profundidade, de 4,5 a 7,3 vezes. O teto dos valores, com `--show-values`, segue a mesma conta. Nenhum dos
+  dois limita quantos achados saem.
 
 ## Consequências
 

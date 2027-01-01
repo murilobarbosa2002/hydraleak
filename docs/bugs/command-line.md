@@ -286,3 +286,51 @@ casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only
 `the_password_of_a_url_inside_an_address_never_comes_out`, em `crates/hydraleak/tests/navigations.rs`, e
 `no_password_of_a_url_in_the_address_of_the_data_comes_out_in_any_format`, em `crates/hydraleak/tests/saved_pages.rs`,
 falham sem o conserto. O que nada confere: com que frequência uma aplicação põe uma URL com senha no caminho de outra.
+
+## Um arquivo HAR de 1 MiB escrevia centenas de MiB de caminhos
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `52cf7a90`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Um arquivo HAR de 1 MiB, com 30 respostas de 29 KB feitas para isso, fazia o `--format jsonl` escrever 302 MiB, e 824
+com acentos nos nomes das chaves. O `text` junta as linhas iguais e escapava desse arquivo, mas escrevia 295 MiB com um
+de 1,6 MiB, em que os nomes e as rotas mudavam. Com `--show-values`, um de 0,9 MiB escrevia 270 MiB, quase tudo valores.
+
+### Causa raiz
+
+O caminho de um achado repete os nomes que estão acima dele, e o site escolhe os nomes e quantos achados há. O teto dos
+caminhos era de 10 MiB por página, e servia para a memória: com o `--html`, cada página é um arquivo que a pessoa
+escolheu. O `--har` passou a usar o mesmo teto em cada resposta, e num arquivo cabem quantas respostas o site quiser. O
+teto dos valores tinha o mesmo desenho, e no Nuxt um texto escrito uma vez pode ser o valor de muitas chaves.
+
+### Como foi encontrado
+
+Na medição do `--har` com arquivos feitos para gastar memória, antes da `0.1.0-rc.1`. Ficou escrito como limite
+conhecido e virou a issue #95, que dizia que o `text` não tinha o problema. Os casos do `text` e dos valores apareceram
+na conferência dela, e o do Nuxt, na revisão do conserto.
+
+### Impacto
+
+A `0.1.0-rc.1`, publicada, tem o defeito: um resultado guardado num arquivo pode encher o disco. Não se sabe de ninguém
+que tenha passado por isso.
+
+### Correção
+
+`PageSearch::new`, em `findings.rs`, recebe o tamanho da página ou da resposta, e os caminhos dela somam até 10 vezes
+isso, e no máximo 10 MiB. Os valores, em `found_value.rs`, também. O porquê de o teto não ser um só para o arquivo
+inteiro está no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados).
+
+**O que ainda acontece:** o teto não limita quantos achados saem, e cada um é uma linha completa. O pior arquivo montado
+sem uma lista do Nuxt, de 1 MiB, escreve 233 MiB no `jsonl`. Com ela, um de 6 KB ainda escreve 3,1 GiB, na [issue
+92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
+
+### Verificação
+
+`small_answers_with_many_long_paths_do_not_write_a_huge_result`, em `crates/hydraleak/tests/navigations.rs`,
+`a_small_answer_that_cites_a_long_value_many_times_shows_it_a_few_times`, em `crates/hydraleak/tests/values.rs`, e os
+testes do teto em `findings.rs`, `examination.rs` e `response.rs` falham sem o conserto. O que nada confere: com que
+frequência uma página de verdade passa de 10 vezes o tamanho dela.

@@ -130,7 +130,7 @@ fn find_in_page(html: &str, framework: Framework) -> Vec<(String, String)> {
         panic!("a página não foi reconhecida");
     };
     let rules = Rules::of_the_project().unwrap();
-    let mut search = PageSearch::new((&rules).into());
+    let mut search = PageSearch::new((&rules).into(), html.len());
     readings
         .into_iter()
         .flat_map(|reading| {

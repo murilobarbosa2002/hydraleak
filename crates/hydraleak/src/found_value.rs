@@ -3,8 +3,7 @@ use std::fmt;
 use serde_json::Value;
 
 const MOST_BYTES_OF_A_VALUE: usize = 8 * 1024;
-pub const MOST_VALUES_OF_A_PAGE_IN_MEBIBYTES: usize = 10;
-const MOST_BYTES_OF_VALUES_IN_A_PAGE: usize = MOST_VALUES_OF_A_PAGE_IN_MEBIBYTES * 1024 * 1024;
+const MOST_BYTES_OF_VALUES_IN_A_PAGE: usize = 10 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Values {
@@ -52,10 +51,10 @@ impl fmt::Debug for FoundValue {
 }
 
 impl ValueKeeper {
-    pub(crate) fn new(values: Values) -> Self {
+    pub(crate) fn new(values: Values, most_bytes: usize) -> Self {
         Self {
             values,
-            bytes_left: MOST_BYTES_OF_VALUES_IN_A_PAGE,
+            bytes_left: most_bytes.min(MOST_BYTES_OF_VALUES_IN_A_PAGE),
         }
     }
 
@@ -122,7 +121,7 @@ mod tests {
     #[test]
     fn a_text_longer_than_the_limit_is_cut_between_two_letters() {
         let most = MOST_BYTES_OF_A_VALUE;
-        let mut keeper = ValueKeeper::new(Values::Kept);
+        let mut keeper = ValueKeeper::new(Values::Kept, 4 * most);
         let mut keep = |text: &str| keeper.keep(Found::InTheName(text)).unwrap().kept;
         let exact = "a".repeat(most);
         assert!(keep(&exact) == KeptValue::Whole(Value::from(exact)));
@@ -143,7 +142,7 @@ mod tests {
 
     #[test]
     fn debugging_a_value_does_not_show_it() {
-        let kept = ValueKeeper::new(Values::Kept).keep(Found::InTheName("inventada-1"));
+        let kept = ValueKeeper::new(Values::Kept, 100).keep(Found::InTheName("inventada-1"));
         let shown = format!("{kept:?}");
         assert!(
             shown.contains("Name") && !shown.contains("inventada"),

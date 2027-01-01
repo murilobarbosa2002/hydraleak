@@ -1,12 +1,11 @@
-use hydraleak::found_value::{
-    FoundValue, KeptValue, MOST_VALUES_OF_A_PAGE_IN_MEBIBYTES, NameOrValue,
-};
+use hydraleak::found_value::{FoundValue, KeptValue, NameOrValue};
 use hydraleak::visible_text::write_in_quotes;
 use serde::Serialize;
 use serde_json::Value;
 
 const MOST_CHARACTERS_SHOWN: usize = 200;
 const SPACE_BEFORE_A_VALUE: &str = "        ";
+const ABOVE_THE_LIMIT: &str = "(omitido, porque os valores já chegaram ao limite)";
 
 #[derive(Serialize)]
 pub struct ValueInJson<'v> {
@@ -50,11 +49,7 @@ pub fn show_in_a_line(found: &FoundValue) -> String {
         KeptValue::Whole(Value::String(text)) => show_a_text(text, text.chars().count()),
         KeptValue::Whole(value) => value.to_string(),
         KeptValue::Cut { start, characters } => show_a_text(start, *characters),
-        KeptValue::AboveTheLimit => {
-            format!(
-                "(omitido, porque os valores já somaram {MOST_VALUES_OF_A_PAGE_IN_MEBIBYTES} MiB)"
-            )
-        }
+        KeptValue::AboveTheLimit => ABOVE_THE_LIMIT.to_owned(),
     };
     format!("{SPACE_BEFORE_A_VALUE}{what}: {value}")
 }
@@ -81,7 +76,7 @@ mod tests {
         };
         assert_eq!(
             show_in_a_line(&found),
-            "        valor: (omitido, porque os valores já somaram 10 MiB)"
+            "        valor: (omitido, porque os valores já chegaram ao limite)"
         );
         assert_eq!(
             serde_json::to_string(&ValueInJson::from(&found)).unwrap(),
