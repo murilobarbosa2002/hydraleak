@@ -492,6 +492,28 @@ mod tests {
     }
 
     #[test]
+    fn a_key_of_a_provider_inside_a_name_never_is_in_the_path() {
+        let stripe = ["sk", "_live_", "exemploinventado"].concat();
+        let aws = ["AK", "IA", "EXEMPLOINVENTADO"].concat();
+        for key in [stripe, aws] {
+            for (name, shown) in [
+                (key.clone(), r#"["…0"]"#),
+                (format!("cache:{key}"), r#"["…0"]"#),
+                (format!("cache%3A{key}%2Fuso"), r#"["…0"]"#),
+                (format!("{key}.json"), r#"["…0"]"#),
+                (format!("/v1/chaves/{key}/uso"), r#"["…0"]"#),
+                (format!("/v1/chave-{key}?nome=maria"), r#"["…0"]"#),
+                (format!("https://{key}.loja.exemplo/v1"), r#"["…0"]"#),
+                (format!("/v1/clientes?chave={key}"), r#"["/v1/clientes…0"]"#),
+                (format!(r#"chaves({{"id":"{key}"}})"#), r#"["chaves…0"]"#),
+            ] {
+                let found = found_in(&object(name, json!({"cpf": "a1"})));
+                assert_eq!(found.last().unwrap().1, format!("{shown}.cpf"));
+            }
+        }
+    }
+
+    #[test]
     fn a_name_cut_inside_an_email_or_a_password_is_hidden_whole() {
         for name in [
             r#"https://ana:flamengo@a.exemplo/b?filtro={"a":"b"}"#,

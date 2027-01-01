@@ -211,25 +211,23 @@ impl Rules {
         let parameters = &name[start.len()..];
         let is_hidden = self.take_for_data(start)
             || !parameters.is_empty()
-                && (self.has_a_known_shape(name) || cut_an_address(start, parameters));
+                && (self.is_wholly_a_known_shape(name) || cut_an_address(start, parameters));
         if is_hidden { "" } else { start }
     }
 
     pub(crate) fn take_for_data(&self, name: &str) -> bool {
         looks_like_data(decode_percents(name).as_deref().unwrap_or(name))
-            || self.has_a_known_shape(name)
+            || is_so_as_it_came_or_decoded(name, |text| self.know_a_shape_inside(text))
     }
 
     pub(crate) fn know_a_shape_inside(&self, text: &str) -> bool {
         self.any_shape.is_inside(text)
     }
 
-    fn has_a_known_shape(&self, name: &str) -> bool {
-        let decoded = decode_percents(name);
-        [Some(name), decoded.as_deref()]
-            .into_iter()
-            .flatten()
-            .any(|text| shapes_of_a_value(&self.list).any(|shape| shape.accepts(text)))
+    fn is_wholly_a_known_shape(&self, name: &str) -> bool {
+        is_so_as_it_came_or_decoded(name, |text| {
+            shapes_of_a_value(&self.list).any(|shape| shape.accepts(text))
+        })
     }
 
     pub(crate) fn hold_text_of_the_screen(&self, key: &str) -> bool {
@@ -316,6 +314,10 @@ impl ValueCheck {
             Self::Cpf => cpf::is_valid(value),
         }
     }
+}
+
+fn is_so_as_it_came_or_decoded(name: &str, is_so: impl Fn(&str) -> bool) -> bool {
+    is_so(name) || decode_percents(name).is_some_and(|decoded| is_so(&decoded))
 }
 
 fn contain_any(words: &KeyWords, names: &[String]) -> bool {
@@ -910,6 +912,7 @@ rules:
             "jos%E9%40loja.exemplo",
             "12%3345678",
             "ana@loja.exemplo%",
+            "Leia: otpauth://totp/Caf%C3%A9?secret=SEGREDODEEXEMPLO",
         ] {
             assert!(rules.take_for_data(name), "{name}");
         }

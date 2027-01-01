@@ -346,6 +346,7 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 | O valor que está na página, o tamanho ou um hash dele | No formato `jsonl`, sem `--show-values` | Existe |
 | O valor que está na página | Em nenhuma mensagem, também com `--show-values` | Existe |
 | O e-mail, o CPF, o UUID ou o token que é, ele mesmo, um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
+| Uma chave da Stripe, do GitHub ou da AWS, ou outra forma que uma [regra de valor](rules.md#as-regras-de-hoje) conhece, no meio de um nome de chave | No caminho da chave e no nome ou no endereço dos dados que faltam | Existe, com os limites abaixo |
 | Os parâmetros de uma busca, num nome de chave como `clientes({"nome":"maria"})` ou `/api/clientes?nome=maria` | No caminho da chave | Existe, com os limites abaixo |
 | O valor do cabeçalho que você passa, como um `Cookie` | Em nenhuma saída nem mensagem | Planejado |
 | O trecho de um payload que não pôde ser lido | Em nenhuma mensagem | Existe |
@@ -360,16 +361,18 @@ de um nome de campo e pode sair. As rotas e os nomes são do sistema testado, me
 - **O host e a rota de uma resposta,** com o `--har`, e o dado que [parece rota](#o-que-sai-de-um-endereço).
 - **O caminho do arquivo,** como você o passou: um caminho absoluto leva o nome do usuário e o da pasta.
 - **O caminho da chave,** quando a aplicação usa como nome de chave um dado que o programa não reconhece: um nome de
-  pessoa, um nome de usuário, uma placa, um código curto, um token só de minúsculas ou um parâmetro numa forma
-  desconhecida, como `Cliente:maria-silva` ou `clientes/maria silva?placa=ABC1D23`. Os casos conhecidos estão no
+  pessoa, um nome de usuário, uma placa, um código curto, um token que nenhuma regra conhece, como uma chave de teste da
+  Stripe, um dado codificado duas vezes ou um parâmetro numa forma desconhecida, como `Cliente:maria-silva` ou
+  `clientes/maria silva?placa=ABC1D23`. Os casos conhecidos estão no
   [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências).
 - **A rota,** no formato `wlbr`, quando um trecho dela é um dado, como em `/clientes/52998224725`. O que fazer com esse
   trecho está em aberto.
 - **O nome ou o endereço dos dados** de uma página examinada em parte, com o mesmo limite e mais um: os parâmetros de
   uma busca num desses nomes ainda aparecem, como em `clientes({"nome":"maria"})`. O endereço sai sem o que vem depois
   do `?`, e o pedaço que parece um dado sai como `…`: `/clientes/…/_payload.json`. Um dado que tem uma barra, como um
-  CNPJ, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece: `/clientes/…/0000-00/_payload.json`. Se
-  nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da próxima seção.
+  CNPJ, um hash de senha ou a URL de um banco, vira dois pedaços, conferidos um a um, e o que não tem o sinal aparece:
+  `/clientes/…/0000-00/_payload.json`. Se nenhum tem, o dado sai inteiro. Com o `--har`, vale nesse endereço a regra da
+  próxima seção.
 
 Por isso o resultado é dado de terceiro, mesmo sem nenhum valor ([privacidade][private-output]).
 
