@@ -140,7 +140,8 @@ segredo com uma barra, como um hash de senha, ainda pode sair no endereço.
 **Testes.** Duas chaves inventadas em nove nomes, em `findings.rs`, e a saída inteira do programa, em `saved_pages.rs` e
 em `navigations.rs`.
 
-**Referências.** A emenda no [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão).
+**Referências.** A emenda no [ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão) e
+o [registro do bug](../bugs/rules.md#uma-chave-de-provedor-no-meio-do-nome-de-uma-chave-saía-inteira).
 
 **Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure nele uma dessas chaves no caminho dos achados e
 no nome ou no endereço dos dados que o navegador busca depois, também nas mensagens. Um caminho que tinha a chave muda,
