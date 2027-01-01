@@ -1,5 +1,6 @@
 use crate::data_in_names::{has_a_uuid, has_an_identifier, looks_like_data};
 use crate::extraction::HIDDEN_NAME;
+use crate::rules::Rules;
 
 const STARTS_OF_AN_ADDRESS: [&str; 3] = ["/", "http://", "https://"];
 const SCHEMES_WITH_A_HOST: [&str; 4] = ["http", "https", "ws", "wss"];
@@ -22,10 +23,10 @@ pub(crate) fn is_an_address(name: &str) -> bool {
 }
 
 #[must_use]
-pub fn show_address(url: &str) -> String {
+pub fn show_address(url: &str, rules: &Rules) -> String {
     let url = url.split(['?', '#']).next().unwrap_or_default();
     if url.starts_with('/') {
-        return show_path(url, String::new());
+        return show_path(url, String::new(), rules);
     }
     let Some((scheme, rest)) = url.split_once(':') else {
         return HIDDEN_NAME.to_owned();
@@ -41,7 +42,8 @@ pub fn show_address(url: &str) -> String {
     let rest = rest.trim_start_matches('/');
     let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
     let host = authority.rsplit('@').next().unwrap_or_default();
-    show_path(path, format!("{scheme}://{}", show_host(host)))
+    let start = format!("{scheme}://{}", show_host(host, rules));
+    show_path(path, start, rules)
 }
 
 #[must_use]
@@ -52,7 +54,7 @@ pub fn show_method(method: &str) -> &str {
     if is_a_method { method } else { HIDDEN_NAME }
 }
 
-fn show_host(host: &str) -> String {
+fn show_host(host: &str, rules: &Rules) -> String {
     if host.len() > LONGEST_HOST {
         return HIDDEN_NAME.to_owned();
     }
@@ -76,7 +78,7 @@ fn show_host(host: &str) -> String {
                 if marked.contains(DIGIT_OF_A_LONG_NUMBER) {
                     HIDDEN_NAME
                 } else {
-                    show_part_of_a_host(part)
+                    show_part_of_a_host(part, rules)
                 }
             })
             .collect();
@@ -115,15 +117,16 @@ fn is_a_port(port: &str) -> bool {
         && port.bytes().all(|sign| sign.is_ascii_digit())
 }
 
-fn show_part_of_a_host(part: &str) -> &str {
+fn show_part_of_a_host<'p>(part: &'p str, rules: &Rules) -> &'p str {
     let may_be_in_a_host = |sign: u8| sign.is_ascii_alphanumeric() || sign == b'-' || sign == b'_';
     let is_shown = part.len() <= LONGEST_PART_OF_A_HOST
         && part.bytes().all(may_be_in_a_host)
-        && !has_a_uuid(part);
+        && !has_a_uuid(part)
+        && !rules.know_a_shape_inside(part);
     if is_shown { part } else { HIDDEN_NAME }
 }
 
-fn show_path(path: &str, start: String) -> String {
+fn show_path(path: &str, start: String, rules: &Rules) -> String {
     let mut shown = start;
     for (position, part) in path.split('/').enumerate() {
         if position > 0 {
@@ -134,11 +137,9 @@ fn show_path(path: &str, start: String) -> String {
             break;
         }
         let name = part.split(';').next().unwrap_or_default();
-        shown.push_str(if looks_like_a_route(name) && !looks_like_data(name) {
-            name
-        } else {
-            HIDDEN_NAME
-        });
+        let is_shown =
+            looks_like_a_route(name) && !looks_like_data(name) && !rules.know_a_shape_inside(name);
+        shown.push_str(if is_shown { name } else { HIDDEN_NAME });
     }
     shown
 }
@@ -181,6 +182,21 @@ fn is_a_version(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn show(url: &str) -> String {
+        show_address(url, &Rules::of_the_project().unwrap())
+    }
+
+    fn keys_of_a_provider_with_only_letters() -> [String; 5] {
+        let letters = "exemploinventado".repeat(3);
+        [
+            ["sk", "_live_", &letters[..16]].concat(),
+            ["rk", "_live_", &letters[..32]].concat(),
+            ["ghp", "_", &letters[..36]].concat(),
+            ["AK", "IA", "EXEMPLOINVENTADO"].concat(),
+            ["AS", "IA", "EXEMPLOINVENTADO"].concat(),
+        ]
+    }
 
     #[test]
     fn only_what_looks_like_a_route_is_shown() {
@@ -268,7 +284,57 @@ mod tests {
                 "/clientes/…/…/_payload.json",
             ),
         ] {
-            assert_eq!(show_address(url), shown, "{url}");
+            assert_eq!(show(url), shown, "{url}");
+        }
+    }
+
+    #[test]
+    fn a_key_of_a_provider_is_hidden_even_with_only_letters() {
+        for key in keys_of_a_provider_with_only_letters() {
+            for (url, shown) in [
+                (
+                    format!("https://api.loja.exemplo/v1/chaves/{key}/uso"),
+                    "https://api.loja.exemplo/v1/chaves/…/uso",
+                ),
+                (
+                    format!("https://api.loja.exemplo/v1/{key};a=b?c=d"),
+                    "https://api.loja.exemplo/v1/…",
+                ),
+                (format!("/v1/chave-{key}/uso"), "/v1/…/uso"),
+                (format!("/v1/chave.{key}.json"), "/v1/…"),
+                (format!("/v1/{key}:revogar"), "/v1/…"),
+                (format!("/v1/chave{key}"), "/v1/…"),
+                (
+                    format!("https://{key}.loja.exemplo:8443/v1"),
+                    "https://….loja.exemplo:8443/v1",
+                ),
+                (
+                    format!("https://api.chave-{key}.loja.exemplo/v1"),
+                    "https://api.….loja.exemplo/v1",
+                ),
+            ] {
+                assert_eq!(show(&url), shown);
+            }
+        }
+    }
+
+    #[test]
+    fn a_key_of_a_provider_with_digits_is_also_hidden_in_a_host() {
+        let key = ["sk", "_live_", "exemploinventado12345678"].concat();
+        assert_eq!(
+            show(&format!("https://{key}.loja.exemplo/v1/{key}")),
+            "https://….loja.exemplo/v1/…"
+        );
+    }
+
+    #[test]
+    fn a_word_that_only_starts_like_a_key_of_a_provider_is_a_route() {
+        for url in [
+            "https://loja.exemplo/v1/sk_live/rk_live_webhooks/ghp_actions",
+            "https://asia-pacific.loja.exemplo/ASIA/AKIA/asiaticos",
+            "https://sk_live.loja.exemplo/v1/task_live_dashboard",
+        ] {
+            assert_eq!(show(url), url);
         }
     }
 
@@ -305,7 +371,7 @@ mod tests {
             ),
             ("https://10.20.30.40:3000/a", "https://10.20.30.40:3000/a"),
         ] {
-            assert_eq!(show_address(url), shown, "{url}");
+            assert_eq!(show(url), shown, "{url}");
         }
     }
 
@@ -325,7 +391,7 @@ mod tests {
             "https://loja.exemplo/v1/accounts:lookup",
             "https://loja.exemplo/usuarios/ana.exemplo/ana90",
         ] {
-            assert_eq!(show_address(url), url);
+            assert_eq!(show(url), url);
         }
     }
 
@@ -346,7 +412,7 @@ mod tests {
             ("/7".to_owned(), false),
             ("/2fa".to_owned(), false),
         ] {
-            let shown = show_address(&path);
+            let shown = show(&path);
             assert_eq!(shown == path, is_shown, "{path}");
             assert_eq!(shown == "/…", !is_shown, "{path}");
         }
@@ -354,13 +420,13 @@ mod tests {
 
     #[test]
     fn a_huge_address_is_cut_between_two_parts() {
-        let shown = show_address(&format!(
+        let shown = show(&format!(
             "https://loja.exemplo{}",
             "/pedidos".repeat(100_000)
         ));
         assert!(shown.ends_with("/pedidos/…"), "{shown}");
         assert!((280..=304).contains(&shown.len()), "{}", shown.len());
-        let host = show_address(&format!("https://{}/a", "a.".repeat(100_000)));
+        let host = show(&format!("https://{}/a", "a.".repeat(100_000)));
         assert_eq!(host, "https://…/a");
     }
 

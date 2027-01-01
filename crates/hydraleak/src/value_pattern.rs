@@ -6,15 +6,47 @@ use regex_lite::Regex;
 const MOST_REPETITIONS: u32 = 1000;
 
 #[derive(Debug)]
-pub struct ValuePattern(Regex);
+pub struct ValuePattern {
+    text: String,
+    whole: Regex,
+}
+
+#[derive(Debug)]
+pub struct AnyPattern(Option<Regex>);
 
 impl PartialEq for ValuePattern {
     fn eq(&self, other: &Self) -> bool {
-        self.0.as_str() == other.0.as_str()
+        self.text == other.text
     }
 }
 
 impl Eq for ValuePattern {}
+
+impl PartialEq for AnyPattern {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.as_ref().map(Regex::as_str) == other.0.as_ref().map(Regex::as_str)
+    }
+}
+
+impl Eq for AnyPattern {}
+
+impl AnyPattern {
+    pub fn of<'p>(patterns: impl Iterator<Item = &'p ValuePattern>) -> Result<Self, String> {
+        let choices: Vec<_> = patterns.map(|pattern| pattern.text.as_str()).collect();
+        if choices.is_empty() {
+            return Ok(Self(None));
+        }
+        let choices = choices.join("|");
+        match Regex::new(&choices) {
+            Ok(any) => Ok(Self(Some(any))),
+            Err(_) => Err(choices),
+        }
+    }
+
+    pub fn is_inside(&self, text: &str) -> bool {
+        self.0.as_ref().is_some_and(|any| any.is_match(text))
+    }
+}
 
 impl ValuePattern {
     pub fn read(pattern: &str) -> Option<Self> {
@@ -23,11 +55,14 @@ impl ValuePattern {
         if rest.next().is_some() {
             return None;
         }
-        Regex::new(&format!(r"\A(?:{pattern})\z")).ok().map(Self)
+        Some(Self {
+            text: pattern.to_owned(),
+            whole: Regex::new(&format!(r"\A(?:{pattern})\z")).ok()?,
+        })
     }
 
     pub fn matches_the_whole(&self, value: &str) -> bool {
-        self.0.is_match(value)
+        self.whole.is_match(value)
     }
 }
 
@@ -183,6 +218,20 @@ mod tests {
         ] {
             assert!(!either.matches_the_whole(value), "{value:?}");
         }
+    }
+
+    #[test]
+    fn any_pattern_is_found_in_the_middle_of_a_text() {
+        let patterns = ["ab|c", "d[0-9]{2}"].map(|text| ValuePattern::read(text).unwrap());
+        let any = AnyPattern::of(patterns.iter()).unwrap();
+        for text in ["ab", "xabx", "xc", "d12", "x-d12-x"] {
+            assert!(any.is_inside(text), "{text}");
+        }
+        for text in ["", "a", "xb", "d1", "D12"] {
+            assert!(!any.is_inside(text), "{text}");
+        }
+        let none = AnyPattern::of([].iter()).unwrap();
+        assert!(!none.is_inside("") && !none.is_inside("ab"));
     }
 
     #[test]

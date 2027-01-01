@@ -3,6 +3,7 @@ use std::path::Path;
 
 use hydraleak::address::{show_address, show_method};
 use hydraleak::har::Response;
+use hydraleak::rules::Rules;
 use hydraleak::visible_text::escape_what_the_terminal_would_obey;
 use serde::Serialize;
 
@@ -30,6 +31,18 @@ pub enum Files {
 }
 
 impl PlaceInAFile {
+    pub fn of(response: &Response, rules: &Rules) -> Self {
+        Self {
+            method: response
+                .method
+                .as_deref()
+                .map(show_method)
+                .map(str::to_owned),
+            url: response.url.as_deref().map(|url| show_address(url, rules)),
+            entry: response.position,
+        }
+    }
+
     pub fn request(&self) -> (Option<&str>, Option<&str>) {
         (self.method.as_deref(), self.url.as_deref())
     }
@@ -41,20 +54,6 @@ impl PlaceInAFile {
             (None, url) => url.unwrap_or(WITHOUT_AN_ADDRESS).to_owned(),
         };
         [format!("resposta {}", self.entry), request]
-    }
-}
-
-impl From<&Response> for PlaceInAFile {
-    fn from(response: &Response) -> Self {
-        Self {
-            method: response
-                .method
-                .as_deref()
-                .map(show_method)
-                .map(str::to_owned),
-            url: response.url.as_deref().map(show_address),
-            entry: response.position,
-        }
     }
 }
 

@@ -96,7 +96,7 @@ impl<W: Write> Navigation<'_, W> {
             }
             Verdict::Nothing => return Ok(()),
         };
-        let place = PlaceInAFile::from(response);
+        let place = PlaceInAFile::of(response, self.wanted.rules);
         match fate {
             Fate::DependsOnTheRest => {
                 let waits_for = WaitsFor::TheLostBody;
