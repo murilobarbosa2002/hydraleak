@@ -325,8 +325,8 @@ isso, e no máximo 10 MiB. Os valores, em `found_value.rs`, também. O porquê d
 inteiro está no [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados).
 
 **O que ainda acontece:** o teto não limita quantos achados saem, e cada um é uma linha completa. O pior arquivo montado
-sem uma lista do Nuxt, de 1 MiB, escreve 233 MiB no `jsonl`. Com ela, um de 6 KB ainda escreve 3,1 GiB, na [issue
-92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
+sem uma lista do Nuxt, de 1 MiB, escreve 233 MiB no `jsonl`. Com ela, um de 6 KB ainda escrevia 3,1 GiB, até o [conserto
+seguinte](extractors.md#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 ### Verificação
 

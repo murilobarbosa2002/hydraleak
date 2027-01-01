@@ -279,7 +279,8 @@ públicos de API e de navegações de teste, cada uma repetida 100 vezes numa li
 navegações de teste e as páginas de `testdata/` dão o mesmo resultado de antes.
 
 **Referências.** A emenda no
-[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt).
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt) e o
+[registro do bug](../bugs/extractors.md#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-disco).
 
 **Para quem usa:** uma página ou uma resposta do Nuxt que repete muito um texto longo pode passar a sair como não lida,
 com `payload-too-large` no `jsonl`. Sem nenhum achado, o código de saída passa de 0 para 2.

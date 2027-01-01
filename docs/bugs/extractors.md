@@ -208,3 +208,52 @@ conserto. Os testes de `unread_answers.rs` cobrem as formas parecidas que não s
 8 mil respostas sorteadas e gravadas pelo `turbo-stream` 2.0.0 e 2.4.1 foram reconhecidas, e também as que o React de
 dez versões do Next.js escreveu em modo de produção, menos as que começam por bytes, as que são só um texto e as que não
 têm dado. O que nada confere: o tipo que cada hospedagem declara, e uma forma nova que uma versão futura crie.
+
+## Uma lista pequena do Nuxt prendia o programa e enchia o disco
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `d51e0e4f`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma página do Nuxt de 3 KB, feita para isso, levava 2 segundos. Com o `--har`, 20 respostas iguais a ela, num arquivo de
+65 KB, levavam de 48 a 61. Se o texto citado na lista era um JSON com dados, um arquivo de 6 KB com quatro respostas
+fazia o `--format jsonl` escrever 3,1 GiB.
+
+### Causa raiz
+
+Na lista do Nuxt, um valor é escrito uma vez e citado pela posição. Uma lista que cita 760 vezes outra, que cita 760
+vezes o mesmo texto, vira 577 mil valores. A montagem parava em 10 MiB, um limite feito para a memória, que não olhava o
+tamanho do que chegou: 3 KB podiam gastar o mesmo que 10 MiB. Num arquivo HAR, cada resposta tinha o seu.
+
+### Como foi encontrado
+
+O tempo, na medição do `--har` com arquivos feitos para gastar, antes da `0.1.0-rc.1`. Ficou escrito como ponto fraco
+conhecido e virou a issue #92. O volume do resultado apareceu na revisão do conserto do [teto dos
+caminhos](command-line.md#um-arquivo-har-de-1-mib-escrevia-centenas-de-mib-de-caminhos).
+
+### Impacto
+
+A `0.1.0-rc.1`, publicada, tem o defeito: um site hostil pode prender o programa por horas ou encher o disco de quem
+guarda o resultado. Não se sabe de ninguém que tenha passado por isso.
+
+### Correção
+
+`Unfolder::unfold`, em `devalue.rs`, recebe o tamanho da lista e monta até 100 vezes isso, com os 10 MiB por página como
+máximo. O porquê do número está no
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#o-payload-do-nuxt).
+
+**O que ainda acontece:** o custo cresce com o arquivo, e uma lista feita para gastar custa muito mais que um JSON
+comum. A pior montada, num arquivo de 11 KB, escreve 156 MiB, e isso é um [ponto fraco
+conhecido](../contributing/security.md#pontos-fracos-conhecidos).
+
+### Verificação
+
+`a_list_grows_up_to_a_hundred_times`, em `crates/hydraleak/src/devalue.rs`,
+`a_small_list_in_a_page_does_not_become_a_huge_payload`, em `nuxt.rs`,
+`a_small_file_of_nuxt_does_not_become_a_huge_payload`, em `response.rs`, e
+`a_small_file_of_nuxt_that_cites_a_json_many_times_does_not_write_a_huge_result`, em
+`crates/hydraleak/tests/navigations.rs`, falham sem o conserto. O que nada confere: quanto as páginas de verdade do Nuxt
+repetem o mesmo texto.
