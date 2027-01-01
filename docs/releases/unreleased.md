@@ -245,8 +245,9 @@ Nuxt. Com ela, um de 6 KB ainda escreve 3,1 GiB ([issue 92](https://github.com/m
 1,7 milhão de achados, ficou igual, e também a de 112 navegações de teste.
 
 **Referências.** As emendas no
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados) e no
-[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados), no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos) e o
+[registro do bug](../bugs/command-line.md#um-arquivo-har-de-1-mib-escrevia-centenas-de-mib-de-caminhos).
 
 **Para quem usa:** numa página ou numa resposta pequena com muitos achados, os últimos podem sair com `(caminho
 omitido)`, e no `jsonl` com `key_path` `null`. No `text`, mudou a frase de um valor que passou do teto.
