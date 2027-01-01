@@ -53,6 +53,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2026-12-31 | Extratores | Oito respostas de formatos conhecidos passavam por limpas | Média | `41959b6c` | [extractors](extractors.md) |
 | 2026-12-31 | Linha de comando | Uma chave de provedor só com letras saía inteira no endereço | Média | `f0785634` | [command-line](command-line.md) |
 | 2027-01-01 | Regras | Uma chave de provedor no meio do nome de uma chave saía inteira | Média | `7b144517` | [rules](rules.md) |
+| 2027-01-01 | Linha de comando | A senha de uma URL dentro do caminho aparecia no endereço | Média | `19b2019f` | [command-line](command-line.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

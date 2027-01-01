@@ -179,7 +179,8 @@ públicos de API tem um `:/`, e a saída é a mesma de antes, com a rota sozinha
 
 **Referências.** As emendas no
 [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e no
-[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão).
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o [registro do
+bug](../bugs/command-line.md#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-endereço).
 
 **Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas
 mensagens, e troque a senha que aparecer ao lado dele, mesmo só um pedaço.

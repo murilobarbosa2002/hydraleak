@@ -237,3 +237,52 @@ chave colada a outra palavra. Os limites estão no
 `a_key_of_a_provider_is_hidden_even_with_only_letters`, em `crates/hydraleak/src/address.rs`, e
 `a_key_of_a_provider_in_an_address_never_comes_out`, em `crates/hydraleak/tests/navigations.rs`, falham sem o conserto.
 O que nada confere: um arquivo gravado por um navegador de verdade, e com que frequência uma chave só tem letras.
+
+## A senha de uma URL dentro do caminho aparecia no endereço
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `19b2019f`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Com uma URL com senha dentro do caminho de outra, como
+`https://proxy.exemplo/x/postgres://loja:ficticia/forte@banco.exemplo/loja`, um pedaço da senha aparecia no endereço da
+resposta, com o `--har`, se ela tinha `/`, `;`, `?` ou `#`. Com o `--html`, aparecia no endereço dos dados que faltam
+numa página do Nuxt, se ela tinha `/`, `?` ou `#`, e inteira se a URL não tinha servidor. Ia para o `text`, o `jsonl` e
+as mensagens, também sem o `--show-values`.
+
+### Causa raiz
+
+O programa separava o endereço nesses sinais e só depois olhava cada pedaço. O que denuncia a senha é o que está em
+volta dela, o `esquema://` de um lado e o `@` do outro, e o corte tirava os dois. Sobrava `loja:ficticia`, que tem a
+forma de uma rota. Uma senha sem esses sinais fica num pedaço só, com o `@`, e já sumia: isso disfarçava o defeito.
+
+### Como foi encontrado
+
+Na revisão do conserto da [chave de provedor no
+endereço](#uma-chave-de-provedor-só-com-letras-saía-inteira-no-endereço), na issue #118, com URLs inventadas. O caso do
+`--html` apareceu depois, na conferência da issue #125.
+
+### Impacto
+
+Nenhum conhecido. A `0.1.0-rc.1`, publicada, tem o defeito: quem passar adiante um resultado dela pode passar junto uma
+senha que estava num endereço, no todo ou em parte.
+
+### Correção
+
+`hide_the_passwords`, em `address.rs`, troca o usuário, a senha e o servidor por `…` antes de o caminho ser separado nas
+barras, nos dois lugares. O porquê está no
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
+
+**O que ainda aparece:** um pedaço de uma senha com `?` ou `#` que, antes dele, tem um `@`, começa por uma barra ou
+parece uma porta, e a senha de uma URL codificada ou de outra forma, como a do Oracle ([os
+casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
+
+### Verificação
+
+`the_password_of_a_url_inside_the_path_never_is_shown`, em `crates/hydraleak/src/address.rs`,
+`the_password_of_a_url_inside_an_address_never_comes_out`, em `crates/hydraleak/tests/navigations.rs`, e
+`no_password_of_a_url_in_the_address_of_the_data_comes_out_in_any_format`, em `crates/hydraleak/tests/saved_pages.rs`,
+falham sem o conserto. O que nada confere: com que frequência uma aplicação põe uma URL com senha no caminho de outra.
