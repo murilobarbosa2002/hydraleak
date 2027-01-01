@@ -197,8 +197,10 @@ O mesmo `rules.yaml` vai servir a uma extensão de Burp e a templates Nuclei, qu
 existem. Quando existirem:
 
 - **O arquivo não diz tudo o que o programa faz.** Quem o ler precisa também abrir os textos que são um JSON, calar o
-  que não entrega nada, reconhecer um texto de tela e ler um nome com os parâmetros de uma busca e sem eles
-  ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome)).
+  que não entrega nada, reconhecer um texto de tela, ler um nome com os parâmetros de uma busca e sem eles
+  ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome))
+  e, só nas regras que olham só o valor, comparar o nome sem a [anotação do
+  OData](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave).
 - **Acrescentar uma regra** não quebra a leitura do arquivo em nenhum dos dois, se ela usa os campos e as construções de
   expressão regular que já estão no formato. Em Java, ela ainda pode ficar lenta num texto hostil, como a
   `two-factor-value` ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#consequências)).

@@ -73,6 +73,11 @@ A `admin-flag` olha o nome inteiro e o valor, e a `cpf-document`, uma palavra do
   nem um CPF só com dígitos. Se houver um achado debaixo deles, os dois saem no caminho como a posição. Se o valor da
   mesma chave casa com a mesma regra, o achado é um só. No Nuxt, a chave de um `useAsyncData` que é um dado sai duas
   vezes, em `data` e em `_errors`.
+- **Uma anotação do OData não é um e-mail.** O Microsoft Graph e o Dynamics 365 põem um `@` no nome da chave, como em
+  `pedidos@odata.count`, `membros@delta` e `situacao@OData.Community.Display.V1.FormattedValue`. As regras que só olham
+  o valor comparam só o que vem antes do `@` e, se isso não é um dado, o caminho mostra o nome inteiro. Uma anotação
+  fora da lista, como `empresa@com.exemplo.estilo` e `Preco@Core.Permissions`, ainda é tomada por um e-mail ([a
+  lista](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave)).
 - **Um valor que não entrega nada não é achado:** nulo, vazio, `true`, `false`, 0, 1, o texto `undefined`, uma marca
   posta no lugar do segredo (`REDACTED`, `[REDACTED]` e `UkVEQUNURUQ=`, que é a primeira em base64) ou um texto
   mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a

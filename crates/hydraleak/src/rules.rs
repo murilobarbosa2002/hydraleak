@@ -5,6 +5,7 @@ use std::iter;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use crate::annotations_in_names::without_the_annotation;
 use crate::cpf;
 use crate::data_in_names::{cut_an_address, decode_percents, looks_like_data, may_name_a_person};
 use crate::findings::PageSearch;
@@ -216,8 +217,11 @@ impl Rules {
     }
 
     pub(crate) fn take_for_data(&self, name: &str) -> bool {
-        looks_like_data(decode_percents(name).as_deref().unwrap_or(name))
-            || is_so_as_it_came_or_decoded(name, |text| self.know_a_shape_inside(text))
+        let decoded = decode_percents(name);
+        looks_like_data(without_the_annotation(decoded.as_deref().unwrap_or(name)))
+            || is_so_as_it_came_or_decoded(name, |text| {
+                self.know_a_shape_inside(without_the_annotation(text))
+            })
     }
 
     pub(crate) fn know_a_shape_inside(&self, text: &str) -> bool {

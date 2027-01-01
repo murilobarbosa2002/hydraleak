@@ -3,6 +3,7 @@ use std::mem;
 
 use serde_json::Value;
 
+use crate::annotations_in_names::without_the_annotation;
 use crate::data_in_names::decode_percents;
 use crate::extraction::Unreadable;
 use crate::found_value::{Found, FoundValue, ValueKeeper, Values};
@@ -263,6 +264,7 @@ fn find_rules<'r, 'p>(
                         ways_to_read_the_key
                             .into_iter()
                             .flatten()
+                            .map(without_the_annotation)
                             .any(|text| has_shape(text, around.the_name, shape))
                             .then_some(Found::InTheName(key))
                     }),
@@ -1745,6 +1747,59 @@ rules:
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn an_annotation_of_odata_in_a_name_is_not_an_email_and_stays_in_the_path() {
+        for name in [
+            "pedidos@odata.count",
+            "pedidos@odata.nextLink",
+            "pedidos@count",
+            "membros@delta",
+            "_dono@Microsoft.Dynamics.CRM.lookuplogicalname",
+            "contato.situacao@OData.Community.Display.V1.FormattedValue",
+            "situação@OData.Community.Display.V1.FormattedValue",
+            "pedidos%40odata.count",
+        ] {
+            assert_eq!(found_in(&json!({name: 3})), []);
+            let inside = found_in(&json!({name: {"password": "a1"}}));
+            let path = format!(r#"["{name}"].password"#);
+            assert_eq!(inside, [("password".to_owned(), path)]);
+        }
+    }
+
+    #[test]
+    fn what_comes_before_an_annotation_of_odata_is_looked_at_by_itself() {
+        let key = ["AK", "IA", "EXEMPLOINVENTADO"].concat();
+        for (name, rules) in [
+            ("ana@odata.exemplo", vec!["email-value"]),
+            ("ana.exemplo@odata.count", vec!["email-value"]),
+            ("52998224725@odata.count", vec!["email-value"]),
+            (&format!("{key}@odata.count"), vec!["aws-key-id-value"]),
+            ("aB3dE5fG7hJ9@odata.count", vec![]),
+            (
+                &format!("a@Microsoft.Dynamics.CRM.{key}"),
+                vec!["email-value"],
+            ),
+            ("ana@loja.exemplo@odata.count", vec![]),
+        ] {
+            let found = found_in(&json!({name: 3}));
+            let of_the_name: Vec<_> = found.iter().map(|(rule, _)| rule.as_str()).collect();
+            assert_eq!(of_the_name, rules, "{name}");
+            let inside = found_in(&json!({name: {"cpf": "a1"}}));
+            assert_eq!(inside.last().unwrap().1, r#"["…0"].cpf"#, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_rule_of_name_and_the_text_of_the_screen_read_the_annotation_of_odata_too() {
+        assert_eq!(found_in(&json!({"senha@odata.type": "#String"})), []);
+        let address = "https://api.loja.exemplo/$metadata#contas";
+        let found = found_in(&json!({"access_token@odata.context": address}));
+        assert_eq!(found[0].0, "access-token");
+        let label = json!({"password": "Digite a senha"});
+        assert!(!is_found(&json!({"messages": label})));
+        assert!(is_found(&json!({"messages@odata.context": label})));
     }
 
     #[test]

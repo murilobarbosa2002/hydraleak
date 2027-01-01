@@ -5,7 +5,8 @@
   forma, com qualquer nome de chave, e também uma URL com a senha dentro. Um CPF só com dígitos é achado numa chave de
   documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. Ela também não sai mais no
   meio do nome de uma chave do JSON. No endereço de uma resposta e no dos dados que faltam numa página, a senha de uma
-  URL dentro do caminho de outra some também quando tem uma barra. A página de instalação diz o que foi testado com a
+  URL dentro do caminho de outra some também quando tem uma barra. Uma anotação do OData no nome de uma chave, como nas
+  respostas do Microsoft Graph, não é mais tomada por um e-mail. A página de instalação diz o que foi testado com a
   `0.1.0-rc.1` publicada.
 
 ## Adicionado
@@ -184,6 +185,38 @@ bug](../bugs/command-line.md#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-en
 
 **Para quem usa:** se você guardou um resultado da `0.1.0-rc.1`, procure um `:/` no meio dos endereços, também nas
 mensagens, e troque a senha que aparecer ao lado dele, mesmo só um pedaço.
+
+### Uma anotação do OData era tomada por um e-mail
+
+Uma chave como `pedidos@odata.count`, que o Microsoft Graph e o Dynamics 365 põem nas respostas, não é mais um achado da
+`email-value`, e o caminho mostra o nome dela.
+
+**Por quê.** Uma resposta do Graph sem nenhum dado saía com achados `medium` falsos e o código 1, e o caminho perdia o
+nome: `["…0"]`. No Dynamics, cada registro tem várias chaves assim quando o cliente pede as anotações.
+
+**Como funciona.** As regras que só olham o valor comparam só o que vem antes do `@`, se depois dele há uma de 17
+palavras, com `odata.` na frente ou sem ele, ou um de quatro nomes do Dynamics. Antes do `@`, só vale um nome de
+variável e, com um nome do Dynamics, também o da tabela na frente, como em `contato.situacao`.
+
+**Onde está.** `annotations_in_names.rs`, `findings.rs` e `rules.rs`.
+
+**Limites.** Uma anotação fora da lista, como `empresa@com.exemplo.estilo` e `Preco@Core.Permissions`, ainda é tomada
+por um e-mail. `ana@count`, que poderia ser um usuário e um servidor, aparece no caminho e no nome ou no endereço dos
+dados que faltam. Uma regra de nome ainda lê o nome inteiro, e `access_token@odata.context`, que guarda um endereço, é
+achado à toa.
+
+**Testes.** Cada uma das 17 palavras, os quatro nomes do Dynamics e 22 nomes parecidos que continuam inteiros, em
+`annotations_in_names.rs`, os achados e os caminhos, em `findings.rs`, e uma resposta inteira, em `navigations.rs`. Em
+2027-01-01, a documentação do Graph e do Dataverse tinha 154 nomes com um `@` no meio: a versão anterior acusava 141, e
+esta, nenhum. Em 45.657 nomes públicos de contratos de API, traduções e tabelas, nada mudou.
+
+**Referências.** A emenda no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#o-dado-que-é-o-nome-da-chave), as
+[fontes de cada nome](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave) e o [registro do
+bug](../bugs/rules.md#uma-anotação-do-odata-no-nome-de-uma-chave-saía-como-um-e-mail).
+
+**Para quem usa:** uma resposta do OData que saía com 1 pode passar a sair com 0, e o caminho de um achado dentro de uma
+chave dessas muda de `["…0"]` para o nome dela.
 
 ## Documentação
 

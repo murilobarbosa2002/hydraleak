@@ -19,7 +19,8 @@ navegação gravada, uma tradução e um formulário recusado contam como texto 
 passam também pelo que está num texto que é um JSON. No mesmo dia: os parâmetros de uma busca no nome de uma chave não
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
 nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha. Entra também
-o CPF só com dígitos, numa chave de documento.
+o CPF só com dígitos, numa chave de documento. Emendado (2027-01-01): uma anotação do OData no nome de uma chave não é
+um e-mail.
 
 ## Contexto
 
@@ -163,6 +164,21 @@ nome: `{"pedidos": {"ana@loja.exemplo": [1, 2]}}`. Uma página assim saía como 
   codificação de URL, porque `ana%40loja.exemplo` é um e-mail e o caminho já esconde esse nome. Só a forma decodificada
   não basta: em `otpauth://totp/Caf%C3%A9?secret=...`, o acento que aparece não cabe na expressão, que só aceita ASCII.
   O que se perde: um valor só é comparado como veio, e `ana%40loja.exemplo` num valor passa calado.
+- **Uma anotação do OData não conta como parte do nome.** O OData, usado pelo Microsoft Graph e pelo Dynamics 365,
+  escreve `pedidos@odata.count` ao lado de `pedidos`, e a `email-value` tomava o nome por um e-mail. As regras que só
+  olham o valor comparam só o que vem antes do `@`, e, se isso não é um dado, o caminho mostra o nome inteiro. Conta
+  como anotação uma lista fechada, com [a fonte de cada
+  nome](../framework-sources.md#uma-anotação-do-odata-no-nome-de-uma-chave): 17 palavras, com `odata.` na frente ou sem
+  ele, e quatro nomes do Dynamics. Antes do `@`, só um nome de variável: `ana.souza@odata.count` continua a ser um
+  e-mail. Com um nome do Dynamics, vale também o da tabela na frente, como em `contato.situacao`. O outro caminho era
+  aceitar qualquer palavra depois de `odata.`, e um e-mail como `ana@odata.exemplo` passaria calado. O que se perde:
+  `ana@count` e `ana@odata.type`, que poderiam ser um usuário e um servidor, aparecem no caminho. Uma anotação fora da
+  lista continua a ser acusada, como `empresa@com.exemplo.estilo`, que a aplicação cria, e `Preco@Core.Permissions`, do
+  próprio OData.
+- **As regras de nome e o texto de tela ainda leem a anotação.** Sem ela, `senha@odata.type`, que guarda o nome de um
+  tipo, seria achado como uma senha. O que se perde: `access_token@odata.context`, que guarda um endereço, é achado à
+  toa, e `secret@OData.Community.Display.V1.FormattedValue` passa calado, porque a regra pede o nome `secret` inteiro.
+  Um nome como `messages@odata.context` não cala a senha debaixo dele.
 - **O nome e o valor da mesma chave dão um achado só, para cada regra.** Dois sairiam em linhas iguais. O que se perde:
   sem `--show-values`, o achado não diz se o dado está no nome, no valor ou nos dois. Com ela, diz qual, e, se são os
   dois, só o valor sai
@@ -254,10 +270,10 @@ texto ou em número, e os dois últimos batem na conta.
 - **Um nome com espaço, ou com um `@` como o de um e-mail, não faz texto de tela,** mesmo com uma dessas palavras. Em
   `{"Ana Lang": {"password": "flamengo"}}`, o `lang` é de um sobrenome, e a senha passava calada. O nome é olhado sem o
   espaço das pontas e depois de desfeita uma vez a codificação de URL, e o `@` é o dos [sinais do
-  ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão). Debaixo de `translations`, sem um
-  item de lista no meio, um nome assim continua dentro do texto de tela. O outro caminho para o nome de pessoa era
-  deixar como estava. Um achado falso a pessoa confere e descarta, e uma senha calada ninguém vê. O `rules.yaml` não diz
-  isso: outro programa que o leia precisa fazer o mesmo.
+  ADR-0019](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), aqui sem descontar a anotação do
+  OData. Debaixo de `translations`, sem um item de lista no meio, um nome assim continua dentro do texto de tela. O
+  outro caminho para o nome de pessoa era deixar como estava. Um achado falso a pessoa confere e descarta, e uma senha
+  calada ninguém vê. O `rules.yaml` não diz isso: outro programa que o leia precisa fazer o mesmo.
 - **Num nome com parâmetros, a palavra de tela tem de vir antes deles.** O Apollo Client, o Relay e outras bibliotecas
   guardam cada consulta num nome como `clientes({"lang":"pt"})`, e o SWR, num endereço como `/api/clientes?locale=pt`
   ([quem escreve](../framework-sources.md#um-parâmetro-no-nome-de-uma-chave)). O `lang` ali é um argumento, e a senha
