@@ -6,8 +6,8 @@
   documento. Com o `--har`, uma chave de provedor só com letras não sai mais no endereço. Ela também não sai mais no
   meio do nome de uma chave do JSON. No endereço de uma resposta e no dos dados que faltam numa página, a senha de uma
   URL dentro do caminho de outra some também quando tem uma barra. Uma anotação do OData no nome de uma chave, como nas
-  respostas do Microsoft Graph, não é mais tomada por um e-mail. A página de instalação diz o que foi testado com a
-  `0.1.0-rc.1` publicada.
+  respostas do Microsoft Graph, não é mais tomada por um e-mail. Os caminhos dos achados de uma página ou de uma
+  resposta somam até 10 vezes o tamanho dela. A página de instalação diz o que foi testado com a `0.1.0-rc.1` publicada.
 
 ## Adicionado
 
@@ -217,6 +217,39 @@ bug](../bugs/rules.md#uma-anotação-do-odata-no-nome-de-uma-chave-saía-como-um
 
 **Para quem usa:** uma resposta do OData que saía com 1 pode passar a sair com 0, e o caminho de um achado dentro de uma
 chave dessas muda de `["…0"]` para o nome dela.
+
+### O teto dos caminhos não olhava o tamanho da resposta
+
+Os caminhos dos achados de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB. Com
+`--show-values`, os valores também.
+
+**Por quê.** O teto era de 10 MiB para toda resposta. Um arquivo HAR de 1 MiB, com 30 respostas pequenas de um site
+hostil, fazia o `jsonl` escrever 302 MiB. O `text` escrevia 295 com um de 1,6 MiB, em que os nomes e as rotas mudavam.
+Um arquivo maior podia encher o disco de quem guarda o resultado.
+
+**Como funciona.** Quem procura os achados recebe o tamanho da página ou da resposta. Passando de 10 vezes ele, ou de 10
+MiB, o achado sai sem o caminho, ou sem o valor. Cada resposta gasta só o teto dela, e um site não tira os caminhos de
+outro.
+
+**Onde está.** `findings.rs`, que tem o 10, `found_value.rs`, `examination.rs`, `response.rs` e `shown_value.rs`. O
+`PageSearch::new` agora pede o tamanho.
+
+**Limites.** Uma página pequena, quase só de dados e com caminhos muito longos, pode perder o caminho dos últimos
+achados. No Nuxt, uma que cita muitas vezes um texto comprido pode perder o valor dos últimos. O `jsonl` ainda sai muito
+maior que o arquivo, porque cada achado é uma linha completa: 233 MiB, no pior arquivo de 1 MiB montado sem uma lista do
+Nuxt. Com ela, um de 6 KB ainda escreve 3,1 GiB ([issue 92](https://github.com/murilobarbosa2002/hydraleak/issues/92)).
+
+**Testes.** Uma página e uma resposta de cada tipo que gastam o teto, em `findings.rs`, `examination.rs` e
+`response.rs`. O programa inteiro, com respostas hostis e com uma só de dados que não perde nada, em `navigations.rs` e
+`values.rs`. Em 2027-01-01, o arquivo de 1 MiB passou a escrever 22 MiB. A saída de uma navegação comum de 505 MiB, com
+1,7 milhão de achados, ficou igual, e também a de 112 navegações de teste.
+
+**Referências.** As emendas no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados) e no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-formatos).
+
+**Para quem usa:** numa página ou numa resposta pequena com muitos achados, os últimos podem sair com `(caminho
+omitido)`, e no `jsonl` com `key_path` `null`. No `text`, mudou a frase de um valor que passou do teto.
 
 ## Documentação
 

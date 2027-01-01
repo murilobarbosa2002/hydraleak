@@ -14,7 +14,7 @@ no mesmo dia: os campos do `jsonl` estão decididos, com uma linha para cada pá
 entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-gravada). Emendado (2026-12-31): um JSON
 guardado num texto que não foi lido também deixa a página ou a resposta examinada em parte. No mesmo dia: o valor de um
 achado sai se quem roda pede, com `--show-values`. Por fim, no mesmo dia: o `jsonl` só fica estável na primeira versão
-final.
+final. Emendado (2027-01-01): o teto dos valores acompanha o tamanho da página ou da resposta.
 
 ## Contexto
 
@@ -143,8 +143,8 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
   outro programa, porque ele teria de ler o Livewire e o Nuxt de novo.
 - **Com a opção, o `text` mostra um valor por linha,** com até 200 caracteres, o do primeiro lugar que ela junta. O
   `jsonl` traz o de cada achado, com até 8 KiB, onde cabe uma chave RSA de 4096 bits. O que foi cortado diz o tamanho
-  inteiro. Os textos de uma página ou de uma resposta somam até 10 MiB, e o achado que passa disso sai com o valor
-  omitido.
+  inteiro. Os textos de uma página ou de uma resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB, e o achado
+  que passa disso sai com o valor omitido.
 - **O valor é o que a regra aceitou:** um texto, um número ou `true`. Numa lista, é o primeiro que ela aceita. Se o dado
   é o nome da chave, é o nome, e a saída diz qual dos dois. Se são os dois, sai o valor.
 - **O valor nunca vai para uma mensagem,** e o caminho não muda com a opção: um nome de chave ou os parâmetros de uma

@@ -94,11 +94,13 @@ ficam em `json_reader.rs`, `devalue.rs`, `places.rs`, `extraction.rs`, `findings
   numa página de 480 KB feita para isso, e 0,2 segundo com a posição guardada, medido em 2026-12-28. Quem procura guarda
   a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.
 - **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
-  achado deixa de ser escrito quando os nomes nele passam de 10 KiB ou os caminhos da página chegam a 10 MiB. O achado
-  sai mesmo assim ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
+  achado deixa de ser escrito quando os nomes nele passam de 10 KiB, ou quando os caminhos da página ou da resposta
+  chegam a 10 vezes o tamanho dela ou a 10 MiB. O achado sai mesmo assim
+  ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
 - **Os valores mostrados têm teto.** Com `--show-values`, cada um guarda até 8 KiB, e os de uma página ou de uma
-  resposta somam até 10 MiB, em `found_value.rs`. Numa página de 8,6 MiB com 450 mil achados, a memória foi de 380 para
-  414 MiB, e o tempo ficou igual, em 2026-12-31. Sem a opção, nenhum valor é copiado.
+  resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB, em `findings.rs` e `found_value.rs`. Numa página de
+  8,6 MiB com 450 mil achados, a memória foi de 380 para 414 MiB, e o tempo ficou igual, em 2026-12-31. Sem a opção,
+  nenhum valor é copiado.
 - **Um nome é conferido uma vez, e não a cada achado.** Saber se o nome de uma chave é um dado custa mais que
   escrevê-lo. Com 480 mil achados debaixo de uma chave de 10 KB feita para isso, um protótipo levou 97 segundos
   conferindo de novo a cada um, e 4 guardando a resposta, em 2026-12-29. Quem a guarda é `SeenStep`, em `findings.rs`.
@@ -148,9 +150,15 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
 - **As linhas do `text` também esperam,** para as repetidas saírem numa só. As guardadas têm um teto de 32 MiB juntas,
   em `joined_lines.rs`. Passando dele, elas saem e a junção recomeça, e o mesmo lugar pode aparecer em duas linhas. Foi
   o que aconteceu num arquivo inventado com 250 mil chaves diferentes, em 2026-12-30. O `jsonl` não junta linhas.
-- **O `jsonl` pode sair muito maior que o arquivo.** O teto de 10 MiB de caminhos é de cada resposta, e um HAR tem
-  muitas: 30 respostas inventadas de 36 KB, num arquivo de 1,3 MiB, escreveram 308 MiB, em 2026-12-30. A memória não
-  cresce com isso, mas o disco de quem guarda o resultado pode encher.
+- **Uma resposta pequena não dá muitos caminhos longos.** Quem procura os achados recebe o tamanho da página ou da
+  resposta, e os caminhos dela somam até 10 vezes isso. Um teto igual para todas deixava um arquivo de 1 MiB, com 30
+  respostas de 29 KB, escrever 302 MiB no `jsonl`, e 824 com acentos nos nomes. Com o teto novo, medido em 2027-01-01,
+  são 22 MiB, e 36 com os acentos. O dos valores conserta outro caso: um arquivo de 0,9 MiB com uma lista do Nuxt, que
+  cita muitas vezes o mesmo texto, foi de 270 para 17 MiB com `--show-values`.
+- **O `jsonl` ainda sai muito maior que o arquivo.** Cada achado é uma linha completa, com o nome do arquivo e o
+  endereço da resposta, e nenhum é cortado. O pior arquivo montado sem uma lista do Nuxt, de 1 MiB, escreveu 233 MiB.
+  Com ela, um de 6 KB escreveu 3,1 GiB, e isso é um [ponto fraco conhecido](#pontos-fracos-conhecidos). A memória não
+  cresce, mas o disco de quem guarda o resultado pode encher.
 
 O tempo e a memória residente do programa no `text`, medidos em 2026-12-30 com arquivos inventados, no Windows, com
 outros programas rodando na mesma máquina. No `jsonl`, a navegação comum levou 32 segundos:
@@ -194,11 +202,12 @@ Não os amplie, e diga no PR se uma mudança toca algum deles.
 
 - **As regras são heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
   Nenhum achado não prova que a página é segura, e a saída e a documentação não podem dizer que prova.
-- **Uma lista pequena do Nuxt ainda prende o programa.** Ela cita muitas vezes a mesma lista, e uma página de 3 KB leva
-  2 segundos para ser montada. O teto de 10 MiB vale para cada `_payload.json` de um arquivo HAR, e nada limita a soma:
-  um de 65 KB, com 20 respostas dessas, levou de 48 a 61 segundos, em 2026-12-30. Por essa conta, um de 10 MB levaria
-  cerca de 2 horas. O defeito está aberto na
-  [issue 92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
+- **Uma lista pequena do Nuxt ainda prende o programa e enche o disco.** Ela cita muitas vezes a mesma lista, e uma
+  página de 3 KB leva 2 segundos para ser montada. O teto de 10 MiB vale para cada `_payload.json` de um arquivo HAR, e
+  nada limita a soma: um de 65 KB, com 20 respostas dessas, levou de 48 a 61 segundos, em 2026-12-30. Por essa conta, um
+  de 10 MB levaria cerca de 2 horas. Se o texto citado é um JSON com dados, cada citação dá os achados dele: um arquivo
+  de 6 KB, com quatro respostas, fez o `jsonl` escrever 3,1 GiB, em 2027-01-01. O defeito está aberto na [issue
+  92](https://github.com/murilobarbosa2002/hydraleak/issues/92).
 - **Nada confere o que entra em `testdata/`.** Nenhuma ferramenta sabe se um HTML saiu de um app de `labs/` ou de um
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - **Uma trava de rede só existe na biblioteca.** Que o programa fale só com as URLs recebidas depende de teste e de

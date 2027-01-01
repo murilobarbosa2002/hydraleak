@@ -1190,13 +1190,16 @@ fn two_apps_in_a_page_wait_each_for_its_own_data() {
 fn the_lines_of_a_large_result_are_written_before_the_end_of_the_file() {
     let small = entry("/a", JSON, r#"{"password":"a1"}"#);
     let large = |last: char| {
-        let client = |number| (format!("a{number}"), json!({"token": "a1"}));
+        let client = |number| {
+            let client = json!({"token": "a1", "nome": "b".repeat(700)});
+            (format!("a{number}"), client)
+        };
         let clients: Value = (0..1000).map(client).collect();
-        let key = format!("{}{last}", "clientes_".repeat(1100));
+        let key = format!("{}{last}", "clientes_".repeat(700));
         entry("/a", JSON, &json!({key: clients}).to_string())
     };
     let mut entries = vec![small.clone()];
-    entries.extend(('a'..='e').map(large));
+    entries.extend(('a'..='f').map(large));
     entries.push(small);
     let answer = examine(har(&entries).as_bytes());
     let of_the_small: Vec<_> = answer
@@ -1208,9 +1211,64 @@ fn the_lines_of_a_large_result_are_written_before_the_end_of_the_file() {
         of_the_small,
         [
             "high    password             JSON  resposta 1  GET https://loja.exemplo/a  password",
-            "high    password             JSON  resposta 7  GET https://loja.exemplo/a  password",
+            "high    password             JSON  resposta 8  GET https://loja.exemplo/a  password",
         ]
     );
+}
+
+fn a_small_answer_with_many_long_paths(number: u8) -> Value {
+    let letter = char::from(b'a' + number);
+    let clients: Value = (0..1_200)
+        .map(|client| (format!("{}{client}", "k".repeat(4)), json!({"cpf": 2})))
+        .collect();
+    let body = (0..100).fold(
+        clients,
+        |inside, depth| json!({format!("{depth:é<41}"): inside}),
+    );
+    entry(&format!("/v1/{letter}"), JSON, &body.to_string())
+}
+
+#[test]
+fn small_answers_with_many_long_paths_do_not_write_a_huge_result() {
+    let entries: Vec<_> = (0..4).map(a_small_answer_with_many_long_paths).collect();
+    let file = har(&entries);
+    for (format, most_times) in [("text", 20), ("jsonl", 60)] {
+        let answer = examine_as(format, file.as_bytes());
+        assert_eq!((answer.code, &*answer.messages), (Some(1), ""));
+        assert!(
+            answer.results.len() < most_times * file.len(),
+            "{format}: {} de um arquivo de {}",
+            answer.results.len(),
+            file.len()
+        );
+    }
+    let mut lines = lines_of(&file);
+    lines.retain(|line| line["type"] == "finding");
+    assert_eq!(lines.len(), 4 * 1_200);
+    for of_an_answer in lines.chunks(1_200) {
+        assert!(of_an_answer[0]["key_path"].is_string());
+        assert!(of_an_answer[1_199]["key_path"].is_null());
+    }
+}
+
+#[test]
+fn an_answer_with_nothing_but_data_keeps_every_path_and_every_value() {
+    let client = json!({"usuario": {"cpf": "529.982.247-25"}});
+    let pages = json!([{"items": vec![client; 200]}]);
+    let queries = json!([{"state": {"data": {"pages": pages}}}]);
+    let body = json!({"props": {"pageProps": {"dehydratedState": {"queries": queries}}}});
+    let file = har(&[entry("/v1/clientes", JSON, &body.to_string())]);
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let arguments = ["--show-values", "--format", "jsonl", "--har", "-"];
+    let mut lines = read_json_lines(&run(folder, &arguments, file.as_bytes()).results);
+    lines.retain(|line| line["type"] == "finding");
+    assert_eq!(lines.len(), 2 * 200);
+    for line in lines {
+        assert!(
+            line["key_path"].is_string() && line["value"].is_string(),
+            "{line}"
+        );
+    }
 }
 
 #[test]

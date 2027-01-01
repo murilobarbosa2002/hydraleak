@@ -552,7 +552,9 @@ mod tests {
 
     fn write_a_finding_at_the_root(format: OutputFormat) -> String {
         let rules = Rules::of_the_project().unwrap();
-        let found = PageSearch::new((&rules).into()).find_in(&json!("ana@loja.exemplo"), &[]);
+        let content = json!("ana@loja.exemplo");
+        let found =
+            PageSearch::new((&rules).into(), content.to_string().len()).find_in(&content, &[]);
         let examination = Examination::Recognized {
             read: vec![FrameworkInPage {
                 framework: Framework::Inertia,

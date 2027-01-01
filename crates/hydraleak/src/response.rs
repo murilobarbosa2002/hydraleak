@@ -177,7 +177,8 @@ fn examine_body<'r>(
         }
     }
     if is_a_page || media_type == MediaType::Html {
-        let mut examination = examine_text(whole, bytes, wanted, &mut |framework, payload| {
+        let search = PageSearch::new(wanted, response.body.bytes().len());
+        let mut examination = examine_text(whole, bytes, search, &mut |framework, payload| {
             later.see(response, FoundIn::APage, framework, payload);
         });
         if let Examination::Recognized { read, .. } = &mut examination {
@@ -271,7 +272,7 @@ fn examine_json<'r>(
     if let Some(format) = unread_answers::find_in_a_json(&content) {
         return ResponseExamination::NotRead(NotRead::Format(format));
     }
-    let mut search = PageSearch::new(wanted);
+    let mut search = PageSearch::new(wanted, response.body.bytes().len());
     let (framework, readings) = if inertia::is_a_page_object(&content) {
         (Framework::Inertia, vec![inertia::read_payload(content)])
     } else if content.is_array() && nuxt::is_a_file_of_the_data(response.path(), ".json") {
@@ -301,7 +302,7 @@ fn examine_loose_text<'r>(text: &str, wanted: Wanted<'r>) -> Option<ResponseExam
         return None;
     }
     let quoted = serde_json::from_str::<String>(text).ok();
-    let mut search = PageSearch::new(wanted);
+    let mut search = PageSearch::new(wanted, text.len());
     let found = search.find_in(&Value::from(quoted.as_deref().unwrap_or(text)), &[]);
     let closed_texts = search.take_the_closed_texts();
     let has_a_finding = found.as_ref().is_ok_and(|found| !found.is_empty());
@@ -419,6 +420,45 @@ mod tests {
     }
 
     const LOST: &str = "não lida, LostBody";
+
+    fn count_the_paths(response: &Response) -> (usize, usize) {
+        let rules = Rules::of_the_project().unwrap();
+        let mut examination = examine(response, &rules);
+        let found = if let ResponseExamination::Json { found, .. } = &mut examination {
+            found
+        } else {
+            &mut examination.frameworks_mut()[0].payloads[0]
+        };
+        let found = found.as_ref().unwrap();
+        let paths = found.iter().filter_map(|found| found.path.as_ref());
+        (found.len(), paths.map(String::len).sum())
+    }
+
+    #[test]
+    fn a_small_answer_does_not_give_many_long_paths() {
+        let users = vec![serde_json::json!({"password": "a1"}); 500];
+        let data = serde_json::json!({"k".repeat(1_000): users});
+        let next = format!(
+            r#"<script id="__NEXT_DATA__" type="application/json">{{"props":{{"pageProps":{data}}},"page":"/"}}</script></html>"#
+        );
+        for (media_type, body) in [
+            ("application/json", data.to_string()),
+            ("text/plain", Value::from(data.to_string()).to_string()),
+            (
+                "application/json",
+                format!(r#"{{"component":"A","props":{data},"url":"/","version":"1"}}"#),
+            ),
+            ("text/html", format!("<!doctype html><html>{next}")),
+        ] {
+            let (found, shown) = count_the_paths(&response(media_type, &body));
+            assert_eq!(found, 500, "{media_type}");
+            assert!(
+                (10 * body.len()..10 * body.len() + 2_000).contains(&shown),
+                "{media_type}: {shown} em {}",
+                body.len()
+            );
+        }
+    }
 
     #[test]
     fn the_start_of_the_body_decides_before_the_type() {

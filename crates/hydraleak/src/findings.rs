@@ -14,6 +14,7 @@ use crate::rules::{KeyNames, KeyReadings, Rule, Rules, Target, ValueShape};
 pub const PATH_OF_THE_ROOT: &str = "";
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
 const MOST_BYTES_OF_PATHS_IN_A_PAGE: usize = 10 * 1024 * 1024;
+const MOST_TIMES_THE_SIZE_OF_THE_PAGE: usize = 10;
 const REDACTED_IN_BASE64: &str = "UkVEQUNURUQ=";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -75,11 +76,12 @@ pub struct PageSearch<'r> {
 
 impl<'r> PageSearch<'r> {
     #[must_use]
-    pub fn new(Wanted { rules, values }: Wanted<'r>) -> Self {
+    pub fn new(Wanted { rules, values }: Wanted<'r>, bytes_of_the_page: usize) -> Self {
+        let most_bytes = bytes_of_the_page.saturating_mul(MOST_TIMES_THE_SIZE_OF_THE_PAGE);
         Self {
             rules,
-            values: ValueKeeper::new(values),
-            path_bytes_left: MOST_BYTES_OF_PATHS_IN_A_PAGE,
+            values: ValueKeeper::new(values, most_bytes),
+            path_bytes_left: most_bytes.min(MOST_BYTES_OF_PATHS_IN_A_PAGE),
             texts: TextOpener::default(),
             closed_texts: ClosedTexts::default(),
         }
@@ -361,12 +363,13 @@ mod tests {
     use super::*;
     use crate::found_value::{KeptValue, NameOrValue};
 
+    const A_LARGE_PAGE: usize = 10 * 1024 * 1024;
     const SHORTEST_SEED: &str = "EXEMPLO2EXEMPLO7";
     const LINE_OF_A_KEY: &str = "Y2hhdmUtZGUtZXhlbXBsby1kby1oeWRyYWxlYWsh";
 
     fn found_in(content: &Value) -> Vec<(String, String)> {
         let rules = Rules::of_the_project().unwrap();
-        PageSearch::new((&rules).into())
+        PageSearch::new((&rules).into(), A_LARGE_PAGE)
             .find_in(content, &[])
             .unwrap()
             .into_iter()
@@ -1146,7 +1149,7 @@ rules:
         };
         let count = |rules: &Rules, value: Value| {
             let content = json!({"code": value});
-            PageSearch::new(rules.into())
+            PageSearch::new(rules.into(), A_LARGE_PAGE)
                 .find_in(&content, &[])
                 .unwrap()
                 .len()
@@ -1858,7 +1861,7 @@ rules:
             "props": {"error": user},
         });
         let rules = Rules::of_the_project().unwrap();
-        let paths: Vec<_> = PageSearch::new((&rules).into())
+        let paths: Vec<_> = PageSearch::new((&rules).into(), A_LARGE_PAGE)
             .find_in(&content, &[&["error"], &["messages", "data"]])
             .unwrap()
             .into_iter()
@@ -1892,7 +1895,7 @@ rules:
         let many = Value::Array(vec![json!({"password": "a1"}); 200]);
         let content = json!({"props": {"user": {"password": "a1"}, "z": object("k".repeat(5 * 1024 * 1024), many)}});
         let rules = Rules::of_the_project().unwrap();
-        let findings = PageSearch::new((&rules).into())
+        let findings = PageSearch::new((&rules).into(), A_LARGE_PAGE)
             .find_in(&content, &[])
             .unwrap();
         let paths: Vec<_> = findings.into_iter().map(|finding| finding.path).collect();
@@ -1909,7 +1912,7 @@ rules:
                 "k".repeat(length - "password".len()),
                 json!([{"password": "a1"}]),
             );
-            let findings = PageSearch::new((&rules).into())
+            let findings = PageSearch::new((&rules).into(), A_LARGE_PAGE)
                 .find_in(&content, &[])
                 .unwrap();
             assert_eq!(findings[0].path.is_some(), is_shown, "{length}");
@@ -1922,7 +1925,7 @@ rules:
             rules: &rules,
             values: Values::Kept,
         };
-        PageSearch::new(wanted)
+        PageSearch::new(wanted, A_LARGE_PAGE)
             .find_in(content, &[])
             .unwrap()
             .into_iter()
@@ -1981,10 +1984,11 @@ rules:
     #[test]
     fn the_values_of_a_page_stop_at_ten_mebibytes_counting_every_payload() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new(Wanted {
+        let wanted = Wanted {
             rules: &rules,
             values: Values::Kept,
-        });
+        };
+        let mut search = PageSearch::new(wanted, A_LARGE_PAGE);
         let content = Value::Array(vec![json!({"password": "a".repeat(8 * 1024)}); 700]);
         let fits: Vec<_> = (0..2)
             .flat_map(|_| search.find_in(&content, &[]).unwrap())
@@ -1998,7 +2002,7 @@ rules:
     #[test]
     fn the_paths_of_a_page_stop_near_ten_mebibytes_counting_every_payload() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new((&rules).into());
+        let mut search = PageSearch::new((&rules).into(), A_LARGE_PAGE);
         let content = object(
             "k".repeat(10_000),
             Value::Array(vec![json!({"password": "a1"}); 600]),
@@ -2017,7 +2021,7 @@ rules:
             "{shown}"
         );
         assert!(
-            PageSearch::new((&rules).into())
+            PageSearch::new((&rules).into(), A_LARGE_PAGE)
                 .find_in(&content, &[])
                 .unwrap()[0]
                 .path
@@ -2026,12 +2030,42 @@ rules:
     }
 
     #[test]
+    fn a_small_page_gives_paths_and_values_up_to_ten_times_its_size() {
+        let rules = Rules::of_the_project().unwrap();
+        let wanted = Wanted {
+            rules: &rules,
+            values: Values::Kept,
+        };
+        let mut search = PageSearch::new(wanted, 5_000);
+        let secret = "a".repeat(1_000);
+        let content = object(
+            "k".repeat(989),
+            Value::Array(vec![json!({"password": secret}); 50]),
+        );
+        let findings: Vec<_> = (0..2)
+            .flat_map(|_| search.find_in(&content, &[]).unwrap())
+            .collect();
+        let shown: Vec<_> = findings
+            .iter()
+            .filter_map(|finding| finding.path.as_ref())
+            .map(String::len)
+            .collect();
+        assert_eq!(findings.len(), 100);
+        assert_eq!((shown.len(), shown[0]), (50, 1_001));
+        let values = findings
+            .iter()
+            .map(|finding| &finding.value.as_ref().unwrap().kept)
+            .filter(|kept| **kept != KeptValue::AboveTheLimit);
+        assert_eq!(values.count(), 50);
+    }
+
+    #[test]
     fn long_names_above_many_findings_are_read_once() {
         let many = Value::Array(vec![json!({"password": "a1"}); 20_000]);
         let content = (0..100).fold(many, |inside, _| object("k".repeat(20_000), inside));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new((&rules).into())
+            PageSearch::new((&rules).into(), A_LARGE_PAGE)
                 .find_in(&content, &[])
                 .unwrap()
                 .len(),
@@ -2048,7 +2082,7 @@ rules:
         ]));
         let rules = Rules::of_the_project().unwrap();
         assert_eq!(
-            PageSearch::new((&rules).into()).find_in(&content, &[]),
+            PageSearch::new((&rules).into(), A_LARGE_PAGE).find_in(&content, &[]),
             Err(Unreadable::TooDeep)
         );
     }
@@ -2071,7 +2105,7 @@ rules:
     #[test]
     fn the_texts_of_all_the_payloads_of_a_page_have_only_one_limit() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new((&rules).into());
+        let mut search = PageSearch::new((&rules).into(), A_LARGE_PAGE);
         let text = json!({"password": "a1", "b": "b".repeat(6 * 1024 * 1024)}).to_string();
         let content = object("ana@loja.exemplo".to_owned(), Value::from(text));
         let mut count = || search.find_in(&content, &[]).unwrap().len();
@@ -2087,7 +2121,7 @@ rules:
     #[test]
     fn a_list_of_messages_kept_as_a_text_is_still_text_of_the_screen() {
         let rules = Rules::of_the_project().unwrap();
-        let mut search = PageSearch::new((&rules).into());
+        let mut search = PageSearch::new((&rules).into(), A_LARGE_PAGE);
         let messages = json!(["ana@loja.exemplo"]).to_string();
         let content = json!({"a": {"b": messages}});
         let mut count = |on_the_screen| {
@@ -2103,7 +2137,7 @@ rules:
         let rules = Rules::of_the_project().unwrap();
         let closed = vec![Value::from(r#"{"a"#); 1100];
         let content = json!({"k".repeat(10_000): closed, "z": {"password": "a1"}});
-        let found = PageSearch::new((&rules).into())
+        let found = PageSearch::new((&rules).into(), A_LARGE_PAGE)
             .find_in(&content, &[])
             .unwrap();
         assert_eq!(found[0].path.as_deref(), Some("z.password"));
