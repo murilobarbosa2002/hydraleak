@@ -58,6 +58,7 @@ registro está no [ADR-0006](../adr/0006-every-fixed-bug-is-recorded-with-its-ro
 | 2027-01-01 | Linha de comando | Um arquivo HAR de 1 MiB escrevia centenas de MiB de caminhos | Média | `52cf7a90` | [command-line](command-line.md) |
 | 2027-01-01 | Extratores | Uma lista pequena do Nuxt prendia o programa e enchia o disco | Média | `d51e0e4f` | [extractors](extractors.md) |
 | 2027-01-01 | Linha de comando | A senha de uma URL codificada ou de um `jdbc:` aparecia no endereço | Média | `94ff4aa8` | [command-line](command-line.md) |
+| 2027-01-02 | Extratores | Uma lista do Nuxt que cita muitas vezes os mesmos dados enchia o disco | Média | `e77aaaa7` | [extractors](extractors.md) |
 
 ## Antes de mexer em hooks, no CI ou no fluxo
 

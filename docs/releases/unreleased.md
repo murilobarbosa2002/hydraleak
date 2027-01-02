@@ -124,7 +124,8 @@ levava 9,7 segundos, leva 1,5.
 
 **Referências.** As emendas no
 [ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados) e no
-[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída).
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída),
+e o [registro do bug](../bugs/extractors.md#uma-lista-do-nuxt-que-cita-muitas-vezes-os-mesmos-dados-enchia-o-disco).
 
 **Para quem usa:** uma página do Nuxt que repete os mesmos dados muitas vezes pode sair examinada em parte, só com os
 primeiros achados. No `jsonl`, ela passa de `read` a `partial`, com o código novo `too-many-findings` em `reasons`.
