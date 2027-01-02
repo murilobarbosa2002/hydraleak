@@ -401,6 +401,8 @@ do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
 | `https://loja.exemplo/clientes;cpf=52998224725/pedidos#ana` | `https://loja.exemplo/clientes/pedidos` |
 | `https://ana:segredo@api.loja.exemplo/v1/conta` | `https://api.loja.exemplo/v1/conta` |
 | `https://proxy.exemplo/x/postgres://loja:segredo/1@banco.exemplo/loja` | `https://proxy.exemplo/x/postgres://…/loja` |
+| `https://proxy.exemplo/x/postgres%3A//loja%3Asegredo/1%40banco.exemplo/loja` | `https://proxy.exemplo/x/…//…/loja` |
+| `https://proxy.exemplo/x/jdbc:oracle:thin:loja/segredo@banco.exemplo:1521:XE` | `https://proxy.exemplo/x/jdbc:oracle:…` |
 | `https://52998224725.clientes.loja.exemplo/api/me` | `https://….clientes.loja.exemplo/api/me` |
 | `https://loja.exemplo/usuarios/ana.exemplo/ana90` | O mesmo endereço, com o nome da pessoa |
 | `data:application/json;base64,eyJ9` | `data:…` |
@@ -415,15 +417,17 @@ do `?`, do `#` ou do `;` some. Vale no `text`, no `jsonl` e nas mensagens:
   toda [regra que só olha o valor](rules.md#as-regras-de-hoje), se ela cabe inteira num pedaço do caminho ou do host. O
   navegador grava o host em minúsculas, e por isso ali o identificador da AWS ainda aparece.
 - **Some a senha de uma URL que está dentro do caminho,** com o usuário e o servidor, também se ela tem `/`, `;`, `?` ou
-  `#`. Vale também, com o `--html`, no endereço dos dados que faltam. Ela é reconhecida por um `esquema:/`, com uma
-  barra ou mais, seguido de um texto com `:`. Some tudo até o servidor que vem depois do último `@`, ou até o fim, se
-  não há um `@` adiante. Uma porta sem um `@` adiante, como em `https://loja.exemplo:8443/v1`, não conta como senha.
-  Some junto uma rota com essa forma: o resto de `at://did:plc:exemplo/posts`, e o servidor e o `v1` de
-  `https://loja.exemplo:8443/v1/@escopo/pacote`.
+  `#`. Vale também numa URL codificada, como `postgres%3A//`, e, com o `--html`, no endereço dos dados que faltam. Ela é
+  reconhecida por um `esquema:/`, com uma barra ou mais, seguido de um texto com `:`. Some tudo até o servidor que vem
+  depois do último `@`, ou até o fim, se não há um `@` adiante. Uma porta sem um `@` adiante, como em
+  `https://loja.exemplo:8443/v1`, não conta como senha. Some junto uma rota com essa forma: o resto de
+  `at://did:plc:exemplo/posts`, e o servidor e o `v1` de `https://loja.exemplo:8443/v1/@escopo/pacote`.
 - **Um pedaço dessa senha ainda pode aparecer** se ela tem um `?` ou um `#` e, antes dele, um `@`, uma barra logo no
-  começo ou um começo que parece uma porta, como em `12345/forte?1`. Aparece também se a URL está codificada, como em
-  `postgres%3A//`, ou se a senha não está na forma `esquema://usuario:senha@`, como a do Oracle ([os
+  começo ou um começo que parece uma porta, como em `12345/forte?1`. Aparece também se a URL está codificada duas vezes
+  ou só em parte, ou se a senha está num parâmetro fora de um `jdbc:`, como em `sqlserver://banco;password=` ([os
   casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
+- **De um endereço `jdbc:`, só sai o começo,** como em `jdbc:oracle:…`, porque cada banco põe a senha num lugar. Some
+  tudo o que vem depois, mesmo sem senha.
 - **Ainda sai um dado que parece palavra:** um nome de pessoa ou de usuário, como `ana.exemplo` e `ana90`, um assunto,
   como em `/exames/hiv`, e um token que só tem letras e que nenhuma regra conhece, como uma chave de teste da Stripe. Em
   20 mil tokens sorteados de 20 letras e algarismos, saíram 88.
