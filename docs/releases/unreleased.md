@@ -159,7 +159,8 @@ públicos, 161 eram achadas debaixo de `errors.password`, e agora 40, nenhuma de
 0,14 para 0,22 segundo.
 
 **Referências.** A emenda no
-[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome).
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome) e o
+[registro do bug](../bugs/rules.md#uma-mensagem-de-erro-em-japonês-saía-como-uma-senha).
 
 **Para quem usa:** uma mensagem de erro em japonês, em chinês, em tailandês, em laosiano, em birmanês ou em khmer não dá
 mais um achado `high` falso debaixo de um nome como `errors.password`. Uma página que saía com o código 1 só por isso
