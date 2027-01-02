@@ -37,7 +37,8 @@ levam 1,9 segundo nas duas versões.
 
 **Referências.** As emendas no
 [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) e no
-[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão).
+[ADR-0019](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o [registro do
+bug](../bugs/command-line.md#a-senha-de-uma-url-codificada-ou-de-um-jdbc-aparecia-no-endereço).
 
 **Para quem usa:** a senha de uma URL codificada, ou de um endereço `jdbc:`, podia aparecer no endereço de uma resposta,
 com o `--har`, ou no dos dados que faltam numa página, com o `--html`. Se você guardou um resultado de uma versão
