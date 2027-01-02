@@ -1521,6 +1521,119 @@ rules:
     }
 
     #[test]
+    fn a_connection_with_the_password_in_a_parameter_is_found_under_any_key() {
+        for connection in [
+            "jdbc:postgresql://banco.exemplo/loja?user=loja&password=inventada-1",
+            "jdbc:postgresql://banco.exemplo/loja?user=loja&password=inventada-1&ssl=true",
+            "jdbc:mysql://banco.exemplo/loja?password=inventada-1#a",
+            "postgresql:///loja?host=/tmp&password=%2Finventada",
+            "https://loja.exemplo/entrar?usuario=ana&amp;senha=inventada",
+            "/entrar?senha=inventada",
+            "usuario=ana&senha=inventada",
+            "password=inventada&user=ana",
+            "Use GET /entrar?senha=inventada",
+            "/entrar?passwd=inventada",
+            "usuario=ana&senha=inventada&nome=Ana Exemplo",
+            "jdbc:postgresql://banco.exemplo/loja?password=inventada&ApplicationName=Minha Loja",
+            "jdbc:sqlserver://banco.exemplo:1433;user=loja;password=inventada-1",
+            "jdbc:h2:mem:loja;USER=sa;PASSWORD=inventada-1",
+            "Server=banco.exemplo;Uid=loja;Pwd=inventada-1",
+            "Server=banco.exemplo;Uid=loja;Pwd=$inventada&1;",
+            "Server=banco.exemplo;Uid=loja;Passwd=inventada?1#2;Port=3306",
+            "Data Source=banco.exemplo; User ID=loja; Password=inventada-1; Encrypt=true",
+            "Driver={ODBC Driver 18 for SQL Server};Server=banco;UID=loja;PWD=7",
+            "Server=banco.exemplo;Uid=loja;Pwd=#inventada1;Port=3306",
+            "Driver={SQL Server};Server=banco;Uid=loja;Pwd={inven;tada};Encrypt=yes",
+            "Pwd={inven=tada};Server=banco.exemplo",
+            r#"jdbc:sqlserver://banco.exemplo;user=loja;password={inven";{}}tada};"#,
+            "Password=inventada-1;Server=banco.exemplo",
+            "pwd = inventada-1 ; Initial Catalog = loja",
+            r#"Server=banco.exemplo;Password="inventada;1";Database=loja"#,
+        ] {
+            for key in ["connectionString", "campo", ""] {
+                let content = json!({"props": object(key.to_owned(), json!(connection))});
+                let found = rules_that_find(&content);
+                assert_eq!(found, ["connection-value"], "{key}: {connection}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_not_a_password_in_a_parameter_is_not_found() {
+        for text in [
+            "https://loja.exemplo/conta?tema=password",
+            "https://loja.exemplo/conta?password",
+            "https://loja.exemplo/conta?password=",
+            "https://loja.exemplo/conta?password=&user=ana",
+            "https://loja.exemplo/conta?password=#inicio",
+            "https://loja.exemplo/conta?password_reset=1",
+            "https://loja.exemplo/conta?reset_password=1",
+            "https://reuniao.exemplo/j/85012345678?pwd=aW52ZW50YWRv",
+            "/vagas?categoria=ti&pwd=yes",
+            "https://loja.exemplo/conta?password=<senha>",
+            "https://loja.exemplo/conta?user={user}&password={password}",
+            "https://loja.exemplo/conta?password=[YOUR-PASSWORD]",
+            "https://loja.exemplo/conta?password=${SENHA}",
+            "https://loja.exemplo/conta?password=***&user=ana",
+            "https://loja.exemplo/senha=inventada",
+            "https://loja.exemplo/ajuda; veja a senha",
+            "Server=banco.exemplo;Uid=loja;Pwd=",
+            "Server=banco.exemplo;Uid=loja;Pwd=;Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd=****;Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd=***1;Port=3306",
+            "Server={servidor};Uid={usuario};Pwd={senha};Database={banco}",
+            "Server={0};Uid={1};Pwd={2};Database={3}",
+            "Server=banco.exemplo;Uid=loja;Pwd=<senha>;Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd=[senha];Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd={{db.password}};Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd=#{senha};Port=3306",
+            "Server=banco.exemplo;Uid=loja;Pwd=...;Port=3306",
+            "Server=banco.exemplo;Integrated Security=true;passwordless=sim",
+            "Server=banco.exemplo;Password Policy=forte",
+            "password=inventada-1",
+            "password=inventada-1;",
+            "a senha=inventada-1",
+            "Entre na conta; senha = a que chegou por e-mail",
+        ] {
+            let content = json!({"props": {"campo": text}});
+            assert!(rules_that_find(&content).is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_password_of_a_connection_in_the_name_of_a_key_never_is_in_the_path() {
+        for (name, rules) in [
+            (
+                "Server=banco.exemplo;Uid=loja;Pwd=inventada-1",
+                vec!["connection-value", "password"],
+            ),
+            (
+                "Password=inventada-1;Server=banco.exemplo",
+                vec!["connection-value", "password"],
+            ),
+            (
+                "Server=banco.exemplo;Pwd={inven?tada-1};Port=3306",
+                vec!["connection-value", "password"],
+            ),
+            (
+                "jdbc:postgresql://banco.exemplo/loja?user=loja&password=inventada-1",
+                vec!["connection-value", "password"],
+            ),
+            (
+                "conexão: Server=banco.exemplo;Pwd=inventada-1;Port=3306",
+                vec!["password"],
+            ),
+        ] {
+            let found = found_in(&object(name.to_owned(), json!({"password": "a1"})));
+            let (found_rules, paths): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+            assert_eq!(found_rules, rules, "{name}");
+            for path in paths {
+                assert!(!path.contains("tada"), "{path}");
+            }
+        }
+    }
+
+    #[test]
     fn a_cpf_without_punctuation_is_found_under_the_name_of_a_document() {
         for key in [
             "document",

@@ -124,12 +124,12 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   um sinal, como `-`, `_`, `+` ou `/`, um token só de maiúsculas ou só de minúsculas que nenhuma regra conhece, e um
   parâmetro sem a forma que o programa conhece, como em `Cliente:maria-silva`, `cliente-maria-silva`,
   `/clientes#maria-silva`, `/clientes;nome=maria-silva`, `%2Fclientes%3Fnome%3Dmaria` e `clientes/maria
-  silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Uma senha com um `?` no meio, numa
-  cadeia de conexão como `Pwd=fla?mengo;Server=10.0.0.15`, aparece até o corte. O que vem antes dos parâmetros segue a
-  mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens sorteados com
-  maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no sorteio, passaram
-  15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum dado aparece
-  ([privacidade](../contributing/privacy.md)).
+  silva?placa=ABC1D23`, que tem um espaço e não começa por `/` nem por `https://`. Aparece também a senha de uma conexão
+  que nenhuma regra conhece, como `jdbc:oracle:thin:loja/flamengo@//banco.exemplo/loja`. O que vem antes dos parâmetros
+  segue a mesma lista: `/clientes/maria-silva?cpf=52998224725` sai como `/clientes/maria-silva…0`. De tokens sorteados
+  com maiúsculas, minúsculas e algarismos, passaram 6,7% dos de 12 letras e 3% dos de 16. Com `_` e `-` no sorteio,
+  passaram 15% dos de 21 letras, e de 16 letras em base32, 29%. Por isso a documentação não promete que nenhum dado
+  aparece ([privacidade](../contributing/privacy.md)).
 - **Num endereço, um dado que tem uma barra vira dois pedaços ou mais, e cada um é conferido sozinho.** Um CNPJ em
   `/clientes/00.000.000/0000-00` sai como `/clientes/…/0000-00`. De 1.000 hashes bcrypt sorteados, 569 tinham uma barra,
   e 358 desses deixaram um pedaço à mostra, em 2026-12-30. Se nenhum pedaço tem o sinal, o dado sai inteiro, como em

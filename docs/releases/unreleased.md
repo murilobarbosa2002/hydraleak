@@ -1,8 +1,52 @@
 # Não lançado
 
 - **Situação:** Em desenvolvimento
-- **Resumo:** A senha de uma URL codificada ou de um endereço `jdbc:` some do endereço de uma resposta e do dos dados
-  que faltam numa página. A página de instalação diz o que foi testado com a `0.1.0` publicada.
+- **Resumo:** Uma conexão com a senha num parâmetro, como `Pwd=`, é achada. A senha de uma URL codificada ou de um
+  endereço `jdbc:` some do endereço de uma resposta e do dos dados que faltam numa página. A página de instalação diz o
+  que foi testado com a `0.1.0` publicada.
+
+## Adicionado
+
+### A conexão com a senha num parâmetro
+
+A regra `connection-value`, em `high`, aponta uma conexão, um endereço ou um formulário com a senha num parâmetro, como
+`Server=banco.exemplo;Uid=loja;Pwd=senha` e `jdbc:postgresql://banco.exemplo/loja?user=loja&password=senha`, com quase
+qualquer nome de chave. Se a conexão é o nome de uma chave, ele não sai mais no caminho.
+
+**Por quê.** Essas formas passavam caladas, e a página saía com o código 0. Como nome de uma chave, a senha separada por
+`;` saía em claro no caminho, também sem o `--show-values`.
+
+**Como funciona.** O parâmetro se chama `password`, `passwd`, `pwd` ou `senha`, e vem depois de um `?`, de um `&` ou de
+um `;`, ou abre o texto, se outro parâmetro vem em seguida. Num endereço, `pwd` não conta, porque é o nome da senha no
+link de uma reunião do Zoom. Uma senha vazia, mascarada com `****` ou um molde como `{password}` não conta.
+`{inven;tada}` conta, porque é como o ODBC escreve uma senha com sinais. As expressões das regras de valor só rodam num
+texto que tem os sinais que elas exigem, como o `=` e o `@`.
+
+**Onde está.** `rules/rules.yaml` e `value_pattern.rs`.
+
+**Limites.** Passam caladas a conexão do Oracle na forma `loja/senha@banco`, a do Go sem `://`, a que separa os
+parâmetros por espaço, vírgula ou parênteses, a que tem um acento ou uma quebra de linha, a senha com espaço e um
+segredo com outro nome, como `AccountKey=`. Se uma delas é o nome de uma chave, a senha ainda aparece no caminho. Um
+exemplo de documentação, uma conexão com `REDACTED`, um molde sem chaves, como `:password`, e `?password=false` são
+acusados à toa. Um endereço com `?password=` usado como nome de chave sai só com a posição, e a rota dele não aparece
+mais. Os outros casos estão no ADR-0020.
+
+**Testes.** Vinte e seis conexões debaixo de três nomes de chave, trinta e três textos parecidos que não são achados e
+cinco nomes de chave em que a senha some do caminho, em `findings.rs`, e os sinais que uma expressão exige, em
+`value_pattern.rs`. Em 25 arquivos montados com contratos de API e documentação públicos, em 2027-01-02, a regra não
+acusou nada, e os 1.886 achados das outras ficaram iguais. Em 176 MiB de código público em Python e em Rust, também não
+acusou nada, e outras linguagens não foram medidas. Nenhuma de 73.467 rotas de contratos públicos de API, nem os 35.619
+pedaços delas usados como nome de chave, mudou na saída. Com outros programas rodando na máquina, uma página com 200 mil
+valores curtos foi de 2,3 para 1,2 segundo, e um HAR com cem mil endereços, de 5,4 para 2,9. Um valor de 10 MB cheio de
+`pwd=`, feito para gastar tempo, foi de 0,5 para 4,0.
+
+**Referências.** A emenda no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#a-forma-de-um-valor).
+
+**Para quem usa:** uma conexão com a senha num parâmetro, como `Pwd=`, ou um endereço com `?password=` ou `?senha=`, é
+um achado `high`. Uma página que saía com o código 0 pode passar a sair com 1. Se você guardou um resultado de uma
+versão anterior, procure `Pwd=` e `Password=` nos caminhos: uma senha que apareça ali precisa ser trocada por quem é
+dono dela.
 
 ## Corrigido
 
