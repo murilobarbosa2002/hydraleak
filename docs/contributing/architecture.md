@@ -92,6 +92,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
 | Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos e o dos achados | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
+| Que escritas não separam as palavras com espaço, para uma frase nelas ser um rótulo | `src/scripts_without_spaces.rs`: `has_words_without_spaces` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |

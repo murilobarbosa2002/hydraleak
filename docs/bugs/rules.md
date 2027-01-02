@@ -723,3 +723,61 @@ compararem. A lista e o porquê dela estão no
 `an_annotation_of_odata_in_a_name_is_not_an_email_and_stays_in_the_path`, em `crates/hydraleak/src/findings.rs`, e
 `an_answer_of_odata_without_data_is_a_clean_one`, em `crates/hydraleak/tests/navigations.rs`, falham sem o conserto. O
 que nada confere: uma resposta gravada de um Graph ou de um Dynamics de verdade.
+
+## Uma mensagem de erro em japonês saía como uma senha
+
+- **Data:** 2027-01-02
+- **Severidade:** média
+- **Commit:** `7e59211b`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Uma página que só mostrava o erro de um formulário em japonês dava um achado `high`, e o código era 1:
+
+```html
+<script data-page="app" type="application/json">
+{"component": "Conta", "props": {"errors": {"password": "パスワードは8文字以上にしてください。"}}, "url": "/conta"}
+</script></html>
+```
+
+A frase pede uma senha de 8 caracteres ou mais. Com a mesma mensagem em português, não havia achado.
+
+### Causa raiz
+
+Debaixo de uma chave como `errors`, um texto contava como rótulo de tela se tinha espaço ou não tinha algarismo. O
+espaço servia para separar uma frase de uma senha, e isso só vale numa escrita que separa as palavras com ele. O japonês
+e o chinês, por exemplo, não separam.
+
+### Como foi encontrado
+
+Em 2026-12-30, com a mensagem do Laravel-Lang em japonês para uma senha curta, posta numa página inventada. O registro
+da época não diz em que trabalho isso apareceu. Virou a issue #93.
+
+### Impacto
+
+A `0.1.0` e a `0.1.0-rc.1`, publicadas, têm o defeito, e as notas das duas o citam. Quem testa um site em japonês recebe
+um `high` falso em cada erro de senha com um número e sem espaço, e pode deixar de ler os outros. Em chinês, acontece
+com parte das mensagens do Rails e do Django. As do Laravel-Lang em chinês e em tailandês têm espaço e já passavam
+caladas.
+
+### Correção
+
+`has_words_without_spaces`, em `scripts_without_spaces.rs`, diz se um texto tem duas letras seguidas de seis dessas
+escritas, e ali ele conta como rótulo. Quais são, e o porquê de serem duas letras, está no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome).
+
+**O que se perde:** debaixo de `errors` ou de `translations`, uma senha com algarismo e duas dessas letras seguidas
+passa calada.
+
+**O que não foi feito:** o coreano, que separa as palavras, e as outras escritas sem espaço, como a tibetana. Um texto
+curto em coreano, como `8자까지`, e uma data como `1月` ainda são achados à toa.
+
+### Verificação
+
+`a_message_of_a_script_without_spaces_is_a_label_even_with_a_number`, em `crates/hydraleak/src/findings.rs`,
+`the_messages_of_a_refused_form_are_text_of_the_screen`, em `response.rs`, e
+`an_error_message_in_japanese_is_not_a_password`, em `crates/hydraleak/tests/saved_pages.rs`, falham sem o conserto.
+`a_password_without_two_of_those_letters_under_a_label_is_still_a_finding`, em `findings.rs`, falha se bastar uma letra
+ou se a latina, a cirílica, a grega ou a coreana entrar na lista. O que nada confere: uma página de verdade nessas
+línguas.

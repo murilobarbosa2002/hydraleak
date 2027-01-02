@@ -35,6 +35,7 @@ mod parameters_in_names;
 pub mod places;
 pub mod response;
 pub mod rules;
+mod scripts_without_spaces;
 mod sveltekit;
 mod text_of_the_screen;
 mod unread_answers;

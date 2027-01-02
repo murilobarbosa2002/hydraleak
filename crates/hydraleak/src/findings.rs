@@ -10,6 +10,7 @@ use crate::found_value::{Found, FoundValue, ValueKeeper, Values};
 use crate::json_in_text::{ClosedTexts, TextInside, TextOpener};
 use crate::places::{Place, pick_from_places};
 use crate::rules::{KeyNames, KeyReadings, Rule, Rules, Target, ValueShape};
+use crate::scripts_without_spaces::has_words_without_spaces;
 
 pub const PATH_OF_THE_ROOT: &str = "";
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
@@ -383,7 +384,9 @@ fn is_masked(text: &str) -> bool {
 
 fn is_label(text: &str, around: Surroundings) -> bool {
     around == Surroundings::TextOfTheScreen
-        && (text.trim().contains(char::is_whitespace) || has_no_number(text))
+        && (text.trim().contains(char::is_whitespace)
+            || has_no_number(text)
+            || has_words_without_spaces(text))
 }
 
 fn has_no_number(text: &str) -> bool {
@@ -1370,6 +1373,45 @@ rules:
                 let content = json!({"translations": object(name.to_owned(), value)});
                 assert!(!is_found(&content), "{content}");
             }
+        }
+    }
+
+    #[test]
+    fn a_message_of_a_script_without_spaces_is_a_label_even_with_a_number() {
+        for message in [
+            "パスワードは8文字以上にしてください。",
+            "8ｶﾞﾂ",
+            "无效8",
+            "密碼至少８位",
+            "รหัสผ่านต้องมีอย่างน้อย8ตัว",
+            "ຢ່າງໜ້ອຍ8ຕົວ",
+            "យ៉ាងហោចណាស់8តួ",
+            "အနည်းဆုံး8လုံး",
+        ] {
+            assert!(
+                !is_found(&json!({"errors": {"password": message}})),
+                "{message}"
+            );
+            assert!(is_found(&json!({"password": message})), "{message}");
+        }
+    }
+
+    #[test]
+    fn a_password_without_two_of_those_letters_under_a_label_is_still_a_finding() {
+        for password in [
+            "inventada-1",
+            "açaí81",
+            "пароль81",
+            "κωδικός81",
+            "비밀81",
+            "๑๒๓๔",
+            "８１",
+            "Senha1龯",
+        ] {
+            assert!(
+                is_found(&json!({"errors": {"password": password}})),
+                "{password}"
+            );
         }
     }
 

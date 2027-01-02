@@ -8,7 +8,8 @@ Emendado de novo (2026-12-27): a biblioteca recebe só o texto da página, sem o
 Emendado (2026-12-30): um arquivo HAR é lido na biblioteca, de uma fonte que o programa abre. No mesmo dia: entram os
 arquivos da opção `--har` ([ADR-0022](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md)).
 Emendado (2026-12-31): entram o `sveltekit.rs`, o `json_in_text.rs`, o `parameters_in_names.rs`, o `found_value.rs`, o
-`shown_value.rs` e o `unread_answers.rs`. Emendado (2027-01-01): entra o `annotations_in_names.rs`.
+`shown_value.rs` e o `unread_answers.rs`. Emendado (2027-01-01): entra o `annotations_in_names.rs`. Emendado
+(2027-01-02): entra o `scripts_without_spaces.rs`.
 
 ## Contexto
 
@@ -91,6 +92,7 @@ crates/hydraleak/
   src/data_in_names.rs        os sinais de que um nome de chave é um dado
   src/annotations_in_names.rs a anotação do OData no nome de uma chave
   src/parameters_in_names.rs  onde começam os parâmetros de uma busca no nome de uma chave
+  src/scripts_without_spaces.rs  que escritas não separam as palavras com espaço
   src/value_pattern.rs        o subconjunto de expressões regulares das regras
   src/cpf.rs                  a conta dos dígitos verificadores
   src/findings.rs             as regras aplicadas a um payload
