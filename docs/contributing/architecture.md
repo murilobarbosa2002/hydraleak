@@ -91,7 +91,7 @@ biblioteca. Quem acrescenta um extrator ou a rede acrescenta a linha aqui no mes
 | Onde começam os parâmetros no nome de uma chave, como os argumentos de uma consulta do Apollo | `src/parameters_in_names.rs`: `before_the_parameters`. Quem decide com ele fica em `src/rules.rs`: `Rules::hold_text_of_the_screen`, `KeyReadings`, para as regras de nome, e `Rules::part_to_show`, para o caminho |
 | O que uma expressão regular do arquivo pode ter | `src/value_pattern.rs`: `ValuePattern::read` |
 | A conta do CPF | `src/cpf.rs` |
-| Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
+| Que valor conta numa regra que só olha o nome, que nome passa pelas regras de valor, quando um rótulo é calado ou o teto dos caminhos e o dos achados | `src/findings.rs`: `PageSearch`. Que chave guarda texto de tela é `Rules::hold_text_of_the_screen`, em `src/rules.rs` |
 | O que vale para todos os extratores e regras contra todas as páginas salvas | `tests/extractors.rs` |
 | Que lints a biblioteca não pode desligar | `src/lib.rs`: o `forbid` |
 | Que funções e tipos a biblioteca não pode usar | `clippy.toml`, na raiz do repositório |

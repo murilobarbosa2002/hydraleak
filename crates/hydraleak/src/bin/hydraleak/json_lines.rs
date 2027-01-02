@@ -100,6 +100,9 @@ pub enum Cause<'l> {
         texts: usize,
         failures: Vec<&'static str>,
     },
+    TooManyFindings {
+        framework: &'static str,
+    },
     BodyLost,
     BodyTooLarge,
     InvalidBase64,
@@ -195,6 +198,9 @@ impl<'l> Cause<'l> {
                 key_path: closed_texts.first.as_deref(),
                 texts: closed_texts.count,
                 failures: closed_texts.failures.iter().copied().map(id_of).collect(),
+            }],
+            Reason::TooManyFindings(framework) => vec![Self::TooManyFindings {
+                framework: framework.map_or(ID_OF_A_JSON, Framework::id),
             }],
             Reason::JsonNotRead(failure) => vec![Self::of_a_payload(failure, ID_OF_A_JSON, 1)],
             Reason::BodyLost => vec![Self::BodyLost],

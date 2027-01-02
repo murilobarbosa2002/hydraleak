@@ -15,6 +15,7 @@ pub const PATH_OF_THE_ROOT: &str = "";
 const MOST_BYTES_OF_NAMES_IN_A_PATH: usize = 10 * 1024;
 const MOST_BYTES_OF_PATHS_IN_A_PAGE: usize = 10 * 1024 * 1024;
 const MOST_TIMES_THE_SIZE_OF_THE_PAGE: usize = 10;
+const BYTES_OF_THE_PAGE_FOR_EACH_FINDING: usize = 2;
 const REDACTED_IN_BASE64: &str = "UkVEQUNURUQ=";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,6 +29,13 @@ pub enum OnTheScreen {
     Nothing,
     MessagesOfAForm,
     Everything,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FindingsKept {
+    #[default]
+    All,
+    OnlyTheFirst,
 }
 
 struct SeenStep {
@@ -72,6 +80,8 @@ pub struct PageSearch<'r> {
     path_bytes_left: usize,
     texts: TextOpener,
     closed_texts: ClosedTexts,
+    findings_left: usize,
+    findings_kept: FindingsKept,
 }
 
 impl<'r> PageSearch<'r> {
@@ -84,11 +94,17 @@ impl<'r> PageSearch<'r> {
             path_bytes_left: most_bytes.min(MOST_BYTES_OF_PATHS_IN_A_PAGE),
             texts: TextOpener::default(),
             closed_texts: ClosedTexts::default(),
+            findings_left: bytes_of_the_page / BYTES_OF_THE_PAGE_FOR_EACH_FINDING,
+            findings_kept: FindingsKept::All,
         }
     }
 
     pub fn take_the_closed_texts(&mut self) -> ClosedTexts {
         mem::take(&mut self.closed_texts)
+    }
+
+    pub fn take_the_findings_kept(&mut self) -> FindingsKept {
+        mem::take(&mut self.findings_kept)
     }
 
     pub(crate) fn rules(&self) -> &'r Rules {
@@ -130,6 +146,7 @@ impl<'r> PageSearch<'r> {
         }
         let mut seen_steps: Vec<SeenStep> = Vec::new();
         let root = in_the_root.json().unwrap_or(content);
+        let limit_before = (self.findings_left, self.findings_kept);
         let under_the_root = pick_from_places(root, &mut texts, |place| {
             seen_steps.truncate(place.depth() - 1);
             let around_the_place = seen_steps
@@ -154,7 +171,7 @@ impl<'r> PageSearch<'r> {
                     around_what_is_inside
                 },
             };
-            find_rules(rules, place, around)
+            self.keep_up_to_the_limit(|| find_rules(rules, place, around))
                 .into_iter()
                 .map(|(rule, found)| Finding {
                     rule,
@@ -164,6 +181,9 @@ impl<'r> PageSearch<'r> {
                 .collect::<Vec<_>>()
         });
         self.texts = texts;
+        if under_the_root.is_err() {
+            (self.findings_left, self.findings_kept) = limit_before;
+        }
         Ok(rules
             .each()
             .filter_map(|rule| match &rule.target {
@@ -181,6 +201,22 @@ impl<'r> PageSearch<'r> {
             })
             .chain(under_the_root?)
             .collect())
+    }
+
+    fn keep_up_to_the_limit<'p>(
+        &mut self,
+        find: impl FnOnce() -> Vec<(&'r Rule, Found<'p>)>,
+    ) -> Vec<(&'r Rule, Found<'p>)> {
+        if self.findings_kept == FindingsKept::OnlyTheFirst {
+            return Vec::new();
+        }
+        let mut found = find();
+        if found.len() > self.findings_left {
+            found.truncate(self.findings_left);
+            self.findings_kept = FindingsKept::OnlyTheFirst;
+        }
+        self.findings_left -= found.len();
+        found
     }
 
     fn note_a_closed_text(&mut self, failure: Unreadable, place: &Place, seen_steps: &[SeenStep]) {
@@ -2229,6 +2265,91 @@ rules:
         assert_eq!(closed.count, 1);
         assert!(closed.failures.into_iter().eq([Unreadable::TooLarge]));
         assert_eq!(search.take_the_closed_texts(), ClosedTexts::default());
+    }
+
+    #[test]
+    fn a_page_gives_up_to_one_finding_for_every_two_bytes() {
+        let rules = Rules::of_the_project().unwrap();
+        let content = json!({"a": [{"cpf": 2}, {"cpf pwd": 2}, {"cpf": 2}], "b": {"cpf": 2}});
+        for (bytes, found, kept) in [
+            (0, 0, FindingsKept::OnlyTheFirst),
+            (3, 1, FindingsKept::OnlyTheFirst),
+            (4, 2, FindingsKept::OnlyTheFirst),
+            (9, 4, FindingsKept::OnlyTheFirst),
+            (10, 5, FindingsKept::All),
+            (100, 5, FindingsKept::All),
+        ] {
+            let mut search = PageSearch::new((&rules).into(), bytes);
+            assert_eq!(search.find_in(&content, &[]).unwrap().len(), found);
+            assert_eq!(search.take_the_findings_kept(), kept, "{bytes}");
+            assert_eq!(search.take_the_findings_kept(), FindingsKept::All);
+        }
+    }
+
+    #[test]
+    fn the_findings_of_all_the_payloads_of_a_page_have_only_one_limit() {
+        let rules = Rules::of_the_project().unwrap();
+        let mut search = PageSearch::new((&rules).into(), 6);
+        let content = json!({"cpf": 2, "b": {"cpf": 2}});
+        for (found, kept) in [
+            (2, FindingsKept::All),
+            (1, FindingsKept::OnlyTheFirst),
+            (0, FindingsKept::OnlyTheFirst),
+        ] {
+            assert_eq!(search.find_in(&content, &[]).unwrap().len(), found);
+            assert_eq!(search.take_the_findings_kept(), kept);
+        }
+    }
+
+    #[test]
+    fn a_payload_that_was_refused_does_not_spend_the_limit_of_the_others() {
+        let rules = Rules::of_the_project().unwrap();
+        let too_deep = (0..127).fold(json!({"a": 2}), |inside, _| json!([inside]));
+        let refused = json!({"cpf": [2], "pwd": 2, "z": too_deep});
+        let content = json!({"cpf": 2, "pwd": 2});
+        let mut search = PageSearch::new((&rules).into(), 4);
+        assert_eq!(search.find_in(&content, &[]).unwrap().len(), 2);
+        for (bytes, kept) in [(2, FindingsKept::OnlyTheFirst), (4, FindingsKept::All)] {
+            let mut search = PageSearch::new((&rules).into(), bytes);
+            assert!(search.find_in(&refused, &[]).is_err());
+            assert_eq!(search.take_the_findings_kept(), FindingsKept::All);
+            assert_eq!(search.find_in(&content, &[]).unwrap().len(), bytes / 2);
+            assert_eq!(search.take_the_findings_kept(), kept);
+        }
+    }
+
+    #[test]
+    fn a_json_that_repeats_nothing_never_reaches_the_limit_of_findings() {
+        let of_every_name = "cpf pwd id_token otp_secret_key";
+        let of_every_shape = [
+            HASH,
+            JWT,
+            "529.982.247-25",
+            "a@b.exemplo",
+            "a://:b@c",
+            "pwd=a;b=",
+        ];
+        for item in [
+            json!({"cpf": 2}),
+            json!({"cpf pwd": 2}),
+            json!({of_every_name: 22}),
+            json!({of_every_name: of_every_shape}),
+            json!({"a@b.exemplo": 2}),
+            json!({";pwd=cpf": 2, ";PWD=cpf": 2, ";pwd=CPF": 2, ";Pwd=Cpf": 2}),
+            json!({"a": "{\"cpf\":2}"}),
+            json!({"a": "{\"a\":\"{\\\"cpf\\\":2}\"}"}),
+        ] {
+            let content = Value::from(vec![item; 300]);
+            let rules = Rules::of_the_project().unwrap();
+            let mut search = PageSearch::new((&rules).into(), content.to_string().len());
+            assert!(search.find_in(&content, &[]).unwrap().len() >= 300);
+            assert_eq!(
+                search.take_the_findings_kept(),
+                FindingsKept::All,
+                "{}",
+                content[0]
+            );
+        }
     }
 
     #[test]

@@ -180,8 +180,10 @@ nome](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-r
 e para [o
 endereço](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#a-página-que-só-traz-o-endereço-dos-dados)).
 Para um texto, a decisão está no
-[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto).
-O `--format wlbr` ainda não tem código.
+[ADR-0018](../adr/0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto),
+e para os achados que passam do teto, no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados). O `--format wlbr` ainda não
+tem código.
 
 O HTML pode não trazer todos os dados. Uma página de um framework que o programa lê, sem `</html>`, parece cortada, e o
 corte pode ter levado uma parte deles. No Inertia, a página deixa um dado para uma segunda requisição e só traz o nome
@@ -189,12 +191,14 @@ dele, ou diz o nome de um dado que falhou no servidor. No Next.js com `fallback:
 `pageProps` vazio. No Livewire, um componente com `lazy` ou `defer` não traz o que o `mount()` calcula nem os
 componentes filhos. No padrão do Nuxt 3.21 e 4.7, uma rota pré-renderizada, `isr` ou `swr` só traz o endereço dos dados,
 em `_payload.json` ([fontes](../framework-sources.md#nuxt)). Uma página de qualquer um deles também pode guardar, num
-texto, [um JSON que não foi lido](#um-json-guardado-num-texto). Nesses casos, o programa:
+texto, [um JSON que não foi lido](#um-json-guardado-num-texto). E uma lista do Nuxt, que escreve um dado uma vez e o
+cita em vários lugares, pode repetir os mesmos dados até passar de um achado para cada 2 bytes da página: os primeiros
+saem, e os outros, não. Nesses casos, o programa:
 
-- diz que a página foi "examinada em parte" e mostra o nome, o endereço, o caminho do texto ou que ela parece cortada.
-  No Next.js, o nome é sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço sai sem o que vem depois
-  do `?`, que pode levar um token. Se a página está num arquivo HAR, do endereço só sai [o que parece
-  rota](output.md#o-que-sai-de-um-endereço);
+- diz que a página foi "examinada em parte" e mostra o nome, o endereço, o caminho do texto, que ela parece cortada ou
+  que repete dados demais. No Next.js, o nome é sempre `pageProps`, e no Livewire, o do componente. No Nuxt, o endereço
+  sai sem o que vem depois do `?`, que pode levar um token. Se a página está num arquivo HAR, do endereço só sai [o que
+  parece rota](output.md#o-que-sai-de-um-endereço);
 - aplica as regras ao que veio no HTML;
 - sai com o código 1 se houver achado, e com 2 se não houver. Com `--format wlbr`, sai sempre com 2;
 - nunca busca o que faltou.
@@ -293,6 +297,9 @@ salva.
 
 **Numa página que parece cortada,** salve-a de novo, com o `curl --fail`, e confira o código dele. Se ela está inteira,
 e o site só não escreve o `</html>`, o que veio foi todo examinado, e o código continua 2 se não houver achado.
+
+**Numa página do Nuxt que repete dados demais,** o que falta pode ser o mesmo dado em outro lugar, ou um dado que só
+estava no fim. Conserte o que saiu e examine a página de novo. Se não é você quem conserta, leia o resto da lista à mão.
 
 **No Nuxt,** leia o `_payload.json` à mão, se a sua autorização inclui esse endereço. Salvo sozinho, ele não serve de
 entrada. Se a página tem uma query string, o arquivo pode depender dela: o endereço inteiro está no `data-src` da tag,

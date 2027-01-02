@@ -51,9 +51,9 @@ ainda não existe. Falar só com as URLs recebidas, uma por vez e com um limite 
 no ADR-0016. Não usar a rede com `--html` está no ADR-0017, e com `--har`, no ADR-0022. O resto desta seção é a proposta
 para ele, a confirmar na issue que o criar, menos o que já tem código: [o arquivo HAR](#um-arquivo-har), os limites do
 payload e dos JSON guardados em texto, a busca que não recomeça a cada tag, o nome conferido uma vez só, o escape do
-caminho da chave, a troca do nome que é um dado e o teto dos caminhos e o dos valores. Menos o arquivo HAR, eles ficam
-em `json_reader.rs`, `devalue.rs`, `json_in_text.rs`, `html_pieces.rs`, `places.rs`, `extraction.rs`, `findings.rs` e
-`found_value.rs`.
+caminho da chave, a troca do nome que é um dado e os tetos dos caminhos, dos valores e dos achados. Menos o arquivo HAR,
+eles ficam em `json_reader.rs`, `devalue.rs`, `json_in_text.rs`, `html_pieces.rs`, `places.rs`, `extraction.rs`,
+`findings.rs` e `found_value.rs`.
 
 ### Com quem ele fala
 
@@ -98,7 +98,8 @@ em `json_reader.rs`, `devalue.rs`, `json_in_text.rs`, `html_pieces.rs`, `places.
   a posição, como o `ClosingTags`, em `html_pieces.rs`, e um teste roda duas páginas dessas.
 - **Muitos achados não esgotam a memória.** O site escolhe o nome das chaves e quantos achados há. O caminho de um
   achado deixa de ser escrito quando os nomes nele passam de 10 KiB, ou quando os caminhos da página ou da resposta
-  chegam a 10 vezes o tamanho dela ou a 10 MiB. O achado sai mesmo assim
+  chegam a 10 vezes o tamanho dela ou a 10 MiB. O achado sai mesmo assim. E uma página ou uma resposta dá até um achado
+  para cada 2 bytes dela, em `findings.rs`: os outros não saem, e ela conta como examinada em parte
   ([ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados)).
 - **Os valores mostrados têm teto.** Com `--show-values`, cada um guarda até 8 KiB, e os de uma página ou de uma
   resposta somam até 10 vezes o tamanho dela, e no máximo 10 MiB, em `findings.rs` e `found_value.rs`. Numa página de
@@ -159,9 +160,12 @@ sites. Ele pode trazer também a senha e a sessão de quem gravou
   são 22 MiB, e 36 com os acentos. O dos valores conserta outro caso: um arquivo de 0,9 MiB com uma lista do Nuxt, que
   cita muitas vezes o mesmo texto, foi de 270 para 17 MiB com `--show-values`, e para 11 com o limite da própria lista.
 - **O `jsonl` ainda sai muito maior que o arquivo.** Cada achado é uma linha completa, com o nome do arquivo e o
-  endereço da resposta, e nenhum é cortado. O pior arquivo montado sem uma lista do Nuxt, de 1 MiB, escreveu 233 MiB.
-  Com ela, um de 11 KB escreveu 156 MiB, e isso é um [ponto fraco conhecido](#pontos-fracos-conhecidos). A memória não
-  cresce, mas o disco de quem guarda o resultado pode encher.
+  endereço da resposta. Em 2027-01-02, com um nome de arquivo de 6 letras, um JSON comum de 1 MiB feito para isso
+  escreveu 238 MiB, e uma página em que dois frameworks leem o mesmo script, 440. Com uma lista do Nuxt, um arquivo de
+  14 KB escrevia 141 MiB, e escreve 6 com o teto dos achados. O pior de 1 MiB escreve 571 MiB, e 604 com
+  `--show-values`. Um nome de arquivo muito longo e com letras fora do ASCII, que vai em toda linha, levou isso a 1,03
+  GiB. Isso é um [ponto fraco conhecido](#pontos-fracos-conhecidos). A memória não cresce, mas o disco de quem guarda o
+  resultado pode encher.
 
 O tempo e a memória residente do programa no `text`, medidos em 2026-12-30 com arquivos inventados, no Windows, com
 outros programas rodando na mesma máquina. No `jsonl`, a navegação comum levou 32 segundos:
@@ -210,10 +214,9 @@ Não os amplie, e diga no PR se uma mudança toca algum deles.
 - **As regras são heurísticas.** Uma regra só acha o nome de chave ou o formato de valor que alguém escreveu nela.
   Nenhum achado não prova que a página é segura, e a saída e a documentação não podem dizer que prova.
 - **Uma lista do Nuxt feita para gastar ainda prende o programa e enche o disco.** O tempo e o resultado crescem em
-  linha reta com o arquivo, mas muito mais do que com um JSON comum. Dos arquivos montados para isso, em 2027-01-01, o
-  que mais escreveu tem 11 KB e deu 156 MiB no `jsonl`, 14 mil vezes o tamanho dele. O que mais demorou tem 96 KB e
-  levou de 8 a 10 segundos. Por essa conta, que é uma projeção, 3 MiB de respostas como as do primeiro escreveriam mais
-  de 40 GiB, e um arquivo de 512 MiB como o segundo levaria mais de 12 horas.
+  linha reta com o arquivo, mas muito mais do que com um JSON comum. Dos arquivos montados para isso, em 2027-01-02, um
+  de 1 MiB escreveu 571 MiB no `jsonl`, e um de 106 KB levou 2,6 segundos. Por essa conta, que é uma projeção, um
+  arquivo de 512 MiB escreveria mais de 250 GiB ou levaria mais de três horas.
 - **Nada confere o que entra em `testdata/`.** Nenhuma ferramenta sabe se um HTML saiu de um app de `labs/` ou de um
   site real. Quem barra é a revisão ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - **Uma trava de rede só existe na biblioteca.** Que o programa fale só com as URLs recebidas depende de teste e de

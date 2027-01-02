@@ -429,6 +429,7 @@ fn describe_reason(reason: &Reason, source: &Source) -> String {
         Reason::JsonInTextNotRead(framework, closed_texts) => {
             describe_closed_texts(*framework, closed_texts)
         }
+        Reason::TooManyFindings(framework) => describe_too_many_findings(*framework),
         Reason::JsonNotRead(failure) => format!("o JSON não foi lido ({})", describe(*failure)),
         Reason::BodyLost => "o corpo se perdeu, e o arquivo mostra que havia um".to_owned(),
         Reason::BodyTooLarge => format!("o corpo passa de {LARGEST_PAGE_IN_MEBIBYTES} MiB"),
@@ -473,10 +474,21 @@ fn describe_failures(examined: &FrameworkInPage) -> String {
     )
 }
 
-fn describe_closed_texts(framework: Option<Framework>, closed_texts: &ClosedTexts) -> String {
-    let who = framework.map_or("a resposta".to_owned(), |framework| {
+fn describe_too_many_findings(framework: Option<Framework>) -> String {
+    format!(
+        "{} repete demais os mesmos dados, e só os primeiros achados saíram",
+        name_who_sent(framework)
+    )
+}
+
+fn name_who_sent(framework: Option<Framework>) -> String {
+    framework.map_or("a resposta".to_owned(), |framework| {
         format!("o {}", framework.name())
-    });
+    })
+}
+
+fn describe_closed_texts(framework: Option<Framework>, closed_texts: &ClosedTexts) -> String {
+    let who = name_who_sent(framework);
     let others = match closed_texts.count - 1 {
         0 => String::new(),
         others => format!(" e em mais {}", count(others, "texto", "textos")),
@@ -545,7 +557,7 @@ mod tests {
 
     use hydraleak::examination::EndOfThePage;
     use hydraleak::extraction::LeftOut;
-    use hydraleak::findings::PageSearch;
+    use hydraleak::findings::{FindingsKept, PageSearch};
     use serde_json::json;
 
     use super::*;
@@ -561,6 +573,7 @@ mod tests {
                 payloads: vec![found],
                 left_out: LeftOut::default(),
                 closed_texts: ClosedTexts::default(),
+                findings_kept: FindingsKept::All,
             }],
             unread: Vec::new(),
             end: EndOfThePage::Found,
@@ -579,5 +592,16 @@ mod tests {
             "medium  email-value          Inertia  a.html  (raiz)\n"
         );
         assert!(write_a_finding_at_the_root(OutputFormat::Jsonl).contains(r#""key_path":"""#));
+    }
+
+    #[test]
+    fn the_message_of_too_many_findings_says_what_repeats_the_data() {
+        assert_eq!(
+            [None, Some(Framework::Nuxt)].map(describe_too_many_findings),
+            [
+                "a resposta repete demais os mesmos dados, e só os primeiros achados saíram",
+                "o Nuxt repete demais os mesmos dados, e só os primeiros achados saíram",
+            ]
+        );
     }
 }
