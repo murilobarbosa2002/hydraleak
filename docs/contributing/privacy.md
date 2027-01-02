@@ -23,8 +23,8 @@ request, commit, captura de tela e gravação do terminal.
 - **Do endereço de uma resposta gravada, só saem o host e o que parece rota,** no `text`, no `jsonl` e nas mensagens. O
   resto vira `…`, como um CPF, um e-mail, um UUID ou o token de uma troca de senha, e o que vem depois do `?` nem
   aparece. Ainda sai o dado que parece uma palavra: um nome, como em `/usuarios/ana.exemplo`, `/usuarios/ana90` ou no
-  subdomínio, um assunto, como em `/exames/hiv`, um token só de letras que nenhuma regra conhece e um pedaço da senha de
-  uma URL codificada, como `postgres%3A//`, ou de um `jdbc:sqlserver` ([os
+  subdomínio, um assunto, como em `/exames/hiv`, um token só de letras que nenhuma regra conhece e um pedaço de uma
+  senha numa forma que o programa não conhece, como `sqlserver://banco;password=` ([os
   casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências))
   ([ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
 - **O HTML de uma página examinada é pior que o achado:** ele traz todos os valores, inclusive os que nenhuma regra

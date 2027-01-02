@@ -277,7 +277,8 @@ barras, nos dois lugares. O porquê está no
 [ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).
 
 **O que ainda aparece:** um pedaço de uma senha com `?` ou `#` que, antes dele, tem um `@`, começa por uma barra ou
-parece uma porta, e a senha de uma URL codificada ou de outra forma, como a do Oracle ([os
+parece uma porta, e, até o [conserto
+seguinte](#a-senha-de-uma-url-codificada-ou-de-um-jdbc-aparecia-no-endereço), a de uma URL codificada ou de um `jdbc:` ([os
 casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)).
 
 ### Verificação
@@ -334,3 +335,55 @@ seguinte](extractors.md#uma-lista-pequena-do-nuxt-prendia-o-programa-e-enchia-o-
 `a_small_answer_that_cites_a_long_value_many_times_shows_it_a_few_times`, em `crates/hydraleak/tests/values.rs`, e os
 testes do teto em `findings.rs`, `examination.rs` e `response.rs` falham sem o conserto. O que nada confere: com que
 frequência uma página de verdade passa de 10 vezes o tamanho dela.
+
+## A senha de uma URL codificada ou de um `jdbc:` aparecia no endereço
+
+- **Data:** 2027-01-01
+- **Severidade:** média
+- **Commit:** `94ff4aa8`
+- **Versão:** ainda não lançada
+
+### O que aconteceu
+
+Com uma URL codificada dentro do caminho de outra, como `postgres%3A//loja%3Aficticia/bem/forte%40banco.exemplo/loja`,
+um pedaço da senha aparecia no endereço da resposta, com o `--har`, se ela tinha duas barras. Um `jdbc:oracle:thin:` ou
+um `jdbc:sqlserver:` mostrava um pedaço com uma barra só. Com o `--html`, a senha podia sair inteira no endereço dos
+dados que faltam. Ia para o `text`, o `jsonl` e as mensagens, também sem o `--show-values`.
+
+### Causa raiz
+
+O programa só reconhecia a senha entre um `esquema://` e um `@`, escritos assim. Codificados, os sinais não eram vistos.
+No Oracle, a senha vem depois de uma barra, e no SQL Server, num parâmetro, sem nenhum `@`.
+
+### Como foi encontrado
+
+Na revisão do conserto da [senha de uma URL dentro do
+caminho](#a-senha-de-uma-url-dentro-do-caminho-aparecia-no-endereço), na issue #125, com URLs inventadas. Ficou escrito
+como limite e virou a issue #128.
+
+**O que a revisão mostrou:** o primeiro conserto ainda mostrava `jdbc:mysql://…/loja` quando a senha estava na forma
+`usuario:senha@`. Um pedaço dela continuava a aparecer com os parênteses do MySQL e com uma URL com porta antes do
+`jdbc:`, e a regra não via nomes como `jdbc:p6spy:`. Por isso a exceção saiu.
+
+### Impacto
+
+Nenhum conhecido. A `0.1.0` e a `0.1.0-rc.1`, publicadas, têm o defeito: quem passar adiante um resultado delas pode
+passar junto uma senha que estava num endereço, no todo ou em parte. Não se sabe com que frequência uma aplicação põe um
+endereço desses no caminho de outro.
+
+### Correção
+
+`hide_the_passwords`, em `address.rs`, reconhece os sinais também codificados, e de um `jdbc:` só deixa o começo. O
+porquê está no
+[ADR-0022](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai), e o que
+ainda aparece, nas
+[consequências](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências).
+
+### Verificação
+
+`the_password_of_an_encoded_url_inside_the_path_never_is_shown`, `only_the_start_of_a_jdbc_url_is_shown` e
+`nothing_after_the_start_of_a_jdbc_url_leaves_the_address`, em `crates/hydraleak/src/address.rs`,
+`the_password_of_an_encoded_or_a_jdbc_url_in_an_address_never_comes_out`, em `crates/hydraleak/tests/navigations.rs`, e
+`no_password_of_an_encoded_or_a_jdbc_url_in_the_address_of_the_data_comes_out`, em
+`crates/hydraleak/tests/saved_pages.rs`, falham sem o conserto. O que nada confere: um endereço desses gravado por um
+navegador numa aplicação de verdade.

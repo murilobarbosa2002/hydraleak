@@ -6,7 +6,7 @@ Aceito (2026-12-30). Emendado (2026-12-31): um JSON guardado num texto é aberto
 examinada em parte. No mesmo dia: um endereço usado como nome de chave sai sem o que vem depois do `?`. Depois, no mesmo
 dia: um formato sem leitor é reconhecido também pela forma do corpo. Por fim, no mesmo dia: a chave de um provedor some
 do endereço, mesmo só com letras. Emendado (2027-01-01): a senha de uma URL dentro do caminho some antes de ele ser
-separado nas barras.
+separado nas barras. No mesmo dia: isso vale também numa URL codificada, e de um endereço `jdbc:` só sai o começo.
 
 ## Contexto
 
@@ -94,6 +94,26 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   1 a 5 algarismos, ou nada depois do `:`, como em `root:/planilha.xlsx:/content`, a forma do [Microsoft
   Graph](https://learn.microsoft.com/en-us/graph/onedrive-addressing-driveitems). O outro caminho era esconder só o
   pedaço com o `:`, e o meio da senha continuaria a aparecer.
+- **Uma URL codificada segue a mesma regra:** o `:`, a `/` e o `@` contam também como `%3A`, `%2F` e `%40`. O
+  [`quote`](https://docs.python.org/3/library/urllib.parse.html#urllib.parse.quote) do Python codifica o `:` e o `@` e
+  deixa a `/`, e o
+  [`encodeURIComponent`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent)
+  do JavaScript codifica os três. O que sobra do endereço não é decodificado, e com o `--har` cada pedaço ainda passa
+  pela regra da rota: `postgres%3A` vira `…`. Se a senha está no meio de um pedaço, porque a `/` também está codificada,
+  o pedaço inteiro vira `…`, e o que está em volta dela não aparece. Isso só vale se o próprio `esquema:/` está
+  codificado. Numa URL escrita sem codificar, o `%40` de uma rota como `/clientes/ana%40loja.exemplo` é o de um e-mail,
+  e não o fim de uma senha.
+- **De um endereço `jdbc:`, só sai o começo, como `jdbc:oracle:…`,** e some tudo o que vem depois. Cada banco põe a
+  senha num lugar: depois de uma barra, no
+  [Oracle](https://docs.oracle.com/en/database/oracle/oracle-database/19/jjdbc/data-sources-and-URLs.html), num
+  parâmetro, no [SQL Server](https://learn.microsoft.com/en-us/sql/connect/jdbc/building-the-connection-url) e no
+  [H2](https://h2database.com/html/features.html#database_url), ou entre parênteses, no
+  [MySQL](https://dev.mysql.com/doc/connector-j/en/connector-j-reference-jdbc-url-format.html). Se o nome do banco não
+  parece uma rota, como o `p6spy`, sai só `jdbc:…`. Conta como `jdbc:` um `jdbc` que não é o fim de outro nome, com um
+  segundo `:` antes da primeira barra. Assim, `com.oracle.database.jdbc:ojdbc11:23.3.0`, o nome de uma biblioteca, e
+  `/docs/jdbc:drivers` não contam. O outro caminho era mostrar também o que vem depois do servidor, como em
+  `jdbc:mysql://…/loja`, se a senha está na forma `usuario:senha@`. Ele mostrava um pedaço da senha com os parênteses do
+  MySQL e com uma URL com porta antes do `jdbc:`. As fontes desta regra e da anterior foram consultadas em 2027-01-01.
 - **O host sai,** porque quem testa precisa saber de que sistema é a resposta. Viram `…` os pedaços de um número com 7
   algarismos ou mais, também com ponto ou hífen no meio, um UUID, um pedaço com a forma inteira de uma dessas regras e
   um com mais de 40 letras.
@@ -131,15 +151,22 @@ uma navegação gravada. O payload de hidratação continua sendo o que ela lê 
   uma lista de servidores, como a do MongoDB. Numa URL com porta e um `@` adiante, como
   `https://loja.exemplo:8443/v1/@escopo/pacote`, some do servidor ao `@escopo`, também se ela é o endereço dos dados da
   própria página. De 73.467 rotas de contratos públicos de API, em 2027-01-01, nenhuma tem um `:/`, e 33 têm um `@`: só
-  elas mudam, e só dentro de uma URL com porta.
+  elas mudam, e só dentro de uma URL com porta, codificada ou não. Numa URL codificada com uma porta e um `%3F`, some
+  também o que vem depois dela no endereço.
+- **Somem o servidor, o nome do banco e o resto do endereço depois de um `jdbc:`,** mesmo sem senha, como em
+  `jdbc:postgresql://banco.exemplo:5432/loja`. Some também o resto depois de um nome como `app:jdbc:pool:size`, que não
+  é um endereço.
 - **A forma que passa de um pedaço ainda sai:** um JWT curto no host, partido pelos pontos.
 - **Um pedaço da senha de uma URL dentro do caminho ainda pode sair** se ela tem um `?` ou um `#` e, antes dele, um `@`,
   uma barra logo no começo ou um começo que parece uma porta, como em `12345/forte?1`. De 40 mil senhas sorteadas com
   `?`, `#` e outros sinais, em 2027-01-01, 30 mostraram 4 sinais seguidos ou mais. De 40 mil só com letras, algarismos,
-  `/`, `+` e `=`, nenhuma. A regra só conhece `esquema://usuario:senha@servidor` sem codificar: não conhece
-  `postgres%3A//`, o `jdbc:oracle:thin:loja/senha@` do Oracle, uma senha num parâmetro, como no `jdbc:sqlserver`, um
-  usuário com uma barra, como em `ldap://LOJA/ana:senha@`, nem um token sem `:`. Também não olha o endereço da própria
-  resposta, em que um navegador não grava uma senha com barra. Nesses casos, cada pedaço segue a regra da rota.
+  `/`, `+` e `=`, nenhuma. De 112 mil em quatorze formas, as codificadas, as do `jdbc:` e a comum, no mesmo dia,
+  nenhuma: cada forma deu sempre o mesmo endereço. Nas formas sem codificar, esse sorteio não tinha `?` nem `#`. A regra
+  só conhece `esquema://usuario:senha@servidor` e o `jdbc:`. Não conhece uma URL codificada duas vezes, como
+  `postgres%253A//`, nem uma codificada só em parte, como `postgres://loja%3Asenha`, uma senha num parâmetro fora do
+  `jdbc:`, como em `sqlserver://banco;password=senha`, um usuário com uma barra, como em `ldap://LOJA/ana:senha@`, um
+  token sem `:`, nem uma senha que tem um `jdbc:` dentro dela. Também não olha o endereço da própria resposta, em que um
+  navegador não grava uma senha com barra. Nesses casos, cada pedaço segue a regra da rota.
 - **Duas linhas do `text` podem esconder uma diferença:** um item da lista que é o único com senha aparece como um lugar
   a menos na conta. O `jsonl` mostra todos.
 - **Uma linha `page` do `jsonl` passa a ser também uma resposta,** e o `framework` ganha um valor que não é framework.

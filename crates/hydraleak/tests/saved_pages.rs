@@ -918,6 +918,53 @@ fn no_password_of_a_url_in_the_address_of_the_data_comes_out_in_any_format() {
 }
 
 #[test]
+fn no_password_of_an_encoded_or_a_jdbc_url_in_the_address_of_the_data_comes_out() {
+    for (url, shown) in [
+        (
+            "/p/postgres%3A//loja%3Aficticia/bem/forte%40banco.exemplo/loja",
+            "/p/postgres%3A//…/loja/_payload.json",
+        ),
+        (
+            "/p/postgres%3A%2F%2Floja%3Aficticia%2Fforte%40banco.exemplo%2Floja",
+            "/p/…/_payload.json",
+        ),
+        (
+            "/p/jdbc:oracle:thin:loja/ficticia@//banco.exemplo:1521/loja",
+            "/p/jdbc:oracle:…",
+        ),
+        (
+            "/p/jdbc:sqlserver://banco.exemplo;user=loja;password=fic/ticia",
+            "/p/jdbc:sqlserver:…",
+        ),
+        (
+            "https://cdn.exemplo:8443/p/jdbc:sqlserver://banco.exemplo;password=fic@ticia/forte",
+            "https://cdn.exemplo:8443/p/jdbc:sqlserver:…",
+        ),
+        (
+            "/p/token%3Dficticia%26url%3Dpostgres%3A%2F%2Floja%3Ax%40banco.exemplo%2Floja",
+            "/p/…/_payload.json",
+        ),
+    ] {
+        let page = format!(
+            r#"<script id="__NUXT_DATA__" type="application/json" data-src="{url}/_payload.json">[{{"path":1}},"/a"]</script></html>"#
+        );
+        let folder = folder_with(
+            "encoded-password-in-an-address",
+            &[("a.html", page.as_bytes())],
+        );
+        let text = examine(&folder, &["a.html"]);
+        assert_eq!(
+            text.messages,
+            format!("examinada em parte: a.html: o Nuxt busca depois: {shown}\n")
+        );
+        let jsonl = examine_as_json_lines(&folder, &["a.html"]);
+        for output in [&text.results, &jsonl.results, &jsonl.messages] {
+            assert!(!output.contains("ticia"), "{output}");
+        }
+    }
+}
+
+#[test]
 fn a_page_with_data_only_in_the_names_of_the_keys_is_never_a_clean_page() {
     let folder = folder_with(
         "only-in-names",

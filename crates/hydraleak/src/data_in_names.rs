@@ -53,7 +53,7 @@ pub fn decode_percents(name: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&decoded).into_owned())
 }
 
-fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
+pub(crate) fn read_hexadecimal(high: u8, low: u8) -> Option<u8> {
     let digit = |byte: u8| char::from(byte).to_digit(16);
     u8::try_from(digit(high)? * 16 + digit(low)?).ok()
 }

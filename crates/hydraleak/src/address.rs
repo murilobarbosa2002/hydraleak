@@ -1,4 +1,6 @@
-use crate::data_in_names::{START_OF_AN_IPV6, has_a_uuid, has_an_identifier, looks_like_data};
+use crate::data_in_names::{
+    START_OF_AN_IPV6, has_a_uuid, has_an_identifier, looks_like_data, read_hexadecimal,
+};
 use crate::extraction::HIDDEN_NAME;
 use crate::rules::Rules;
 
@@ -14,8 +16,16 @@ const MOST_DIGITS_OF_A_PORT: usize = 5;
 const MOST_BYTES_SHOWN: usize = 300;
 const LONGEST_METHOD: usize = 20;
 const DIGIT_OF_A_LONG_NUMBER: &str = "#";
-const SHORTEST_END_OF_A_SCHEME: &str = ":/";
 const STAGES_OF_A_VERSION: [&str; 3] = ["alpha", "beta", "rc"];
+const SCHEME_OF_JAVA: &str = "jdbc";
+const SIGNS_INSIDE_A_NAME: [char; 3] = ['-', '_', '.'];
+const LENGTH_OF_AN_ENCODED_SIGN: usize = 3;
+
+#[derive(Clone, Copy)]
+enum Spelling {
+    AsItIs,
+    MaybeEncoded,
+}
 
 pub(crate) fn is_an_address(name: &str) -> bool {
     STARTS_OF_AN_ADDRESS
@@ -25,19 +35,43 @@ pub(crate) fn is_an_address(name: &str) -> bool {
 
 #[must_use]
 pub(crate) fn hide_the_passwords(address: &str) -> String {
-    let last_at = address.rfind('@');
+    let shown = match start_of_a_jdbc_url(address) {
+        Some(start) => [&hide_the_users_with_a_password(start), HIDDEN_NAME].concat(),
+        None => hide_the_users_with_a_password(address),
+    };
+    if shown == address {
+        return shown;
+    }
+    let pieces: Vec<_> = shown.split('/').map(hide_around_what_is_hidden).collect();
+    pieces.join("/")
+}
+
+fn hide_around_what_is_hidden(piece: &str) -> &str {
+    if piece.contains(HIDDEN_NAME) && !starts_as_a_jdbc_url(piece) {
+        HIDDEN_NAME
+    } else {
+        piece
+    }
+}
+
+fn hide_the_users_with_a_password(address: &str) -> String {
+    let server_as_it_is = after_the_last(address, '@', Spelling::AsItIs);
+    let server_maybe_encoded = after_the_last(address, '@', Spelling::MaybeEncoded);
     let mut shown = String::with_capacity(address.len());
     let mut rest = address;
-    while let Some(scheme) = rest.find(SHORTEST_END_OF_A_SCHEME) {
-        let inside = rest[scheme + SHORTEST_END_OF_A_SCHEME.len()..].trim_start_matches('/');
+    while let Some((after_the_colon, spelling)) = after_a_scheme(rest) {
+        let inside = without_slashes(after_the_colon, spelling);
         shown.push_str(&rest[..rest.len() - inside.len()]);
-        let start = address.len() - inside.len();
-        let end_of_the_password = last_at.filter(|at| *at >= start);
-        let has_a_password = after_the_user(inside)
-            .is_some_and(|after| end_of_the_password.is_some() || may_be_a_password(after));
+        let server = match spelling {
+            Spelling::AsItIs => server_as_it_is,
+            Spelling::MaybeEncoded => server_maybe_encoded,
+        }
+        .filter(|server| server.len() < inside.len());
+        let has_a_password = after_the_user(inside, spelling)
+            .is_some_and(|after| server.is_some() || may_be_a_password(after));
         rest = if has_a_password {
             shown.push_str(HIDDEN_NAME);
-            end_of_the_password.map_or("", |at| after_the_server(&address[at + 1..]))
+            server.map_or("", |server| after_the_server(server, spelling))
         } else {
             inside
         };
@@ -78,20 +112,112 @@ pub fn show_method(method: &str) -> &str {
     if is_a_method { method } else { HIDDEN_NAME }
 }
 
-fn after_the_user(url: &str) -> Option<&str> {
-    let piece = url.split('/').next().unwrap_or_default();
-    if piece.starts_with(START_OF_AN_IPV6) {
+fn start_of_a_jdbc_url(address: &str) -> Option<&str> {
+    address.char_indices().find_map(|(at, _)| {
+        let after = after_the_scheme_of_java(&address[at..])?;
+        let (database, rest) = split_at_a_sign(after, ':', Spelling::MaybeEncoded)?;
+        let has_a_slash = split_at_a_sign(database, '/', Spelling::MaybeEncoded).is_some();
+        if has_a_slash || ends_inside_a_name(&address[..at]) {
+            return None;
+        }
+        let hidden = if looks_like_a_route(database) {
+            rest
+        } else {
+            after
+        };
+        Some(&address[..address.len() - hidden.len()])
+    })
+}
+
+fn starts_as_a_jdbc_url(piece: &str) -> bool {
+    after_the_scheme_of_java(piece).is_some()
+}
+
+fn after_the_scheme_of_java(text: &str) -> Option<&str> {
+    let (scheme, after) = text.split_at_checked(SCHEME_OF_JAVA.len())?;
+    if !scheme.eq_ignore_ascii_case(SCHEME_OF_JAVA) {
         return None;
     }
-    piece.split_once(':').map(|(_, after)| after)
+    strip_a_sign(after, ':', Spelling::MaybeEncoded)
+}
+
+fn ends_inside_a_name(text: &str) -> bool {
+    let ends_with_an_encoded_sign = text
+        .len()
+        .checked_sub(LENGTH_OF_AN_ENCODED_SIGN)
+        .and_then(|start| text.get(start..))
+        .is_some_and(|end| decode_a_sign(end).is_some());
+    !ends_with_an_encoded_sign
+        && text
+            .ends_with(|sign: char| sign.is_alphanumeric() || SIGNS_INSIDE_A_NAME.contains(&sign))
+}
+
+fn after_a_scheme(text: &str) -> Option<(&str, Spelling)> {
+    text.char_indices().find_map(|(at, _)| {
+        let after = strip_a_sign(&text[at..], ':', Spelling::MaybeEncoded)?;
+        strip_a_sign(after, '/', Spelling::MaybeEncoded)?;
+        let spelling = if text[at..].starts_with(":/") {
+            Spelling::AsItIs
+        } else {
+            Spelling::MaybeEncoded
+        };
+        Some((after, spelling))
+    })
+}
+
+fn strip_a_sign(text: &str, sign: char, spelling: Spelling) -> Option<&str> {
+    text.strip_prefix(sign).or_else(|| match spelling {
+        Spelling::AsItIs => None,
+        Spelling::MaybeEncoded => strip_an_encoded_sign(text, sign),
+    })
+}
+
+fn strip_an_encoded_sign(text: &str, sign: char) -> Option<&str> {
+    (decode_a_sign(text) == Some(sign)).then(|| &text[LENGTH_OF_AN_ENCODED_SIGN..])
+}
+
+fn decode_a_sign(text: &str) -> Option<char> {
+    match text.as_bytes() {
+        [b'%', high, low, ..] => read_hexadecimal(*high, *low).map(char::from),
+        _ => None,
+    }
+}
+
+fn split_at_a_sign(text: &str, sign: char, spelling: Spelling) -> Option<(&str, &str)> {
+    text.char_indices().find_map(|(at, _)| {
+        let after = strip_a_sign(&text[at..], sign, spelling)?;
+        Some((&text[..at], after))
+    })
+}
+
+fn after_the_last(text: &str, sign: char, spelling: Spelling) -> Option<&str> {
+    text.char_indices()
+        .rev()
+        .find_map(|(at, _)| strip_a_sign(&text[at..], sign, spelling))
+}
+
+fn without_slashes(text: &str, spelling: Spelling) -> &str {
+    let mut rest = text;
+    while let Some(after) = strip_a_sign(rest, '/', spelling) {
+        rest = after;
+    }
+    rest
+}
+
+fn after_the_user(url: &str, spelling: Spelling) -> Option<&str> {
+    let piece = split_at_a_sign(url, '/', spelling).map_or(url, |(piece, _)| piece);
+    if strip_a_sign(piece, START_OF_AN_IPV6, spelling).is_some() {
+        return None;
+    }
+    split_at_a_sign(piece, ':', spelling).map(|(_, after)| after)
 }
 
 fn may_be_a_password(text: &str) -> bool {
     !text.is_empty() && !is_a_port(text)
 }
 
-fn after_the_server(url: &str) -> &str {
-    if after_the_user(url).is_some_and(may_be_a_password) {
+fn after_the_server(url: &str, spelling: Spelling) -> &str {
+    if after_the_user(url, spelling).is_some_and(may_be_a_password) {
         return "";
     }
     &url[url.find('/').unwrap_or(url.len())..]
@@ -180,11 +306,21 @@ fn show_path(path: &str, start: String, rules: &Rules) -> String {
             break;
         }
         let name = part.split(';').next().unwrap_or_default();
-        let is_shown =
-            looks_like_a_route(name) && !looks_like_data(name) && !rules.know_a_shape_inside(name);
+        let route = without_the_hidden_end_of_a_jdbc_url(name);
+        let is_shown = looks_like_a_route(route)
+            && !looks_like_data(route)
+            && !rules.know_a_shape_inside(route);
         shown.push_str(if is_shown { name } else { HIDDEN_NAME });
     }
     shown
+}
+
+fn without_the_hidden_end_of_a_jdbc_url(name: &str) -> &str {
+    if starts_as_a_jdbc_url(name) {
+        name.strip_suffix(HIDDEN_NAME).unwrap_or(name)
+    } else {
+        name
+    }
 }
 
 fn looks_like_a_route(name: &str) -> bool {
@@ -514,8 +650,8 @@ mod tests {
                 "redis://…/fila",
             ),
             (
-                "https://outro.exemplo/y/jdbc:mysql://loja:ficticia/forte@banco.exemplo/loja",
-                "https://outro.exemplo/y/jdbc:mysql://…/loja",
+                "https://outro.exemplo/y/mysql://loja:ficticia/forte@banco.exemplo/loja",
+                "https://outro.exemplo/y/mysql://…/loja",
             ),
             (
                 "postgres://loja:ficticia/a@b.exemplo/redis://:ficticia/b@c.exemplo/fila",
@@ -524,6 +660,10 @@ mod tests {
             (
                 "postgres://loja:12345/bem/forte@banco.exemplo/loja",
                 "postgres://…/loja",
+            ),
+            (
+                "ldap://LOJA%2Fana:ficticia/forte@banco.exemplo/loja",
+                "ldap://…/loja",
             ),
             (
                 "postgres://loja:fic@ticia/bem/forte@banco.exemplo/loja",
@@ -587,6 +727,238 @@ mod tests {
                 format!("https://proxy.exemplo/x/{shown}"),
                 "{url}"
             );
+        }
+    }
+
+    #[test]
+    fn the_password_of_an_encoded_url_inside_the_path_never_is_shown() {
+        for (inside, hidden, shown) in [
+            (
+                "postgres%3A//loja%3Aficticia/bem/forte%40banco.exemplo/loja",
+                "postgres%3A//…/loja",
+                "…//…/loja",
+            ),
+            (
+                "postgres%3a//loja%3aficticia/bem/forte%40banco.exemplo%3a5432/loja",
+                "postgres%3a//…/loja",
+                "…//…/loja",
+            ),
+            (
+                "postgres%3A//loja%3Aficticia/bem/forte",
+                "postgres%3A//…",
+                "…//…",
+            ),
+            (
+                "postgres%3A//loja:ficticia/bem/forte@banco.exemplo/loja",
+                "postgres%3A//…/loja",
+                "…//…/loja",
+            ),
+            (
+                "postgres:%2F%2Floja:ficticia%2Fbem/forte@banco.exemplo%2Floja/x",
+                "…/x",
+                "…/x",
+            ),
+            (
+                "postgres%3A%2F%2Floja%3Aficticia%2Fforte%40banco.exemplo%2Floja",
+                "…",
+                "…",
+            ),
+            (
+                "redis%3A//%3Aficticia/bem/forte%40cache.exemplo/fila",
+                "redis%3A//…/fila",
+                "…//…/fila",
+            ),
+            (
+                "smtp%3A//ana%40loja.exemplo%3Aficticia/bem/forte%3Fa%40smtp.exemplo%3A587/fila",
+                "smtp%3A//…/fila",
+                "…//…/fila",
+            ),
+            (
+                "postgres%3A//loja%3A12345/bem/forte%40banco.exemplo/loja",
+                "postgres%3A//…/loja",
+                "…//…/loja",
+            ),
+        ] {
+            for site in ["https://proxy.exemplo", ""] {
+                let url = format!("{site}/x/{inside}");
+                assert_eq!(hide_the_passwords(&url), format!("{site}/x/{hidden}"));
+                assert_eq!(show(&url), format!("{site}/x/{shown}"), "{url}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_the_start_of_a_jdbc_url_is_shown() {
+        for (inside, shown) in [
+            (
+                "jdbc:oracle:thin:loja/ficticia@//banco.exemplo:1521/loja",
+                "jdbc:oracle:…",
+            ),
+            (
+                "jdbc:oracle:thin:loja/ficticia/forte@banco.exemplo:1521:XE",
+                "jdbc:oracle:…",
+            ),
+            (
+                "jdbc:oracle:thin:loja/fic:/a:b/forte@//banco.exemplo:1521/loja",
+                "jdbc:oracle:…",
+            ),
+            (
+                "jdbc:oracle:thin:/…/ficticia/forte@//banco.exemplo:1521/loja",
+                "jdbc:oracle:…",
+            ),
+            ("JDBC:Oracle:thin:loja/ficticia@banco", "JDBC:Oracle:…"),
+            (
+                "jdbc:sqlserver://banco.exemplo;user=loja;password=fic/ticia",
+                "jdbc:sqlserver:…",
+            ),
+            (
+                "jdbc:sqlserver://banco.exemplo:1433;password=fic/tic@ia/forte",
+                "jdbc:sqlserver:…",
+            ),
+            (
+                "jdbc:db2://banco.exemplo:50000/loja:password=fic@ticia/bem/forte",
+                "jdbc:db2:…",
+            ),
+            (
+                "jdbc:h2:file:~/loja;USER=sa;PASSWORD=fic/ticia",
+                "jdbc:h2:…",
+            ),
+            (
+                "jdbc:mysql://loja:ficticia/forte@banco.exemplo/loja",
+                "jdbc:mysql:…",
+            ),
+            (
+                "jdbc:mysql://a.exemplo:3306,(host=b.exemplo,password=fic@tic/bem/forte)/loja",
+                "jdbc:mysql:…",
+            ),
+            (
+                "jdbc:mysql+srv://(host=banco.exemplo,password=fic/bem/forte)/loja",
+                "jdbc:…",
+            ),
+            (
+                "jdbc:p6spy:oracle:thin:loja/ficticia/forte@banco.exemplo:1521:XE",
+                "jdbc:…",
+            ),
+            (
+                "jdbc:postgresql://banco.exemplo:5432/loja",
+                "jdbc:postgresql:…",
+            ),
+            (
+                "https://api.exemplo:8443/v1/jdbc:sqlserver://banco.exemplo;password=fic@ticia/forte",
+                "https://…/v1/jdbc:sqlserver:…",
+            ),
+            (
+                "postgres://loja:ficticia/forte@c.exemplo/fila/jdbc:sqlserver://banco.exemplo;password=fic@ticia/forte",
+                "postgres://…/fila/jdbc:sqlserver:…",
+            ),
+            ("loja:ficticia:jdbc:oracle:thin:@banco.exemplo:1521:XE", "…"),
+            ("url=jdbc:oracle:thin:loja/ficticia/forte@banco", "…"),
+            (
+                "jdbc%3Aoracle%3Athin%3Aloja/ficticia/forte%40//banco.exemplo%3A1521/loja",
+                "…",
+            ),
+            (
+                "https%3A//api.exemplo%3A8443/v1/jdbc%3Asqlserver%3A//banco%3Bpassword%3Dfic%40ticia/forte",
+                "…//…/v1/…",
+            ),
+            (
+                "https%3A%2F%2Fapi.exemplo%2Fjdbc%3Ah2%3Amem%3Aa%3BPASSWORD%3Dfic/ticia/forte",
+                "…",
+            ),
+        ] {
+            for site in ["https://proxy.exemplo", ""] {
+                let url = format!("{site}/x/{inside}");
+                assert_eq!(show(&url), format!("{site}/x/{shown}"), "{url}");
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_after_the_start_of_a_jdbc_url_leaves_the_address() {
+        for (inside, hidden) in [
+            (
+                "jdbc:oracle:thin:loja/ficticia@//banco.exemplo:1521/loja",
+                "jdbc:oracle:…",
+            ),
+            (
+                "jdbc:p6spy:h2:tcp://banco.exemplo/loja;PASSWORD=ficticia",
+                "jdbc:…",
+            ),
+            (
+                "https://api.exemplo:8443/v1/jdbc:sqlserver://banco.exemplo;password=fic@ticia/forte",
+                "https://api.exemplo:8443/v1/jdbc:sqlserver:…",
+            ),
+            ("url=jdbc:oracle:thin:loja/ficticia@banco", "…"),
+            (
+                "jdbc%3Aoracle%3Athin%3Aloja/ficticia%40banco",
+                "jdbc%3Aoracle%3A…",
+            ),
+            ("a%2Fjdbc%3ah2%3amem%3aa%3BPASSWORD%3Dficticia", "…"),
+            (
+                "token=ficticio&url=jdbc:mysql://ana@banco.exemplo/loja",
+                "…",
+            ),
+        ] {
+            assert_eq!(
+                hide_the_passwords(&format!("/x/{inside}")),
+                format!("/x/{hidden}")
+            );
+        }
+    }
+
+    #[test]
+    fn an_encoded_route_without_a_password_stays_as_it_was() {
+        for (url, shown) in [
+            (
+                "/x/https%3A//api.loja.exemplo/v1/contas",
+                "/x/…//api.loja.exemplo/v1/contas",
+            ),
+            (
+                "/x/https%3A//api.loja.exemplo%3A8443/v1/contas",
+                "/x/…//…/v1/contas",
+            ),
+            (
+                "/x/https%3A//%5B%3A%3A1%5D%3A3000/v1/contas",
+                "/x/…//…/v1/contas",
+            ),
+            (
+                "/x/https%3A%2F%2Fapi.loja.exemplo%2Fv1/contas",
+                "/x/…/contas",
+            ),
+            (
+                "/empresas/11.222.333%2F0001-81/pedidos",
+                "/empresas/…/pedidos",
+            ),
+            ("/pedidos%3Abuscar/lojas", "/…/lojas"),
+            (
+                "/drive/root%3A/planilha.xlsx%3A/content",
+                "/drive/…/…/content",
+            ),
+            (
+                "/x/https://loja.exemplo:8443/v1/clientes/ana%40loja.exemplo/pedidos",
+                "/x/https://…/v1/clientes/…/pedidos",
+            ),
+            ("/x/root:/pasta%3Abuscar/arquivos", "/x/root:/…/arquivos"),
+            (
+                "/x/https%3A%2F%2Fapi.loja.exemplo%2Fv1%2Fcontas%3Abuscar/fim",
+                "/x/…/fim",
+            ),
+            (
+                "/docs/jdbc:drivers/contas:buscar",
+                "/docs/jdbc:drivers/contas:buscar",
+            ),
+            (
+                "/maven/com.oracle.database.jdbc:ojdbc11:23.3.0/licencas",
+                "/maven/…/licencas",
+            ),
+            ("/maven/spring-jdbc:jar:6/licencas", "/maven/…/licencas"),
+            ("/maven/%a.jdbc:b:c/licencas", "/maven/…/licencas"),
+            ("/docs/jdbc:drivers%2Fcontas:buscar/fim", "/docs/…/fim"),
+            ("/x/ana…/pedidos", "/x/…/pedidos"),
+            ("/a%/b%3/c%zz/é%3", "/…/…/…/…"),
+        ] {
+            assert_eq!(hide_the_passwords(url), url);
+            assert_eq!(show(url), shown, "{url}");
         }
     }
 

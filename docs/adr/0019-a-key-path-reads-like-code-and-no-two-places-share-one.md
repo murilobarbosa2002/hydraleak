@@ -10,7 +10,8 @@ com o `--har`, uma linha do `text` pode valer por vários lugares, e de um ender
 o caminho segue por dentro de um texto que é um JSON, sem marca. No mesmo dia: os parâmetros de uma busca, num nome de
 chave, saem como a posição dela. Emendado (2027-01-01): a forma de uma regra que só olha o valor esconde o nome também
 quando está no meio dele. No mesmo dia: no endereço dos dados que faltam, a senha de uma URL some antes de ele ser
-separado nas barras. Por fim, no mesmo dia: a anotação do OData no nome de uma chave não conta nos sinais.
+separado nas barras, e de um endereço `jdbc:` só sai o começo. Por fim, no mesmo dia: a anotação do OData no nome de uma
+chave não conta nos sinais.
 
 ## Contexto
 
@@ -89,7 +90,8 @@ do terminal. Também pode ter 1 MB, com milhões de itens dentro.
   nome some inteiro, porque não tem posição. Num endereço, que começa por `/`, `http://` ou `https://` e não tem `?`, só
   some o pedaço entre barras que tem o sinal: `/clientes/…/_payload.json`. Antes disso, o usuário, a senha e o servidor
   de uma URL que está dentro dele viram um `…` só, porque a senha pode ter uma barra:
-  `/p/postgres://…/loja/_payload.json`. [O que conta como
+  `/p/postgres://…/loja/_payload.json`. De um endereço `jdbc:`, só sai o começo, e some também o `/_payload.json`:
+  `/p/jdbc:oracle:…`. [O que conta como
   senha](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai) é igual com o
   `--har`. Com o `--har`, some mais: [só fica o que parece
   rota](0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#o-que-sai).

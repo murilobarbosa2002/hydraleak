@@ -119,8 +119,8 @@ em `json_reader.rs`, `devalue.rs`, `json_in_text.rs`, `html_pieces.rs`, `places.
   o `json_lines.rs` escapa também o DEL e tudo o que não é ASCII.
 - **O dado que o programa reconhece num nome de chave é trocado na biblioteca.** No caminho, quem diz o que pode sair é
   `Rules::part_to_show`, e no nome dos dados que faltam numa página, `Rules::take_for_data`. Num endereço,
-  `hide_the_passwords`, de `address.rs`, esconde antes a senha de uma URL. A troca é feita em `places.rs` e em
-  `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
+  `hide_the_passwords`, de `address.rs`, esconde antes a senha de uma URL e o que vem depois do começo de um `jdbc:`. A
+  troca é feita em `places.rs` e em `extraction.rs`, antes do `text` e do `jsonl`. Nem todo dado é
   [reconhecido](../adr/0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#consequências). `Place::key` e
   `Place::path` devolvem o nome como ele veio: um formato que os use, como o `wlbr`, precisa fazer a troca.
 
@@ -186,10 +186,10 @@ A leitura tem um caso pior: um arquivo de 512 MiB com um texto só, que a `serde
   tipo que o guarda não o mostra no `Debug`, e um teste confere que ele não sai. Um erro cita só o nome do cabeçalho.
 - **A URL também pode levar um segredo,** na query, em `usuario:senha@` ou no caminho, como o token de uma troca de
   senha. Com `--har`, só saem o host e o que parece rota, e ainda passam um token só de letras que nenhuma regra conhece
-  e um pedaço da senha de uma URL codificada, como `postgres%3A//`, ou de um `jdbc:sqlserver` ([os
+  e um pedaço de uma senha numa forma que o programa não conhece, como `sqlserver://banco;password=` ([os
   casos](../adr/0022-hydraleak-reads-a-recorded-navigation-with-har-and-shows-only-the-route.md#consequências)). Com o
-  `--html`, no endereço dos dados que faltam, a senha de um `jdbc:sqlserver` ou de um `jdbc:oracle:thin` pode sair
-  inteira. A URL de uma página baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
+  `--html`, no endereço dos dados que faltam, uma senha numa dessas formas pode sair inteira. A URL de uma página
+  baixada é parte da saída planejada, e quem guardar o resultado vai guardar esse segredo
   ([privacidade](privacy.md#a-saída-da-ferramenta-e-o-html-salvo)).
 - O `gitleaks` roda em todo commit local e, no CI, nos commits de cada PR. O histórico inteiro, quem varre é o secret
   scanning do GitHub ([CI](ci.md#armadilhas-conhecidas)). Um achado é tratado como segredo exposto, não como falso
