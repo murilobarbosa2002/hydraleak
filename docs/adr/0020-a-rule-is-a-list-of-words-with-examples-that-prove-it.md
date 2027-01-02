@@ -22,7 +22,8 @@ nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e 
 o CPF só com dígitos, numa chave de documento. Emendado (2027-01-01): uma anotação do OData no nome de uma chave não é
 um e-mail. No mesmo dia: o teto dos caminhos acompanha o tamanho da página ou da resposta. Emendado (2027-01-02): entra
 a conexão com a senha num parâmetro, e uma expressão só roda num texto que tem os sinais que ela exige. No mesmo dia: os
-achados de uma página ou de uma resposta também têm um teto.
+achados de uma página ou de uma resposta também têm um teto. Por fim, no mesmo dia: uma frase numa escrita que não
+separa as palavras com espaço, como a japonesa, também é um rótulo de tela.
 
 ## Contexto
 
@@ -287,7 +288,28 @@ texto ou em número, e os dois últimos batem na conta.
 - **A lista do que não conta fica no código, e não no `rules.yaml`.** Outro programa que leia o arquivo precisa
   repeti-la.
 - **Um rótulo de tela é calado com duas condições.** A chave, ou uma acima dela, tem uma palavra de `interface_text`,
-  sem um item de lista no meio. E o valor tem espaço ou não tem algarismo.
+  sem um item de lista no meio. E o valor tem espaço, não tem algarismo ou tem duas letras seguidas de uma escrita que
+  não separa as palavras com espaço.
+- **Bastam duas letras seguidas japonesas, chinesas, tailandesas, laosianas, birmanesas ou do khmer.** Nessas escritas,
+  [o espaço não marca onde uma palavra acaba](https://www.unicode.org/reports/tr29/tr29-49.html), e uma frase como
+  `パスワードは8文字以上にしてください。`, que pede uma senha de 8 caracteres ou mais, era tomada por uma senha. Em 2027-01-02, 22.154
+  mensagens de quatro pacotes públicos foram postas debaixo de `errors.password`, com `password` no lugar de cada nome e
+  8 no de cada número. Eram o `php.json` do
+  [Laravel-Lang](https://github.com/Laravel-Lang/lang/tree/8d5af55156159255a8df79d7a6ff9179a184cef5/locales), os erros
+  do [rails-i18n](https://github.com/svenfuchs/rails-i18n/tree/c874ad5186cd1d245ce9820c704967b4ecff60ef/rails/locale),
+  dois módulos do [Django](https://github.com/django/django/tree/de3886e0126ca7eaec894471dce073b23ca791a0/django) em 8
+  idiomas e nove idiomas do
+  [Zod](https://github.com/colinhacks/zod/tree/5a99d217c8632356dc8eebb9ba9cfc2259fcc936/packages/zod/src/v4/locales).
+  Antes, 161 eram achadas, e agora 40: datas, horas e nomes curtos, como `IPv4`, e nenhum erro de formulário. As 121 que
+  saíram são em japonês ou em chinês, menos uma, em birmanês. As outras três escritas entram pelo que o Unicode diz
+  delas.
+- **O 2 é uma escolha.** Com três letras, voltariam 5 mensagens, e duas são erros de formulário, como `太長（最多8個字）`, que
+  diz que um texto passou de 8 letras. Com uma, sairiam mais 17, todas datas ou horas, como `1月`, e uma senha com uma
+  letra dessas, como `Senha1龯`, passaria calada. O que se perde com duas: debaixo de `errors` ou de `translations`, uma
+  senha com algarismo e duas dessas letras seguidas passa calada, como já passava uma com espaço. Ficaram de fora o
+  coreano, que separa as palavras e em que um texto curto como `8자까지` ainda é achado à toa, e as outras escritas sem
+  espaço, como a tibetana e a javanesa. O `rules.yaml` não diz nada disso: outro programa que o leia precisa fazer o
+  mesmo.
 - **Um nome com espaço, ou com um `@` como o de um e-mail, não faz texto de tela,** mesmo com uma dessas palavras. Em
   `{"Ana Lang": {"password": "flamengo"}}`, o `lang` é de um sobrenome, e a senha passava calada. O nome é olhado sem o
   espaço das pontas e depois de desfeita uma vez a codificação de URL, e o `@` é o dos [sinais do
@@ -327,9 +349,9 @@ texto ou em número, e os dois últimos batem na conta.
   isso, os dois davam um `high` falso. Na tradução, o corpo só tem textos, o endereço é como `/locales/pt.json`, e tudo
   conta. Numa resposta 400 ou 422, conta o valor de cada chave da raiz, em texto ou numa lista de textos, como em
   `{"password": ["Este campo é obrigatório."]}`, e também toda lista só de textos debaixo de uma chave, em qualquer
-  nível. O que se perde: ali, um valor com espaço ou sem algarismo passa calado, como a senha `flamengo`. As condições e
-  o que ainda sai à toa estão em [fontes](../framework-sources.md#um-texto-de-tela-numa-resposta). O `rules.yaml` não
-  diz isso: outro programa que o leia precisa fazer o mesmo.
+  nível. O que se perde: ali, um valor que parece um rótulo passa calado, como a senha `flamengo`. As condições e o que
+  ainda sai à toa estão em [fontes](../framework-sources.md#um-texto-de-tela-numa-resposta). O `rules.yaml` não diz
+  isso: outro programa que o leia precisa fazer o mesmo.
 
 ### A severidade
 

@@ -87,12 +87,13 @@ A `admin-flag` olha o nome inteiro e o valor, e a `cpf-document`, uma palavra do
   mascarado, como `***.982.247-**`. A marca tem de ser o texto inteiro, em maiúsculas ou minúsculas: uma senha igual a
   ela passa calada, e outra marca, como `[FILTERED]`, é achada. Só a `admin-flag` conta `true` e 1.
 - **Um rótulo de tradução é calado** quando está debaixo de uma chave como `translations` ou `errors` e parece texto de
-  tela. Uma senha só de letras ali dentro também passa calada. Se há uma lista entre os dois, como em `{"errors":
-  [{"password": "Senha"}]}`, o rótulo é achado. O `error` e o `_errors` do topo do payload do Nuxt não contam: eles
-  guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou junto com o nome, basta um algarismo para
-  ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma chave ali dentro. Uma mensagem de erro em
-  japonês, em chinês ou em tailandês, com algarismo e sem espaço, debaixo de um nome como `errors.password`, é achada à
-  toa como uma senha ([issue 93](https://github.com/murilobarbosa2002/hydraleak/issues/93)).
+  tela: tem espaço, não tem algarismo ou tem duas letras seguidas japonesas, chinesas, tailandesas, laosianas,
+  birmanesas ou do khmer, que não separam as palavras com espaço. Uma senha só de letras, ou com duas dessas letras,
+  também passa calada ali dentro. Um texto curto em outra escrita, como `8자까지`, em coreano, ainda é achado à toa. Se há
+  uma lista entre os dois, como em `{"errors": [{"password": "Senha"}]}`, o rótulo é achado. O `error` e o `_errors` do
+  topo do payload do Nuxt não contam: eles guardam o que uma API devolveu. Para as regras que olham o valor, sozinho ou
+  junto com o nome, basta um algarismo para ele deixar de ser um rótulo. Vale também para um dado que seja o nome de uma
+  chave ali dentro.
 - **Num arquivo HAR, uma tradução e um formulário recusado também são texto de tela.** Uma tradução é um JSON só com
   textos, num endereço com uma palavra como `locales` ou `i18n`. Um formulário recusado é uma resposta 400 ou 422, e
   nela contam os textos das chaves da raiz e os das listas só de textos, como em

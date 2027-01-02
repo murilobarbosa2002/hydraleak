@@ -1038,6 +1038,35 @@ high    password             Inertia  a.html  props.clientes[\"Ana Lang\"].passw
 }
 
 #[test]
+fn an_error_message_in_japanese_is_not_a_password() {
+    let of_a_form = |password: &str| {
+        format!(
+            r#"<script data-page="app" type="application/json">
+{{"component": "Conta", "props": {{"errors": {{"password": "{password}"}}}}, "url": "/conta"}}
+</script></html>"#
+        )
+    };
+    let folder = folder_with(
+        "error-in-japanese",
+        &[
+            (
+                "erro.html",
+                of_a_form("パスワードは8文字以上にしてください。").as_bytes(),
+            ),
+            ("senha.html", of_a_form("inventada-1").as_bytes()),
+        ],
+    );
+    assert_eq!(examine(&folder, &["erro.html"]).code, Some(0));
+    assert_eq!(
+        examine(&folder, &["senha.html"]).results,
+        "\
+high    password             Inertia  senha.html  props.errors.password
+1 página: 1 lida, 0 em parte, 0 não lidas, 0 sem framework conhecido. 1 achado: 1 high
+"
+    );
+}
+
+#[test]
 fn a_long_name_above_many_findings_is_compared_only_once() {
     let name = format!("{} aB3dE5fG7hJ9", "a".repeat(10_000));
     let clients = vec![r#"{"password":"a1"}"#; 40_000].join(",");

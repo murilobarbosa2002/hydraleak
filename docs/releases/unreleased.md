@@ -4,7 +4,8 @@
 - **Resumo:** Uma conexão com a senha num parâmetro, como `Pwd=`, é achada. A senha de uma URL codificada ou de um
   endereço `jdbc:` some do endereço de uma resposta e do dos dados que faltam numa página. Uma página do Nuxt que repete
   demais os mesmos dados sai em parte, só com os primeiros achados: um arquivo de 14 KB feito para encher o disco
-  escrevia 141 MiB no `jsonl`, e escreve 6. A página de instalação diz o que foi testado com a `0.1.0` publicada.
+  escrevia 141 MiB no `jsonl`, e escreve 6. Uma mensagem de erro em japonês ou em chinês não é mais tomada por uma
+  senha. A página de instalação diz o que foi testado com a `0.1.0` publicada.
 
 ## Adicionado
 
@@ -130,6 +131,39 @@ e o [registro do bug](../bugs/extractors.md#uma-lista-do-nuxt-que-cita-muitas-ve
 **Para quem usa:** uma página do Nuxt que repete os mesmos dados muitas vezes pode sair examinada em parte, só com os
 primeiros achados. No `jsonl`, ela passa de `read` a `partial`, com o código novo `too-many-findings` em `reasons`.
 Conserte o que saiu e examine a página de novo: um dado que não apareceu pode estar entre os que faltam.
+
+### Uma mensagem de erro em japonês era tomada por uma senha
+
+Debaixo de uma chave de texto de tela, como `errors`, um valor com duas letras seguidas japonesas, chinesas,
+tailandesas, laosianas, birmanesas ou do khmer conta como um rótulo, e não como uma senha.
+
+**Por quê.** Ali, um texto contava como rótulo se tinha espaço ou não tinha algarismo. Essas escritas não separam as
+palavras com espaço, e `{"errors": {"password": "パスワードは8文字以上にしてください。"}}`, que pede uma senha de 8 caracteres ou mais,
+dava um achado `high` falso.
+
+**Como funciona.** Vale também para uma tradução e para um formulário recusado, numa navegação gravada. Fora desses
+lugares, o mesmo texto continua sendo achado.
+
+**Onde está.** `scripts_without_spaces.rs`, e `is_label`, em `findings.rs`.
+
+**Limites.** Ali, uma senha com algarismo e duas dessas letras seguidas passa calada. Um texto curto em coreano, como
+`8자까지`, uma data como `1月` e uma frase em outra escrita sem espaço, como a tibetana, ainda são achados à toa. As regras
+que olham o valor não mudam. Nenhuma página de verdade nessas línguas foi testada.
+
+**Testes.** Oito frases em seis escritas, debaixo de `errors` e fora dele, e oito senhas que continuam achadas, em
+`findings.rs`. As pontas de cada faixa de letras, em `scripts_without_spaces.rs`. Um formulário recusado, em
+`response.rs`, e uma página inteira, em `saved_pages.rs`. Em 2027-01-02, das 22.154 mensagens de quatro pacotes
+públicos, 161 eram achadas debaixo de `errors.password`, e agora 40, nenhuma delas um erro de formulário. Fora dele, são
+22.147 nas duas versões. Os 145 arquivos de contratos públicos de API, de navegações gravadas de um servidor local e de
+`testdata/` deram a mesma saída, byte a byte. Uma página de 105 KB feita para gastar tempo com essa conferência foi de
+0,14 para 0,22 segundo.
+
+**Referências.** A emenda no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#que-valor-conta-numa-regra-de-nome).
+
+**Para quem usa:** uma mensagem de erro em japonês, em chinês, em tailandês, em laosiano, em birmanês ou em khmer não dá
+mais um achado `high` falso debaixo de um nome como `errors.password`. Uma página que saía com o código 1 só por isso
+passa a sair com 0.
 
 ## Documentação
 

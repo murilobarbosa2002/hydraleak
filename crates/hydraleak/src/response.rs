@@ -1194,6 +1194,11 @@ mod tests {
                 "email-value=email password=password",
             ),
             (
+                r#"{"password":["パスワードは8文字以上にしてください。"],"token":"无效8"}"#,
+                "limpo",
+                "password=password token=token",
+            ),
+            (
                 r#"{"password":"inventada-1"}"#,
                 "password=password",
                 "password=password",
