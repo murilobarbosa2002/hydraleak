@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::iter::Peekable;
 use std::str::Chars;
 
@@ -9,10 +10,16 @@ const MOST_REPETITIONS: u32 = 1000;
 pub struct ValuePattern {
     text: String,
     whole: Regex,
+    signs: RequiredSigns,
 }
 
 #[derive(Debug)]
-pub struct AnyPattern(Option<Regex>);
+pub struct AnyPattern {
+    any: Option<Regex>,
+    signs: Vec<RequiredSigns>,
+}
+
+type RequiredSigns = BTreeSet<char>;
 
 impl PartialEq for ValuePattern {
     fn eq(&self, other: &Self) -> bool {
@@ -24,7 +31,7 @@ impl Eq for ValuePattern {}
 
 impl PartialEq for AnyPattern {
     fn eq(&self, other: &Self) -> bool {
-        self.0.as_ref().map(Regex::as_str) == other.0.as_ref().map(Regex::as_str)
+        self.any.as_ref().map(Regex::as_str) == other.any.as_ref().map(Regex::as_str)
     }
 }
 
@@ -32,77 +39,108 @@ impl Eq for AnyPattern {}
 
 impl AnyPattern {
     pub fn of<'p>(patterns: impl Iterator<Item = &'p ValuePattern>) -> Result<Self, String> {
-        let choices: Vec<_> = patterns.map(|pattern| pattern.text.as_str()).collect();
+        let (choices, signs): (Vec<_>, Vec<_>) = patterns
+            .map(|pattern| (pattern.text.as_str(), pattern.signs.clone()))
+            .unzip();
         if choices.is_empty() {
-            return Ok(Self(None));
+            return Ok(Self { any: None, signs });
         }
         let choices = choices.join("|");
         match Regex::new(&choices) {
-            Ok(any) => Ok(Self(Some(any))),
+            Ok(any) => Ok(Self {
+                any: Some(any),
+                signs,
+            }),
             Err(_) => Err(choices),
         }
     }
 
     pub fn is_inside(&self, text: &str) -> bool {
-        self.0.as_ref().is_some_and(|any| any.is_match(text))
+        self.signs.iter().any(|signs| has_every_sign(text, signs))
+            && self.any.as_ref().is_some_and(|any| any.is_match(text))
     }
 }
 
 impl ValuePattern {
     pub fn read(pattern: &str) -> Option<Self> {
         let mut rest = pattern.chars().peekable();
-        read_choices(&mut rest)?;
+        let signs = read_choices(&mut rest)?;
         if rest.next().is_some() {
             return None;
         }
         Some(Self {
             text: pattern.to_owned(),
             whole: Regex::new(&format!(r"\A(?:{pattern})\z")).ok()?,
+            signs,
         })
     }
 
     pub fn matches_the_whole(&self, value: &str) -> bool {
-        self.whole.is_match(value)
+        has_every_sign(value, &self.signs) && self.whole.is_match(value)
     }
 }
 
 enum Piece {
-    Letter,
-    Group,
+    Sign(char),
+    Class,
+    Group(RequiredSigns),
 }
 
-fn read_choices(rest: &mut Peekable<Chars>) -> Option<()> {
-    loop {
-        read_sequence(rest)?;
-        if rest.next_if_eq(&'|').is_none() {
-            return Some(());
-        }
+enum Presence {
+    Required,
+    Optional,
+}
+
+fn has_every_sign(text: &str, signs: &RequiredSigns) -> bool {
+    signs.iter().all(|sign| text.contains(*sign))
+}
+
+fn read_choices(rest: &mut Peekable<Chars>) -> Option<RequiredSigns> {
+    let mut signs = read_sequence(rest)?;
+    while rest.next_if_eq(&'|').is_some() {
+        let others = read_sequence(rest)?;
+        signs.retain(|sign| others.contains(sign));
     }
+    Some(signs)
 }
 
-fn read_sequence(rest: &mut Peekable<Chars>) -> Option<()> {
+fn read_sequence(rest: &mut Peekable<Chars>) -> Option<RequiredSigns> {
+    let mut signs = RequiredSigns::new();
     let mut is_empty = true;
     while rest.peek().is_some_and(|next| !matches!(next, '|' | ')')) {
         let piece = read_piece(rest)?;
-        read_repetition(rest, &piece)?;
+        match (read_repetition(rest, &piece)?, piece) {
+            (Presence::Required, Piece::Sign(sign)) => signs.extend([sign]),
+            (Presence::Required, Piece::Group(inside)) => signs.extend(inside),
+            (Presence::Required, Piece::Class) | (Presence::Optional, _) => {}
+        }
         is_empty = false;
     }
-    (!is_empty).then_some(())
+    (!is_empty).then_some(signs)
 }
 
 fn read_piece(rest: &mut Peekable<Chars>) -> Option<Piece> {
     match rest.next()? {
         '(' => {
             (rest.next()? == '?' && rest.next()? == ':').then_some(())?;
-            read_choices(rest)?;
+            let inside = read_choices(rest)?;
             rest.next_if_eq(&')')?;
-            Some(Piece::Group)
+            Some(Piece::Group(inside))
         }
-        '[' => read_class(rest).map(|()| Piece::Letter),
+        '[' => read_class(rest).map(|()| Piece::Class),
         '\\' => rest
             .next_if(|sign| stands_for_one_letter(*sign) && !matches!(sign, '<' | '>'))
-            .map(|_| Piece::Letter),
-        letter => is_plain(letter).then_some(Piece::Letter),
+            .map(|sign| Piece::Sign(unescape(sign))),
+        letter => is_plain(letter).then_some(Piece::Sign(letter)),
+    }
+}
+
+fn unescape(escaped: char) -> char {
+    match escaped {
+        'n' => '\n',
+        'r' => '\r',
+        't' => '\t',
+        sign => sign,
     }
 }
 
@@ -118,29 +156,35 @@ fn is_visible_or_space(letter: char) -> bool {
     letter.is_ascii_graphic() || letter == ' '
 }
 
-fn read_repetition(rest: &mut Peekable<Chars>, piece: &Piece) -> Option<()> {
+fn read_repetition(rest: &mut Peekable<Chars>, piece: &Piece) -> Option<Presence> {
     if rest.next_if_eq(&'?').is_some() {
-        return Some(());
+        return Some(Presence::Optional);
     }
     let is_repeated = rest
         .peek()
         .is_some_and(|next| matches!(next, '*' | '+' | '{'));
     match (is_repeated, piece) {
-        (false, _) => Some(()),
-        (true, Piece::Group) => None,
-        (true, Piece::Letter) => match rest.next()? {
+        (false, _) => Some(Presence::Required),
+        (true, Piece::Group(_)) => None,
+        (true, Piece::Sign(_) | Piece::Class) => match rest.next()? {
             '{' => read_limits(rest),
-            _ => Some(()),
+            '+' => Some(Presence::Required),
+            _ => Some(Presence::Optional),
         },
     }
 }
 
-fn read_limits(rest: &mut Peekable<Chars>) -> Option<()> {
+fn read_limits(rest: &mut Peekable<Chars>) -> Option<Presence> {
     let least = read_number(rest)?;
     if rest.next_if_eq(&',').is_some() && rest.peek() != Some(&'}') {
         (read_number(rest)? >= least).then_some(())?;
     }
-    rest.next_if_eq(&'}').map(|_| ())
+    rest.next_if_eq(&'}')?;
+    Some(if least == 0 {
+        Presence::Optional
+    } else {
+        Presence::Required
+    })
 }
 
 fn read_number(rest: &mut Peekable<Chars>) -> Option<u32> {
@@ -232,6 +276,24 @@ mod tests {
         }
         let none = AnyPattern::of([].iter()).unwrap();
         assert!(!none.is_inside("") && !none.is_inside("ab"));
+    }
+
+    #[test]
+    fn a_sign_is_required_only_if_no_text_goes_without_it() {
+        for (pattern, required) in [
+            ("ba", "ab"),
+            ("a?b*c+d{2}e{1,3}f{0,2}g{0}", "cde"),
+            ("(?:abc|dbe)", "b"),
+            ("(?:ab)?c", "c"),
+            ("a|b", ""),
+            ("ab|cb", "b"),
+            ("(?:a|(?:ab|ca))d", "ad"),
+            ("[a-z]=[A]", "="),
+            (r"\$a\n\t\r", "\t\n\r$a"),
+        ] {
+            let signs: String = ValuePattern::read(pattern).unwrap().signs.iter().collect();
+            assert_eq!(signs, required, "{pattern}");
+        }
     }
 
     #[test]

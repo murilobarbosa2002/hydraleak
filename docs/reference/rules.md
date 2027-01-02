@@ -41,6 +41,7 @@ funciona](how-it-works.md#um-exemplo):
 | `github-token-value` | `high` | Um token do GitHub: `ghp_`, `github_pat_`, `gho_`, `ghu_`, `ghs_` ou `ghr_` | Nunca |
 | `aws-key-id-value` | `low` | O identificador de uma chave da AWS, `AKIA` ou `ASIA`. O segredo dela só é achado pelo nome, como `secretAccessKey` | Na resposta do Cognito, que dá uma chave temporária ao navegador, e no formulário de envio direto ao S3. Fora disso, procure o segredo ao lado |
 | `url-password-value` | `high` | Uma URL com a senha dentro, com qualquer esquema, como `postgres://loja:senha@banco.exemplo/loja` e `redis://:senha@cache.exemplo` | Num exemplo de formulário ou de documentação, com uma senha inventada |
+| `connection-value` | `high` | Uma conexão, um endereço ou um formulário com a senha num parâmetro chamado `password`, `passwd`, `pwd` ou `senha`, como `Server=banco.exemplo;Uid=loja;Pwd=senha` e `/entrar?usuario=ana&senha=abc`. Num endereço, `pwd` não conta | Num exemplo de formulário ou de documentação, com uma senha inventada |
 | `jwt-value` | `medium` | Um valor que é um JWT | Na resposta do login, quando o JavaScript da página o usa, ou uma chave pública, como a `anon` do Supabase |
 | `cpf-value` | `medium` | Um valor que é um CPF com pontos e traço, com os dígitos certos | O da própria conta, na página de perfil |
 | `email-value` | `medium` | Um valor que é um e-mail | O da própria conta e o de contato do site |

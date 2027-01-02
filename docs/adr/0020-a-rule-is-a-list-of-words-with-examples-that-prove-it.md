@@ -20,7 +20,8 @@ passam também pelo que está num texto que é um JSON. No mesmo dia: os parâme
 fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-values`, a saída diz se o dado está no
 nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha. Entra também
 o CPF só com dígitos, numa chave de documento. Emendado (2027-01-01): uma anotação do OData no nome de uma chave não é
-um e-mail. No mesmo dia: o teto dos caminhos acompanha o tamanho da página ou da resposta.
+um e-mail. No mesmo dia: o teto dos caminhos acompanha o tamanho da página ou da resposta. Emendado (2027-01-02): entra
+a conexão com a senha num parâmetro, e uma expressão só roda num texto que tem os sinais que ela exige.
 
 ## Contexto
 
@@ -129,6 +130,25 @@ eles](#que-valor-conta-numa-regra-de-nome).
   e um `#` só contam depois de uma letra, porque uma porta só tem algarismos. `<`, `[` e `{` não são aceitos, porque são
   o começo de um molde, como `[YOUR-PASSWORD]`. Depois do host, só vem uma porta de até cinco algarismos: assim, a
   imagem `docker://nginx:1.25@sha256:...` não conta.
+- **Uma conexão com a senha num parâmetro é achada pelo nome do parâmetro:** `password`, `passwd`, `pwd` ou `senha`, em
+  maiúsculas ou minúsculas, com um `=` e um valor. Ele vem depois de um `?`, de um `&` ou de um `;`, ou abre o texto, se
+  outro parâmetro vem em seguida. São as formas do [SQL
+  Server](https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqlconnection.connectionstring), do
+  [MySQL](https://mysqlconnector.net/connection-options/), do
+  [ODBC](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqldriverconnect-function) e do [PostgreSQL em
+  Java](https://jdbc.postgresql.org/documentation/use/), lidas em 2027-01-01, e também a de um formulário, como
+  `usuario=ana&senha=inventada`. `password=inventada` sozinho não conta, porque pode ser um pedaço de texto. O outro
+  caminho era pedir também algo com cara de banco, como `Server=` ou `://`, e `/entrar?senha=inventada` passaria calado.
+- **Num endereço, `pwd` não conta.** O link de uma reunião ou de uma gravação do
+  [Zoom](https://developers.zoom.us/docs/api/meetings/) leva `?pwd=`, e uma agenda o mostra de propósito. Com `;`, ou
+  abrindo o texto, ele é o nome do SQL Server e do ODBC.
+- **O valor da senha precisa ter uma letra ou um algarismo,** e antes do primeiro não pode vir `*`, `<`, `[` nem `{`:
+  `****` e `{password}` não contam. A exceção é uma conexão separada por `;`, em que o ODBC manda pôr entre chaves um
+  valor com sinais: `{inven;tada}` conta, porque tem um dos sinais que pedem as chaves, e `{senha}` e `{0}`, que são
+  moldes, não.
+- **Uma expressão só roda num texto que tem os sinais que ela exige,** como o `=` na da conexão e o `@` na de e-mail. O
+  `value_pattern.rs` tira esses sinais da própria expressão. Isso só poupa tempo e não muda o que é achado: outro leitor
+  do arquivo não precisa fazer o mesmo.
 - **As fontes dos formatos,** consultadas em 2026-12-28: [bcrypt](https://www.php.net/manual/en/function.crypt.php),
   [argon2](https://github.com/C2SP/C2SP/blob/fc7f312aff098ed080f3dd5a3da4fd820be17a2e/phc-strings.md),
   [JWT](https://www.rfc-editor.org/rfc/rfc7519),
@@ -424,19 +444,25 @@ outro ataque.
   as de outros provedores, os prefixos `ABIA` e `ACCA` e um identificador com mais de 20 caracteres, da AWS, e um `ghu_`
   que ganhe o formato novo do `ghs_`. São acusados à toa um molde só de letras, como a chave seguida de muitos `x`, o
   identificador de exemplo da documentação da AWS e um texto de 20 letras maiúsculas que comece por `ASIA`, como o nome
-  de uma região sem espaços. De uma conexão, passam a que é escrita como `Server=banco;Pwd=senha`, a que leva a senha
-  num parâmetro, como `?password=`, a do Oracle e a do Go sem `://`, a URL com um token no lugar do usuário, como
-  `https://token@host`, e a senha com espaço, acento, aspas, `/`, `<`, `[`, `{` ou uma barra invertida sem codificar.
-  São acusados à toa um exemplo de documentação, como `postgres://user:password@localhost/app`, e uma URL com `REDACTED`
-  ou `xxxxx` no lugar da senha.
+  de uma região sem espaços. De uma conexão, passam a do Oracle na forma `loja/senha@banco` e a do Go sem `://`, a que
+  separa os parâmetros por espaço, como `host=banco password=senha`, do PostgreSQL, por vírgula ou por parênteses, a que
+  tem um acento, uma quebra de linha ou uma tabulação, a senha com espaço, a que começa por `&`, `=`, `>`, `]` ou `}`, a
+  que vem depois de um `:`, como em `jdbc:db2://banco/loja:password=senha`, a que está num endereço seguido de um texto,
+  o `?pwd=` e um segredo com outro nome, como o `AccountKey=` do Azure. De uma URL, passam a com um token no lugar do
+  usuário, como `https://token@host`, e a senha com espaço, acento, aspas, `/`, `<`, `[`, `{` ou uma barra invertida sem
+  codificar. São acusados à toa um exemplo de documentação, como `postgres://user:password@localhost/app`, uma URL ou
+  uma conexão com `REDACTED` ou `xxxxx` no lugar da senha, um endereço como `?password=false`, um molde sem chaves, como
+  `:password`, `%s` ou `$SENHA`, e um código em JavaScript numa linha só, com `;password=`.
 - **O Nuclei lê o HTML cru,** em que o PHP escreve `/` como `\/`. Mais da metade dos hashes bcrypt tem uma barra e não
   casaria, nem um endereço `otpauth://`.
 - A `regex-lite` é mais lenta que a `regex` e pesa 80 KB no binário, contra mais de 1 MB. Na versão compilada com
-  `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos.
+  `--release`, uma página com um valor só, de 10 MiB, feito para isso, levou até 4 segundos. Em 2027-01-02, com a regra
+  da conexão, uma página assim cheia de `pwd=` foi de 0,5 para 4,0 segundos.
 - **Em Java, a expressão do segundo fator precisa de um limite de tamanho.** Quando o texto não casa, o Java tenta de
   novo a partir de cada `otpauth` e de cada `secret=`, e o tempo cresce umas oito vezes quando o texto dobra: 4 segundos
   com 15 KB e 33 com 30 KB, num texto hostil. A da URL com senha tem o mesmo problema, menor: até 2,4 segundos com 20 KB
-  e 6,6 com 40 KB, entre dez textos feitos para isso. A `regex-lite` e o Go não têm isso.
+  e 6,6 com 40 KB, entre dez textos feitos para isso. A da conexão também: no Python, que volta atrás como o Java, um
+  texto hostil de 40 KB levou 4,8 segundos. A `regex-lite` e o Go não têm isso.
 - **Um nome de chave que só tem o dado no meio não dá achado,** como `pedidos de ana@loja.exemplo`, nem um CPF só com
   dígitos, pelo mesmo motivo que num valor. O caminho esconde os dois, e uma página em que não haja mais nada sai com 0.
 - **Uma página com mil clientes debaixo do e-mail de cada um tem mil achados a mais,** um por cliente. Uma estrutura que
@@ -489,7 +515,8 @@ outro ataque.
   campo novo sobe a `version`, e também cada construção nova que as expressões aceitem: um programa antigo recusaria o
   arquivo do mesmo jeito. Antes dela, a `version` continua `1`, porque ninguém tem um programa antigo.
 - **As expressões das chaves de provedor e da URL com senha** deram o mesmo resultado em Rust, Go e Java com 7.778
-  valores, montados a partir de exemplos inventados, em 2026-12-31.
+  valores, montados a partir de exemplos inventados, em 2026-12-31. As da conexão só foram comparadas em Rust e em
+  Python, com 30 mil valores, em 2027-01-02.
 - Com letras raras do Unicode, um leitor em Go ou em Java pode comparar diferente.
 
 ## Rever quando

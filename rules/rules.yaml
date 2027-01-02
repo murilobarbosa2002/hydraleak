@@ -264,6 +264,35 @@ rules:
         - postgres://loja:[YOUR-PASSWORD]@banco.exemplo/loja
         - git@loja.exemplo:loja/app.git
 
+  - id: connection-value
+    severity: high
+    description: >-
+      Conexão, endereço ou formulário com a senha num parâmetro, como password= ou Pwd=. Quem a tem entra no sistema com
+      aquele usuário.
+    value_patterns:
+      - '[A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*[?\&] *(?:[Pp][Aa][Ss][Ss][Ww](?:[Oo][Rr])?[Dd]|[Ss][Ee][Nn][Hh][Aa]) *= *[!"$%''()+,./:?@\\\^_`|\~-]*[A-Za-z0-9][A-Za-z0-9!"$%''()*+,./:<=>?@\[\\\]\^_`{|}\~-]*(?: *[;\&#][A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*)?'
+      - '[A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*; *(?:[Pp](?:[Aa][Ss][Ss])?[Ww](?:[Oo][Rr])?[Dd]|[Ss][Ee][Nn][Hh][Aa]) *= *(?:[!"#$%''()+,./:?@\\\^_`|\~-]*[A-Za-z0-9][A-Za-z0-9!"#$%\&''()*+,./:<=>?@\[\\\]\^_`{|}\~-]*|\{[A-Za-z0-9 "$''./:<>\\\^_`{|\~-]*[!#%\&()*+,;=?@\[\]][A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*\})(?: *;[A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*)?'
+      - '(?:[Pp](?:[Aa][Ss][Ss])?[Ww](?:[Oo][Rr])?[Dd]|[Ss][Ee][Nn][Hh][Aa]) *= *(?:[!"#$%''()+,./:?@\\\^_`|\~-]*[A-Za-z0-9][A-Za-z0-9!"#$%\&''()*+,./:<=>?@\[\\\]\^_`{|}\~-]*|\{[A-Za-z0-9 "$''./:<>\\\^_`{|\~-]*[!#%\&()*+,;=?@\[\]][A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*\}) *[;\&] *[A-Za-z][A-Za-z0-9 _.-]*=[A-Za-z0-9 !"#$%\&''()*+,./:;<=>?@\[\\\]\^_`{|}\~-]*'
+    examples:
+      found:
+        - jdbc:postgresql://banco.exemplo/loja?user=loja&password=senha-inventada&ssl=true
+        - password=senha-inventada&user=loja
+        - Server=banco.exemplo;Uid=loja;Pwd=senha-inventada
+        - Data Source=banco.exemplo; User ID=loja; Password = senha-inventada; Encrypt=true
+        - Passwd=senha-inventada; Initial Catalog=loja
+        - usuario=loja&senha=senha-inventada&nome=Ana Exemplo
+        - Server=banco.exemplo;Uid=loja;Pwd={senha;inventada}
+      ignored:
+        - https://loja.exemplo/conta?password=
+        - https://loja.exemplo/conta?password_reset=1
+        - https://loja.exemplo/conta?user={user}&password={password}
+        - Server=banco.exemplo;Uid=loja;Pwd=****;Port=3306
+        - Server={0};Uid={1};Pwd={2};Database={3}
+        - Server=banco.exemplo;Password Policy=forte
+        - https://reuniao.exemplo/j/85012345678?pwd=aW52ZW50YWRv
+        - Entre na conta; senha = a que chegou por e-mail
+        - password=senha-inventada
+
   - id: jwt-value
     severity: medium
     description: >-
