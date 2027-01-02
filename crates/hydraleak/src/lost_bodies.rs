@@ -94,6 +94,7 @@ fn the_other_side(origin: Origin) -> Origin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::findings::FindingsKept;
     use crate::har::Body;
     use crate::json_in_text::ClosedTexts;
     use crate::response::{NotRead, ResponseExamination};
@@ -115,6 +116,7 @@ mod tests {
         ResponseExamination::Json {
             found: Ok(Vec::new()),
             closed_texts: ClosedTexts::default(),
+            findings_kept: FindingsKept::All,
         }
     }
 

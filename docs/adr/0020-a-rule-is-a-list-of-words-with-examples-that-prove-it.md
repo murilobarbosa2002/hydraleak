@@ -21,7 +21,8 @@ fazem texto de tela nem desligam uma regra. Por fim, no mesmo dia: com `--show-v
 nome ou no valor. Depois, no mesmo dia: entram as chaves da Stripe, do GitHub e da AWS, e a URL com senha. Entra também
 o CPF só com dígitos, numa chave de documento. Emendado (2027-01-01): uma anotação do OData no nome de uma chave não é
 um e-mail. No mesmo dia: o teto dos caminhos acompanha o tamanho da página ou da resposta. Emendado (2027-01-02): entra
-a conexão com a senha num parâmetro, e uma expressão só roda num texto que tem os sinais que ela exige.
+a conexão com a senha num parâmetro, e uma expressão só roda num texto que tem os sinais que ela exige. No mesmo dia: os
+achados de uma página ou de uma resposta também têm um teto.
 
 ## Contexto
 
@@ -346,16 +347,35 @@ outro ataque.
   [caminho vazio](0019-a-key-path-reads-like-code-and-no-two-places-share-one.md#decisão), e o que está num objeto
   dentro dela tem o achado dele, como em `[2].email`. O `rules.yaml` não diz isso: outro programa que o leia precisa
   fazer o mesmo.
-- **Nenhum achado é cortado.** O que pode faltar é o caminho: quando os nomes nele passam de 10 KiB, ou quando os
-  caminhos da página ou da resposta, somando os payloads, já chegaram a 10 vezes o tamanho dela ou a 10 MiB, o que vier
-  antes. O achado sai com a regra, e com o caminho ausente.
+- **Uma página ou uma resposta dá até um achado para cada 2 bytes do tamanho dela.** Passando disso, só saem os
+  primeiros, e ela conta como [examinada em
+  parte](0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída). Só uma
+  lista do Nuxt chega lá: nela, um texto é escrito uma vez e citado quantas vezes o site quiser, como valor ou como nome
+  de chave em muitos `Map`, e cada citação pode dar os mesmos achados de novo. Num JSON comum, a forma mais densa que
+  foi montada dá um achado a cada 4,3 bytes. Um script montado para dois frameworks lerem dá um a cada 2,2.
+- **O teto dos achados existe por causa do disco.** Cada achado é uma linha do `jsonl`, com o endereço da resposta. Um
+  arquivo HAR de 14 KB, com uma lista feita para isso, escrevia 141 MiB, e escreve 6. Três de 1 MiB escreviam de 1,4 a
+  mais de 2 GiB, e escrevem de 441 a 511 MiB. O pior que foi montado para o teto novo escreve 571, e 604 com
+  `--show-values`. O 2 é uma escolha: com um achado por byte, por conta, ele passaria de 1 GiB.
+- **O que se perde com ele:** numa página comum que repete muito um texto cheio de dados, faltam achados. Num exemplo
+  inventado, quarenta linhas curtas que citam o mesmo texto com dez contatos dão 1.200 achados, e saem 982. Os que
+  faltam podem ser os mesmos dados em outras linhas, ou um dado que só estava no fim. Um site hostil pode pôr muitos
+  achados `medium` na frente de um `high`. O aviso de que a página saiu em parte é o que diz isso.
+- **Três outros caminhos para esse teto foram descartados.** Um limite menor para os [textos
+  abertos](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#um-json-guardado-num-texto),
+  proporcional à página, deixaria sem ler itens comuns que repetem um JSON de 1 KB, e não pega os nomes que muitos `Map`
+  citam. Não abrir de novo um texto igual calaria o segundo lugar de um dado em qualquer página, e também não pega esses
+  nomes. E um teto para o arquivo HAR inteiro teria o defeito do teto dos caminhos, abaixo.
+- **O caminho de um achado pode faltar:** quando os nomes nele passam de 10 KiB, ou quando os caminhos da página ou da
+  resposta, somando os payloads, já chegaram a 10 vezes o tamanho dela ou a 10 MiB, o que vier antes. O achado sai com a
+  regra, e com o caminho ausente.
 - **O teto dos caminhos acompanha o tamanho de cada página ou resposta.** Com 10 MiB para todas, um arquivo HAR de 1
   MiB, com 30 respostas pequenas, fazia o `jsonl` escrever 302 MiB. Um teto fixo para o arquivo inteiro foi descartado:
   ele teria de deixar passar os 53 MB de caminhos de uma navegação comum de 505 MiB, e um site hostil o gastaria no
   lugar dos outros sites da gravação. O 10 é uma escolha. Em 112 navegações, feitas com exemplos públicos de APIs ou
   gravadas de um servidor local, os caminhos somaram até 0,55 vez a resposta. Nas inventadas, só de dados e a 10 ou 11
-  nomes de profundidade, de 4,5 a 7,3 vezes. O teto dos valores, com `--show-values`, segue a mesma conta. Nenhum dos
-  dois limita quantos achados saem.
+  nomes de profundidade, de 4,5 a 7,3 vezes. O teto dos valores, com `--show-values`, segue a mesma conta. Os dois só
+  tiram o caminho ou o valor, e o achado sai.
 
 ## Consequências
 

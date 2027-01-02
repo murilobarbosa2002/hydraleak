@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::str::from_utf8;
 
 use crate::extraction::{Extraction, LeftOut, Payload, Unreadable};
-use crate::findings::{Finding, PageSearch, Wanted};
+use crate::findings::{Finding, FindingsKept, PageSearch, Wanted};
 use crate::framework::Framework;
 use crate::html_pieces::find_closing_tag;
 use crate::json_in_text::ClosedTexts;
@@ -36,6 +36,7 @@ pub struct FrameworkInPage<'r> {
     pub payloads: Vec<Result<Vec<Finding<'r>>, Unreadable>>,
     pub left_out: LeftOut,
     pub closed_texts: ClosedTexts,
+    pub findings_kept: FindingsKept,
 }
 
 impl FrameworkInPage<'_> {
@@ -138,6 +139,7 @@ pub(crate) fn examine_readings<'r>(
         payloads,
         left_out: left_out.hiding(|name| rules.take_for_data(name)),
         closed_texts: search.take_the_closed_texts(),
+        findings_kept: search.take_the_findings_kept(),
     }
 }
 

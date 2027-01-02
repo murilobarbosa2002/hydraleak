@@ -8,7 +8,7 @@ use crate::examination::{
     Examination, FrameworkInPage, SeePayload, decode, examine_readings, examine_text,
 };
 use crate::extraction::Unreadable;
-use crate::findings::{Finding, PageSearch, Wanted};
+use crate::findings::{Finding, FindingsKept, PageSearch, Wanted};
 use crate::framework::Framework;
 use crate::har::{Body, Response};
 use crate::html_pieces::starts_as_a_page;
@@ -33,6 +33,7 @@ pub enum ResponseExamination<'r> {
     Json {
         found: Result<Vec<Finding<'r>>, Unreadable>,
         closed_texts: ClosedTexts,
+        findings_kept: FindingsKept,
     },
     Framework(FrameworkInPage<'r>),
     Html(Examination<'r>),
@@ -266,6 +267,7 @@ fn examine_json<'r>(
             return ResponseExamination::Json {
                 found: Err(reason),
                 closed_texts: ClosedTexts::default(),
+                findings_kept: FindingsKept::All,
             };
         }
     };
@@ -285,6 +287,7 @@ fn examine_json<'r>(
         return ResponseExamination::Json {
             found: search.find_in_an_answer(&content, on_the_screen),
             closed_texts: search.take_the_closed_texts(),
+            findings_kept: search.take_the_findings_kept(),
         };
     };
     let see: SeePayload = &mut |framework, payload| {
@@ -313,6 +316,7 @@ fn examine_loose_text<'r>(text: &str, wanted: Wanted<'r>) -> Option<ResponseExam
     (has_a_finding || has_a_closed_json).then_some(ResponseExamination::Json {
         found,
         closed_texts,
+        findings_kept: search.take_the_findings_kept(),
     })
 }
 

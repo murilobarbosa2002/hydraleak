@@ -2,8 +2,9 @@
 
 - **Situação:** Em desenvolvimento
 - **Resumo:** Uma conexão com a senha num parâmetro, como `Pwd=`, é achada. A senha de uma URL codificada ou de um
-  endereço `jdbc:` some do endereço de uma resposta e do dos dados que faltam numa página. A página de instalação diz o
-  que foi testado com a `0.1.0` publicada.
+  endereço `jdbc:` some do endereço de uma resposta e do dos dados que faltam numa página. Uma página do Nuxt que repete
+  demais os mesmos dados sai em parte, só com os primeiros achados: um arquivo de 14 KB feito para encher o disco
+  escrevia 141 MiB no `jsonl`, e escreve 6. A página de instalação diz o que foi testado com a `0.1.0` publicada.
 
 ## Adicionado
 
@@ -90,6 +91,45 @@ anterior, procure nos endereços, também nas mensagens, um `jdbc:`, um `%3A`, u
 reconhece depois de um `…`. Uma senha que apareça ali, mesmo só um pedaço, precisa ser trocada por quem é dono dela.
 Agora, de um `jdbc:` só sai o começo, como `jdbc:oracle:…`. Ainda pode aparecer um pedaço de uma senha com `?` ou `#`, a
 de uma URL codificada duas vezes ou só em parte, e a que está num parâmetro fora de um `jdbc:`.
+
+### Uma lista do Nuxt que cita muitas vezes os mesmos dados enchia o disco
+
+Uma página ou uma resposta dá agora até um achado para cada 2 bytes do tamanho dela. Passando disso, só saem os
+primeiros, e ela conta como examinada em parte, com o motivo `too-many-findings` no `jsonl` e um aviso nas mensagens.
+
+**Por quê.** Na lista do Nuxt, um texto é escrito uma vez e citado quantas vezes o site quiser, como valor ou como nome
+de chave, e cada citação pode dar os mesmos achados de novo. Um arquivo HAR de 14 KB, feito para isso, fazia o `jsonl`
+escrever 141 MiB.
+
+**Como funciona.** O teto é um só por página ou por resposta, somando os payloads de todos os frameworks dela. Um
+payload recusado por ser fundo demais, do qual nada sai, não gasta nada dele. Os dados na raiz de um JSON não entram na
+conta: são no máximo um por regra. O aviso diz `o Nuxt repete demais os mesmos dados, e só os primeiros achados saíram`.
+
+**Onde está.** `PageSearch`, em `findings.rs`, e `outcome.rs`.
+
+**Limites.** Uma página comum que repete muito um texto cheio de dados também passa do teto. Num exemplo inventado,
+quarenta linhas curtas que citam o mesmo texto com dez contatos dão 1.200 achados, e saem 982. Um arquivo feito para
+gastar ainda escreve muito: o pior que foi montado, de 1 MiB, escreve 571 MiB, e 604 com `--show-values`. Um nome de
+arquivo muito longo aumenta a conta. Um JSON comum feito para isso escreveu 238, e uma página em que dois frameworks
+leem o mesmo script, 440. Nenhuma página de verdade do Nuxt que passe do teto foi testada, e não se sabe com que
+frequência isso acontece.
+
+**Testes.** O teto em seis tamanhos de página, com vários payloads e com um payload que não pôde ser lido e com oito
+formas densas de JSON comum, que nunca chegam a ele, em `findings.rs`, e a saída inteira do programa com uma lista que
+cita um texto, com uma em que dez `Map` citam os mesmos nomes e com uma página que esperava dados de outra resposta, em
+`navigations.rs`. Em 2027-01-02, 145 arquivos de contratos públicos de API, de navegações gravadas de um servidor local
+e de `testdata/` deram a mesma saída, byte a byte. Três arquivos de 1 MiB feitos para gastar escreviam de 1,4 a mais de
+2 GiB, e escrevem de 441 a 511 MiB, medidos com um nome de arquivo de 6 letras, que vai em toda linha. Um de 104 KB, que
+levava 9,7 segundos, leva 1,5.
+
+**Referências.** As emendas no
+[ADR-0020](../adr/0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados) e no
+[ADR-0017](../adr/0017-hydraleak-reads-saved-pages-with-html-and-only-exits-0-if-no-read-failed.md#os-códigos-de-saída),
+e o [registro do bug](../bugs/extractors.md#uma-lista-do-nuxt-que-cita-muitas-vezes-os-mesmos-dados-enchia-o-disco).
+
+**Para quem usa:** uma página do Nuxt que repete os mesmos dados muitas vezes pode sair examinada em parte, só com os
+primeiros achados. No `jsonl`, ela passa de `read` a `partial`, com o código novo `too-many-findings` em `reasons`.
+Conserte o que saiu e examine a página de novo: um dado que não apareceu pode estar entre os que faltam.
 
 ## Documentação
 

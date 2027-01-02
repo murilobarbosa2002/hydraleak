@@ -36,7 +36,8 @@ high    password             Inertia  conta.html  props.user.password
 - **A última linha conta as páginas e os achados.** Ela também vai para a saída padrão, para um arquivo guardado dizer
   se a página estava limpa. Uma página com um payload que falhou conta como não lida, mesmo que outro payload dela tenha
   dado achado. Uma [examinada em parte](how-it-works.md#uma-página-examinada-em-parte) não conta como lida: o que veio
-  no HTML foi examinado, e a mensagem diz o que ficou fora dele, ou que a página parece cortada.
+  no HTML foi examinado, e a mensagem diz o que ficou fora dele, que a página parece cortada ou que só os primeiros
+  achados saíram.
 - **`Inertia #2`** é o segundo payload do Inertia na página. O número só aparece quando há mais de um do mesmo
   framework, e conta os que falharam. No Nuxt, um payload lido só em parte conta como dois: o que foi lido e a falha.
 - **`props.clientes["…3"].password`** quer dizer que o nome daquela chave parece um dado, como um e-mail ou um CPF, e
@@ -189,7 +190,7 @@ O `status` é um destes:
 | `status` | Quer dizer |
 | --- | --- |
 | `read` | A página ou a resposta foi lida por inteiro |
-| `partial` | O que veio foi lido, e [falta uma parte](how-it-works.md#uma-página-examinada-em-parte) |
+| `partial` | O que veio foi lido, e [falta uma parte](how-it-works.md#uma-página-examinada-em-parte) dos dados ou dos achados |
 | `unread` | A página, a resposta ou um payload dela não foi lido. Um achado do que foi lido sai do mesmo jeito |
 | `unknown` | Nenhum framework conhecido, e a página não parece cortada |
 
@@ -202,6 +203,7 @@ payload é o corpo dela: o `framework` é `json`, e o `payload`, 1.
 | `failed-on-the-server` | O servidor não conseguiu calcular uma parte | `framework` e `names` |
 | `page-looks-cut` | Falta o `</html>`. Não sai se a página já é `unread` por outro motivo | |
 | `json-in-text-not-read` | Um texto guarda [um JSON que não foi lido](how-it-works.md#um-json-guardado-num-texto) | `framework`; em `key_path`, o caminho do primeiro; em `texts`, quantos são; e em `failures`, os motivos: `cut`, `invalid-json`, `too-large` ou `too-deep` |
+| `too-many-findings` | A página ou a resposta tem [mais de um achado para cada 2 bytes dela](how-it-works.md#uma-página-examinada-em-parte), e só os primeiros saíram | `framework` |
 | `payload-cut` | O payload acaba no meio | `framework` e `payload` |
 | `invalid-json` | O payload não é um JSON válido, ou tem 128 níveis ou mais | `framework` e `payload` |
 | `unexpected-shape` | O payload não tem a forma que o framework escreve | `framework` e `payload` |

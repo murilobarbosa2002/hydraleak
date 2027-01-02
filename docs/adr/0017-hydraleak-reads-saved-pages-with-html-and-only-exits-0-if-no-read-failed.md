@@ -15,7 +15,8 @@ entrada, `--har`, com as respostas de uma [navegação gravada](#a-navegação-g
 guardado num texto que não foi lido também deixa a página ou a resposta examinada em parte. No mesmo dia: o valor de um
 achado sai se quem roda pede, com `--show-values`. Por fim, no mesmo dia: o `jsonl` só fica estável na primeira versão
 final. Emendado (2027-01-01): o teto dos valores acompanha o tamanho da página ou da resposta. No mesmo dia: uma regra
-ou um framework novos também não quebram o `jsonl`.
+ou um framework novos também não quebram o `jsonl`. Emendado (2027-01-02): uma página com achados demais para o tamanho
+dela também é examinada em parte.
 
 ## Contexto
 
@@ -179,6 +180,9 @@ A opção `--format` escolhe um. Sem ela, a saída é o `text`:
 - **Com um framework reconhecido e sem `</html>`, a página sai como "examinada em parte".** O que chegou é examinado, e
   o corte pode ter levado outro payload: no Livewire, cada componente tem o seu. Vale para todo framework, porque uma
   página pode ter mais de um. Se ela já conta como não lida, a mensagem não cita o corte.
+- **Uma página ou uma resposta que passa do [teto de
+  achados](0020-a-rule-is-a-list-of-words-with-examples-that-prove-it.md#os-achados) também sai como "examinada em
+  parte".** O código é `1`, porque os primeiros achados saíram. No `jsonl`, o motivo é `too-many-findings`.
 - **Um framework que o programa reconhece e ainda não lê conta como página não lida.** Tratada como desconhecida, ela
   sumiria ao lado de uma página lida, e o código seria `0`. São os das [fontes](../framework-sources.md) sem extrator, e
   o [ADR-0018](0018-an-extractor-returns-every-payload-and-a-failed-read-is-never-silent.md#decisão) diz como cada um é

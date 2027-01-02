@@ -1185,6 +1185,27 @@ fn a_completed_page_still_says_what_was_not_read_in_a_text() {
 }
 
 #[test]
+fn a_completed_page_still_says_that_only_the_first_findings_came_out() {
+    let text = Value::from_iter((0..30).map(|number| (format!("cpf {number}"), 2))).to_string();
+    let list = json!([{"state": 1}, vec![2; 300], text]).to_string();
+    let page = CACHED.replace(
+        "</html>",
+        &format!(r#"<script data-nuxt-data="a" type="application/json">{list}</script></html>"#),
+    );
+    let answer = examine(
+        har(&[
+            entry("/cached-account", "text/html", &page),
+            entry("/cached-account/_payload.json", JSON, PAYLOAD),
+        ])
+        .as_bytes(),
+    );
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: resposta 1, GET https://loja.exemplo/cached-account: o Nuxt repete demais os mesmos dados, e só os primeiros achados saíram\n"
+    );
+}
+
+#[test]
 fn two_apps_in_a_page_wait_each_for_its_own_data() {
     let of_inertia = |component: &str| {
         DEFERRED
@@ -1299,6 +1320,8 @@ fn small_answers_with_many_long_paths_do_not_write_a_huge_result() {
     }
 }
 
+const MANY_FINDINGS_OF_NUXT: &str = r#"{"code":"too-many-findings","framework":"nuxt"}"#;
+
 #[test]
 fn a_small_file_of_nuxt_that_cites_a_json_many_times_does_not_write_a_huge_result() {
     let names = ["cpfPwd", "pwdCpf", "cpf_pwd", "pwd_cpf", "CPFPwd", "PWDCpf"];
@@ -1308,12 +1331,70 @@ fn a_small_file_of_nuxt_that_cites_a_json_many_times_does_not_write_a_huge_resul
     let answer = examine_as("jsonl", file.as_bytes());
     assert_eq!(answer.code, Some(1));
     assert!(
-        answer.results.len() < 5_000 * file.len(),
+        answer.results.len() < 200 * file.len(),
         "{} de um arquivo de {}",
         answer.results.len(),
         file.len()
     );
     assert!(answer.results.contains(r#""code":"payload-too-large""#));
+    assert!(answer.results.contains(MANY_FINDINGS_OF_NUXT));
+}
+
+#[test]
+fn many_maps_of_nuxt_with_the_same_names_do_not_write_a_huge_result() {
+    let maps = 10;
+    let names = 40;
+    let first_name = maps + 3;
+    let values = ["529.982.247-25", "ana@loja.exemplo", "a://:b@c"];
+    let pairs = (first_name..first_name + names).flat_map(|name| [json!(name), json!(maps + 2)]);
+    let map: Value = [json!("Map")].into_iter().chain(pairs).collect();
+    let first_value = first_name + names;
+    let mut list = vec![json!({"data": 1}), Value::from_iter(2..maps + 2)];
+    list.extend(vec![map; maps]);
+    list.push(Value::from_iter(first_value..first_value + values.len()));
+    list.extend((0..names).map(|name| json!(format!("cpf pwd {name}"))));
+    list.extend(values.map(Value::from));
+    let body = Value::from(list).to_string();
+    let lines = lines_of(&har(&[entry("/a/_payload.json", JSON, &body)]));
+    let found = lines.iter().filter(|line| line["type"] == "finding");
+    assert_eq!(found.count(), body.len() / 2);
+    let page = lines.iter().find(|line| line["type"] == "page").unwrap();
+    assert!(page.to_string().contains(MANY_FINDINGS_OF_NUXT), "{page}");
+}
+
+#[test]
+fn a_page_that_repeats_its_data_says_that_only_the_first_findings_came_out() {
+    let text = Value::from_iter((0..30).map(|number| (format!("cpf {number}"), 2))).to_string();
+    let list = json!([{"data": 1}, vec![2; 200], text]).to_string();
+    let answer = examine_as(
+        "text",
+        har(&[entry("/a/_payload.json", JSON, &list)]).as_bytes(),
+    );
+    assert_eq!(answer.code, Some(1));
+    assert_eq!(
+        answer.messages,
+        "examinada em parte: resposta 1, GET https://loja.exemplo/a/_payload.json: o Nuxt repete demais os mesmos dados, e só os primeiros achados saíram\n"
+    );
+    let found = format!("{} achados: {0} medium", list.len() / 2);
+    assert!(answer.results.contains(&found), "{}", answer.results);
+}
+
+#[test]
+fn a_list_of_nuxt_that_shares_a_json_in_every_line_keeps_every_finding() {
+    let shared = json!({"cpf": "529.982.247-25", "password": "a1", "note": "x".repeat(900)});
+    let lines = 50;
+    let mut list = vec![
+        json!({"data": 1}),
+        Value::from_iter(3..3 + lines),
+        Value::from(shared.to_string()),
+    ];
+    list.extend((0..lines).map(|_| json!({"settings": 2})));
+    let body = Value::from(list).to_string();
+    let lines = lines_of(&har(&[entry("/a/_payload.json", JSON, &body)]));
+    let found = lines.iter().filter(|line| line["type"] == "finding");
+    assert_eq!(found.count(), 50 * 3);
+    let page = lines.iter().find(|line| line["type"] == "page").unwrap();
+    assert_eq!(page["status"], "read", "{page}");
 }
 
 #[test]

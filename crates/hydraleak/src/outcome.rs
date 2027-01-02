@@ -3,6 +3,7 @@ use std::slice;
 
 use crate::examination::{EndOfThePage, Examination, FrameworkInPage};
 use crate::extraction::{LeftOut, Unreadable};
+use crate::findings::FindingsKept;
 use crate::framework::Framework;
 use crate::json_in_text::ClosedTexts;
 use crate::media_type::{Kind, UnreadFormat};
@@ -28,6 +29,7 @@ pub enum Reason<'e> {
     FailedOnTheServer(Framework, &'e BTreeSet<String>),
     MissingEnd,
     JsonInTextNotRead(Option<Framework>, &'e ClosedTexts),
+    TooManyFindings(Option<Framework>),
     JsonNotRead(Unreadable),
     BodyLost,
     BodyTooLarge,
@@ -49,7 +51,10 @@ impl<'e> Verdict<'e> {
             ResponseExamination::Json {
                 found: Ok(_),
                 closed_texts,
-            } => Outcome::of_what_is_missing(find_closed_texts(None, closed_texts).collect()),
+                findings_kept,
+            } => Outcome::of_what_is_missing(
+                find_what_the_search_left(None, closed_texts, *findings_kept).collect(),
+            ),
             ResponseExamination::Json {
                 found: Err(reason), ..
             } => Outcome::unread(Reason::JsonNotRead(*reason)),
@@ -126,9 +131,10 @@ impl<'e> Outcome<'e> {
             ]
             .into_iter()
             .flatten()
-            .chain(find_closed_texts(
+            .chain(find_what_the_search_left(
                 Some(examined.framework),
                 &examined.closed_texts,
+                examined.findings_kept,
             ))
         });
         if !not_read.is_empty() {
@@ -156,13 +162,19 @@ impl<'e> Outcome<'e> {
     }
 }
 
-fn find_closed_texts(
+fn find_what_the_search_left(
     framework: Option<Framework>,
     closed_texts: &ClosedTexts,
+    findings_kept: FindingsKept,
 ) -> impl Iterator<Item = Reason<'_>> {
+    let too_many_findings = match findings_kept {
+        FindingsKept::All => None,
+        FindingsKept::OnlyTheFirst => Some(Reason::TooManyFindings(framework)),
+    };
     (closed_texts.count > 0)
         .then_some(Reason::JsonInTextNotRead(framework, closed_texts))
         .into_iter()
+        .chain(too_many_findings)
 }
 
 #[cfg(test)]
@@ -205,6 +217,7 @@ mod tests {
             Reason::JsonInTextNotRead(framework, closed_texts) => {
                 format!("closed: {framework:?} {closed_texts:?}")
             }
+            Reason::TooManyFindings(framework) => format!("too many: {framework:?}"),
             Reason::JsonNotRead(_)
             | Reason::BodyLost
             | Reason::BodyTooLarge
@@ -373,5 +386,19 @@ mod tests {
                 vec!["not read: Inertia".to_owned(), closed.to_owned()]
             )
         );
+    }
+
+    #[test]
+    fn a_json_with_too_many_findings_is_examined_in_part() {
+        let examination = ResponseExamination::Json {
+            found: Ok(Vec::new()),
+            closed_texts: ClosedTexts::default(),
+            findings_kept: FindingsKept::OnlyTheFirst,
+        };
+        let outcome = Outcome {
+            status: Status::InPart,
+            reasons: vec![Reason::TooManyFindings(None)],
+        };
+        assert_eq!(Verdict::of(&examination), Verdict::Counted(outcome));
     }
 }
